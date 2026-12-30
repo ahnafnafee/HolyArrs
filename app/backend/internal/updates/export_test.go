@@ -1,6 +1,9 @@
 package updates
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // Names the external update list tests reach.
 const (
@@ -11,6 +14,13 @@ const (
 	ListFailuresForCopy = listFailuresForCopy
 	SignatureProblem    = signatureProblem
 )
+
+// SetDryRunTimeout shortens the look a new version may take at the data.
+func SetDryRunTimeout(d time.Duration) (undo func()) {
+	was := dryRunTimeout
+	dryRunTimeout = d
+	return func() { dryRunTimeout = was }
+}
 
 func (e *Checker) Setting(ctx context.Context, key string) string { return e.setting(ctx, key) }
 

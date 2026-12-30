@@ -73,7 +73,7 @@
 		<!-- Any app can send any name, so the return address leads; the name is marked unless it comes back to this computer. -->
 		{@const wants = t('arrapi.ai.wants', { host: '{host}', name: session.s.name }).split('{host}')}
 		<h2 data-testid="ai-connect-host">{wants[0]}<b>{info.returns_to}</b>{wants[1]}</h2>
-		<p class="small muted" data-testid="ai-connect-name">{t('arrapi.ai.says', { name: info.client_name })}{#if !info.name_verified} · {t('arrapi.ai.notVerified')}{/if}</p>
+		<p class="small muted" data-testid="ai-connect-name">{t('arrapi.ai.says', { name: info.client_name })}{#if !info.name_verified}{' · '}{t('arrapi.ai.notVerified')}{/if}</p>
 		<ul class="can small">
 			<li>{t('arrapi.ai.can1')}</li>
 			<li>{t('arrapi.ai.can2')}</li>

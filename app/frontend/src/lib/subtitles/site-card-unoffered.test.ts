@@ -5,7 +5,7 @@ const src = readFileSync(new URL('../../routes/settings/subtitles/+page.svelte',
 
 // The card's action row, from its opening div to the closing one.
 const actions = (() => {
-	const start = src.indexOf('<div class="row actions">', src.indexOf('data-testid="subtitle-site"'));
+	const start = src.indexOf('<div class="row actions item-acts">', src.indexOf('data-testid="subtitle-site"'));
 	return src.slice(start, src.indexOf('</div>', start));
 })();
 

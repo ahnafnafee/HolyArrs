@@ -29,10 +29,12 @@ export function createAskLive(ctx: any) {
 	let titleLive = $state(new Map<number, TitleLive>());
 	let liveBusy = false;
 	let liveAgain = false;
+	let liveTimer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(liveTimer));
 	async function loadLive() {
 		// Members read only the downloads of their own asks (the server keeps it to those), so they see why one failed; the searches list is for people who manage the Library.
 		const staff = session.can('manage_library');
-		// A live event during a read asks for one more read once it ends, so the last change is never lost.
+		// A live event during a read asks for one more trailing read after a short cooldown.
 		if (liveBusy) return void (liveAgain = true);
 		liveBusy = true;
 		try {
@@ -48,7 +50,10 @@ export function createAskLive(ctx: any) {
 			liveBusy = false;
 			if (liveAgain) {
 				liveAgain = false;
-				void loadLive();
+				liveTimer = setTimeout(() => {
+					liveTimer = undefined;
+					void loadLive();
+				}, 1000);
 			}
 		}
 	}

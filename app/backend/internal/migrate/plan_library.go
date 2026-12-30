@@ -132,7 +132,7 @@ func (b *builder) profiles(s *Snapshot) {
 	}
 	for i, q := range s.QualitySizes {
 		switch {
-		case !slices.Contains(mediafiles.Ladder, library.QualityStep(q.Quality)):
+		case !slices.Contains(mediafiles.Ladder, library.SizeStep(q.Quality)):
 			b.not(GroupRules, b.from("quality_sizes", i), q.Quality+" size", "no quality step here for it")
 		case ownRules:
 			b.p.Mapped = append(b.p.Mapped, b.from("quality_sizes", i))
@@ -644,7 +644,8 @@ func (b *builder) titleList(s *Snapshot) {
 			}
 		}
 		tp.Releases = fileReleases(t.Files)
-		tp.hasFiles = len(t.Files) > 0 || num(t.Extra["track_files"]) > 0
+		// A Lidarr backup does not say which artists have files, so any may.
+		tp.hasFiles = len(t.Files) > 0 || num(t.Extra["track_files"]) > 0 || s.Kind == Lidarr && s.Via == ViaBackup
 		tp.History, tp.App = t.History, string(s.Kind)
 		for _, se := range t.Seasons {
 			if se.Number < 0 || se.Number >= 10000 {
@@ -657,6 +658,7 @@ func (b *builder) titleList(s *Snapshot) {
 			}
 		}
 		tp.EpisodesOff = t.EpisodesOff
+		tp.numbering = t.Numbering
 		gateNote := ""
 		if kind == "movie" {
 			if v := str(anyKey(t.Extra, "minimum_availability")); v != "" {

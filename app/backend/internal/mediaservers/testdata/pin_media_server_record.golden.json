@@ -18,6 +18,12 @@
   "OnDelete": false,
   "PathFrom": "/data",
   "PathTo": "/media",
+  "ExtraPathMappings": [
+    {
+      "path_from": "/shows",
+      "path_to": "/tv"
+    }
+  ],
   "AllowLocal": true,
   "WebURL": "",
   "PlainPassword": false,

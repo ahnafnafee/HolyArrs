@@ -1,7 +1,6 @@
-// The Settings home's own pictures: posters from this Library and the people on this install. The first paint uses what this device kept from the last visit (or nothing: the cards then show line art), and the shared Library read the rest of the app already makes (libraryBrief, kept 60 s) fills it in after. No new server work: people come from /users only for those who may see Users, and only after the page is up.
+// The Settings home's own pictures: posters from this Library and the people on this install. The first paint uses what this device kept from the last visit (or nothing: the cards then show line art), and a small read of the newest titles fills it in after, never the whole Library (#2359). People come from /users only for those who may see Users, and only after the page is up.
 
-import { pickPosters, type Person } from './pick.ts';
-import { libraryBrief } from '#lib/mediafiles/index.ts';
+import { pickPosters, type Brief, type Person } from './pick.ts';
 import { api } from '#lib/core/api.ts';
 import { proxied } from '#lib/core/tmdb-image.ts';
 import { to } from '#lib/core/paths.ts';
@@ -17,7 +16,7 @@ const KEY = 'holyarrs-settings-art';
 export function small(url: string): string {
 	const via = proxied(url);
 	if (via !== url) return via;
-	if (/^\/api\/v1\/artwork\/[0-9a-f]+\.(?:jpg|jpeg|png|webp)$/.test(url)) return to(`${url}?size=500`);
+	if (/^\/api\/v1\/artwork\/[0-9a-f]+\.(?:jpg|jpeg|png|webp)$/.test(url)) return to(`${url}?size=250`);
 	return url.startsWith('/') ? to(url) : url;
 }
 
@@ -31,8 +30,9 @@ export function startArt(member: number | undefined, mayUsers: boolean, self: Pe
 	const mine = ++started;
 	const withSelf = (list: Person[]) => (list.some((p) => p.name === self.name) ? list : [self, ...list]).slice(0, 12);
 	if (!homeArt.people.length && self.name) homeArt.people = [self];
-	void libraryBrief()
-		.then((titles) => {
+	void api
+		.get<{ titles?: Brief[] }>('/titles?newest=16')
+		.then(({ titles = [] }) => {
 			if (mine !== started) return;
 			const posters = pickPosters(titles).map(small);
 			if (posters.length) return posters;

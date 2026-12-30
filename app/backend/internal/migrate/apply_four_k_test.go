@@ -351,10 +351,7 @@ func TestFourKQualitiesStayOnTheirOwnCopy(t *testing.T) {
 // A 4K copy not downloaded yet has no folder, as Radarr keeps it: it comes
 // over as a wanted 4K Version, and the dry run says so first.
 func TestMoveWantedFourKCopyComesOverWithNoFile(t *testing.T) {
-	l, fourKFile, _ := fourKLab(t, false)
-	if err := os.RemoveAll(filepath.Dir(fourKFile)); err != nil {
-		t.Fatal(err)
-	}
+	l, _, _ := fourKLabIn(t, false, "", "", "The Matrix (1999)")
 	by := domain.Actor{Kind: "user", ID: 1}
 	dry := l.mv.Run(context.Background(), 0, l.plan(t), true, by, nil)
 	if dl := lineOf(t, dry, "title:movie:tmdb:603"); !strings.Contains(dl.Detail, "becomes a 4K Version with no file yet") {
@@ -583,15 +580,14 @@ func TestMoveFourKCopyWhereTheMainCopyLands(t *testing.T) {
 			name += ", no 4K folder yet"
 		}
 		t.Run(name, func(t *testing.T) {
-			l, fourKFile, _ := fourKLab(t, fourKFirst)
+			fourKName := ""
+			if c.fourKOnDisk {
+				fourKName = "The.Matrix.1999.2160p.mkv"
+			}
+			l, fourKFile, _ := fourKLabIn(t, fourKFirst, "", fourKName, "The Matrix (1999)")
 			// The 1080p app's folder is somewhere this server cannot see.
 			if err := os.RemoveAll(l.movies); err != nil {
 				t.Fatal(err)
-			}
-			if !c.fourKOnDisk {
-				if err := os.RemoveAll(filepath.Dir(fourKFile)); err != nil {
-					t.Fatal(err)
-				}
 			}
 			var fourKBefore [32]byte
 			if c.fourKOnDisk {
@@ -1025,5 +1021,35 @@ func TestMoveFourKCopyIntoALookOnlyLibraryFolder(t *testing.T) {
 	}
 	if n := l.count(t, "SELECT count(*) FROM versions v JOIN titles t ON t.id = v.title_id WHERE t.state != 'removed' AND v.is_main = 1 AND v.keep_up_to_date = 1"); n != 0 {
 		t.Fatal("the main copy of an unmonitored movie is kept up to date")
+	}
+}
+
+// A 4K app's file that is one half of the movie is not linked as the 4K
+// copy: the 4K Version waits in Review, and both halves stay.
+func TestFourKLeavesASplitCopy(t *testing.T) {
+	l, fourKFile, _ := fourKLabIn(t, false, "", "The.Matrix.1999.2160p.cd1.mkv", "The Matrix (1999)")
+	cd2 := filepath.Join(filepath.Dir(fourKFile), "The.Matrix.1999.2160p.cd2.mkv")
+	if err := os.WriteFile(cd2, []byte("half"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mv := l.move(t, Choices{})
+	if mv.State != "done" {
+		t.Fatalf("move %+v", mv)
+	}
+	got := lineOf(t, mv.Report, "title:movie:tmdb:603")
+	if !strings.Contains(got.Detail, "no file was linked: the movie is in more than one file") {
+		t.Fatalf("title line %+v", got)
+	}
+	var state string
+	if err := l.st.Read().QueryRow("SELECT s.state FROM slots s JOIN versions v ON v.id = s.version_id WHERE v.four_k = 1 AND s.file_id IS NULL").Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "needs_a_decision" {
+		t.Fatalf("4K slot %s", state)
+	}
+	for _, p := range []string{fourKFile, cd2} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

@@ -14,9 +14,9 @@ An Indexer is a feed HolyArrs asks for Releases. It reads 4 kinds itself:
 | Torznab | Torrents (Jackett and Prowlarr give these) | Yes |
 | Newznab | Usenet | Yes |
 | RSS | RSS monitoring only | No |
-| Built-in site | Knaben, TorrentsCSV, SubsPlease, Nyaa, YTS, IPTorrents, The Pirate Bay, LimeTorrents, Tokyo Toshokan, Bangumi Moe, TorrentDownload, 1337x, Torrent9, BigFANGroup, ACG.RIP, EZTV, Internet Archive, Mikan, TorrentDay or TorrentLeech, or any UNIT3D tracker, read directly | Yes |
+| Built-in site | A site read directly, such as Knaben or 1337x, or any UNIT3D tracker. [All the sites](built-in-sites.md) | Yes |
 
-Twenty torrent sites are built in, so you need no Jackett or Prowlarr for them. See [Built-in sites](built-in-sites.md). Pick **Built-in site** under **Kind of feed** when you add an Indexer.
+Many sites can be read directly, so you need no Jackett or Prowlarr for them. The list of them is fetched from the internet once (**Refresh list** when **Add-on updates** is off). See [Built-in sites](built-in-sites.md). Pick **Built-in site** under **Kind of feed** when you add an Indexer.
 
 Most other torrent sites have no feed of their own. For those, run Jackett or Prowlarr next to HolyArrs. They sign in to the sites and give HolyArrs one feed per site.
 
@@ -80,7 +80,7 @@ Some sites list far more seeders than a torrent has. Before HolyArrs ranks the R
 - A torrent no tracker knows, or a search where no tracker answers, keeps the site's number. A count the trackers do report is used for ranking even when it is 0. A real 0 never refuses a Release the site listed with seeders, because trackers undercount old torrents that live on through DHT and peer exchange: the site's number counts for **Fewest seeders**, the Release ranks below any with real seeders, and the reasons say "the site said 5 seeders; trackers see 0". A Release the site listed with 0 seeders, and the trackers confirm 0, is still turned down by **Fewest seeders**.
 - HolyArrs asks about the Releases that list seeders first. Only when none of them has a seeder according to the trackers does it ask about the Releases that list none, because an old torrent can live on without any tracker knowing. A Release that turns out to have seeders then competes with its real count and can pass **Fewest seeders**. A tracker that answers with nothing at all about a torrent leaves the site's number in place.
 - Only Releases your Quality Rules could take are checked, and only those that come with an info hash, from the Indexer or in a magnet link. HolyArrs never downloads a `.torrent` file to count seeders, because private sites count each download against a daily limit. A Release with no hash keeps the site's number.
-- Among Releases of equal quality, the one with more seeders ranks higher, by exact count (190 beats 60). A Release with no known count ranks below any with a known count. The reason reads "on seeders (60 vs 190)".
+- Among torrents of equal quality, the one with more seeders ranks higher, by exact count (190 beats 60). A Release with no known count ranks below any with a known count. The reason reads "on seeders (60 vs 190)". A Usenet Release has no seeders, so it ranks above an equal torrent unless **Prefer** or the Indexer's **Priority** says otherwise.
 
 To keep the checks away from your home address, set `HOLYARRS_SCRAPE_RELAY` to the address of a relay, as in [Environment variables](../reference/env-vars.md#tracker-checks). Without it, HolyArrs asks the trackers itself.
 
@@ -138,14 +138,14 @@ More in [Troubleshooting](../../help/troubleshooting/).
 
 | Setting | What it does | Default | Change it when |
 |---|---|---|---|
-| Use it for | **RSS monitoring** checks this Indexer regularly for new Releases. Turn it on for at least one enabled Indexer or only searches will find new Releases. **Automatic searches** lets HolyArrs ask it on its own. **Choose a release** lets you ask it from a title page. RSS feeds support only **RSS monitoring** | | An Indexer is slow or noisy |
+| Use it for | **RSS monitoring** checks this Indexer regularly for new Releases. Turn it on for at least one enabled Indexer or only searches will find new Releases. **Automatic searches** lets HolyArrs ask it on its own. **Choose a release** lets you ask it from a title page. RSS feeds support only **RSS monitoring**; a Release from one that lost to a better one is still used when that download fails | | An Indexer is slow or noisy |
 | Media | Which kinds of title it is asked about: movies, TV shows, music | | A site carries one kind only |
 | Only when the others find nothing | Movie, episode, season and album searches ask this Indexer only when your other Indexers give no Release that passes the Quality Rules, or none of them answers. Check releases, **RSS monitoring** and a list you open in Choose a release still ask it. Sonarr, Radarr and Prowlarr have no such choice: priority there only breaks ties | off | The Indexer allows few searches a day |
 | Priority | 1 to 50. Lower is asked first and wins ties between equal Releases | 25 | You trust one Indexer more |
 | Fewest seeders | Torrents with fewer seeders are skipped. Uses the count the trackers report, not the site's, when they answer | 1 | You want healthier torrents |
 | Tags | Only titles with a matching tag use it. Empty means all titles. A title without tags uses only Indexers without tags. A title gets its tags from its Library folder, from Tags when it is added, or from the Tags row on its Library tab | Empty | An Indexer is for some titles only |
 | Send downloads to | Every Release chosen from this Indexer goes only to this Downloader, whatever the title's tags. If that Downloader is paused or down, the download waits and never goes to another one. If it is removed, the Indexer goes back to any Downloader and its settings say so | Any Downloader | Private trackers that must use their own torrent app |
-| Seeding goal | Torrents only. When a torrent from this Indexer has seeded enough: **Ratio goal**, **Seed time goal (hours)**, and **Season pack or discography (hours)** for whole seasons and discographies (empty uses the seed time). **Remove after seeding** uses it before the Downloader's goal, and qBittorrent gets it when HolyArrs sends the torrent, so it stops seeding there. Prowlarr fills it from the indexer's seed ratio and seed times | Empty: the Downloader's goal | Private trackers with their own ratio or seed time rules |
+| Seeding goal | Torrents only. When a torrent from this Indexer has seeded enough: **Ratio goal**, **Seed time goal (hours)**, and **Season pack or discography ratio** and **Season pack or discography (hours)** for whole seasons and discographies (empty uses the normal ratio or time). **Remove after seeding** uses it before the Downloader's goal; qBittorrent gets the ratio and seed time when HolyArrs sends the torrent, Transmission gets the ratio and the seed time as its idle limit, and Deluge gets the ratio, so they stop seeding there. Prowlarr fills it from the indexer's seed ratio and seed times | Empty: the Downloader's goal | Private trackers with their own ratio or seed time rules |
 | Limits | **Most searches per window**, **Window (hours)**, **Least time between calls (ms)**, **Give up after (seconds)**. 0 is no limit, except give up after: 1 to 300 | 0 | The site has a daily cap or slows you down |
 | Proxy | Sends every call through an HTTP or SOCKS5 proxy, such as `socks5://name@host:1080` or `http://host:3128` | Empty | The site needs another route |
 | Reach the local network | Lets it call this machine or your home network | Off | Jackett or Prowlarr runs at home |
@@ -158,7 +158,9 @@ Keys and proxy passwords are stored encrypted and shown hidden. Moving an Indexe
 
 <details class="ha-more"><summary>Health page and what is kept</summary>
 
-An Indexer can be **Working** and still be close to a limit. **Settings > Indexers** and its **Health** page say why and name the Indexer. If none is monitored or searched automatically, turn on **RSS monitoring** or **Automatic searches** for at least one.
+When an Indexer has given all its picks for the window, a Release from it waits until there is room, and the title says so. Other Indexers are still searched every night, and one that has the title is used instead. Picking by hand goes over the limit only after you confirm it.
+
+An Indexer can be **Working** and still be close to a limit. Calls made before HolyArrs restarted still count. **Settings > Indexers** and its **Health** page say why and name the Indexer. If none is monitored or searched automatically, turn on **RSS monitoring** or **Automatic searches** for at least one.
 
 **Health** on an Indexer shows its state and last answer, average response time, calls, failures and picked Releases per day over 7, 14, 30 or 90 days, and recent calls.
 

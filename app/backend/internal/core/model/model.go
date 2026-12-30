@@ -77,11 +77,13 @@ type SourceLimits struct {
 }
 
 // SourceSeedGoal is a Source's seeding goal: a ratio and/or minutes, and the
-// minutes for a whole-season or discography pack (nil uses Minutes).
+// minutes and ratio for a whole-season or discography pack (nil uses Minutes
+// and Ratio).
 type SourceSeedGoal struct {
 	Ratio       *float64 `json:"ratio,omitempty"`
 	Minutes     *int     `json:"minutes,omitempty"`
 	PackMinutes *int     `json:"pack_minutes,omitempty"`
+	PackRatio   *float64 `json:"pack_ratio,omitempty"`
 }
 
 // Source is a place HolyArrs searches for Releases.
@@ -115,6 +117,8 @@ type Source struct {
 	// PathSecretRef holds the passkeys an rss address keeps in its path;
 	// the stored URL has a marker in their place.
 	PathSecretRef *int64 `db:"path_secret_ref"`
+	// SiteSecretRef holds the second secret a site asks beside the password.
+	SiteSecretRef *int64 `db:"site_secret_ref"`
 	// Tags: with any, this Source serves only titles that share one of them.
 	Tags []string `db:"tags,json"`
 	// MultiLanguages are the languages a release named MULTi carries on this
@@ -198,8 +202,8 @@ type Downloader struct {
 	Removed      bool       `db:"removed"` // removed by a person but kept for its Download history
 	// Writable is "HolyArrs can change this Downloader"; off, HolyArrs only reads it.
 	Writable bool `db:"writable"`
-	// ClearFinished removes a Usenet job and its files from the client once
-	// its Import fully succeeded.
+	// ClearFinished removes a job and its files from the client once its
+	// Import fully succeeded: Usenet, and plugins with their own download type.
 	ClearFinished bool `db:"clear_finished"`
 	// Tags: titles with one of these go only to Downloaders that have it.
 	Tags []string `db:"tags,json"`
@@ -221,6 +225,9 @@ type Downloader struct {
 	// VersionCategories are the categories Versions have used; the database
 	// fills them in.
 	VersionCategories []string `db:"version_categories,json"`
+	// Plugin is the id of the plugin that serves this Downloader in place of
+	// the built-in code for its kind; empty uses the built-in.
+	Plugin string `db:"plugin"`
 }
 
 // CategoryFor returns the category for a title kind (movie, show, artist).
@@ -525,20 +532,29 @@ type HealthCheck struct {
 	Confirmed string    `db:"confirmed" json:"confirmed"` // the state Alerts were told about; Home shows this one
 }
 
+// MediaServerPath maps one HolyArrs folder to the same folder on a media server.
+type MediaServerPath struct {
+	PathFrom string `json:"path_from"`
+	PathTo   string `json:"path_to"`
+}
+
 // MediaServer is a Plex, Jellyfin or Emby server HolyArrs tells to look at
 // a movie folder again after an import, rename or delete.
 type MediaServer struct {
 	Meta
-	Name          string     `db:"name"`
-	Kind          string     `db:"kind"` // plex, jellyfin, emby
-	URL           string     `db:"url"`
-	TokenSecretID *int64     `db:"token_secret_id"`
-	Enabled       bool       `db:"enabled"`
-	OnImport      bool       `db:"on_import"`
-	OnRename      bool       `db:"on_rename"`
-	OnDelete      bool       `db:"on_delete"`
-	PathFrom      string     `db:"path_from"` // HolyArrs' start of a path ...
-	PathTo        string     `db:"path_to"`   // ... as the media server sees it
+	Name          string `db:"name"`
+	Kind          string `db:"kind"` // plex, jellyfin, emby
+	URL           string `db:"url"`
+	TokenSecretID *int64 `db:"token_secret_id"`
+	Enabled       bool   `db:"enabled"`
+	OnImport      bool   `db:"on_import"`
+	OnRename      bool   `db:"on_rename"`
+	OnDelete      bool   `db:"on_delete"`
+	PathFrom      string `db:"path_from"` // HolyArrs' start of a path ...
+	PathTo        string `db:"path_to"`   // ... as the media server sees it
+
+	ExtraPathMappings []MediaServerPath `db:"extra_path_mappings,json"`
+
 	AllowLocal    bool       `db:"allow_local_network"`
 	WebURL        string     `db:"web_url"`        // where browsers open it; empty: no Open in button
 	PlainPassword bool       `db:"plain_password"` // Subsonic: send the password itself (owner's choice, LDAP)

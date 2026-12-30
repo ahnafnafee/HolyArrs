@@ -64,6 +64,10 @@ type PackageSync struct {
 	Every time.Duration
 	// OnSynced runs after each copy that changed packages.
 	OnSynced func(ctx context.Context)
+	// Wait holds each copy back until it is wanted; false ends Run. Until the
+	// first one an older copy answers nothing, since nothing refreshes it. Nil
+	// never waits.
+	Wait func(ctx context.Context) bool
 
 	mu sync.RWMutex
 	// artists is every covered artist, in memory because each artist check
@@ -151,8 +155,11 @@ func (s *PackageSync) Stats() Stats {
 	return s.stats
 }
 
-// Run loads the index, copies at once, then copies on the schedule until ctx ends.
+// Run waits for Wait, loads the index, copies at once, then copies on the schedule until ctx ends.
 func (s *PackageSync) Run(ctx context.Context) {
+	if s.Wait != nil && !s.Wait(ctx) {
+		return
+	}
 	_ = s.Load(ctx)
 	s.startWants(ctx)
 	every := s.schedule()
@@ -166,6 +173,9 @@ func (s *PackageSync) Run(ctx context.Context) {
 			t.Stop()
 			return
 		case <-t.C:
+		}
+		if s.Wait != nil && !s.Wait(ctx) {
+			return
 		}
 	}
 }
@@ -514,9 +524,15 @@ feed:
 	s.mu.Unlock()
 }
 
-// album reads one listed album by key. A read error counts as not listed, so
-// callers fall back to the live path.
+// album reads one listed album by key. A read error, or a copy not loaded yet,
+// counts as not listed, so callers fall back to the live path.
 func (s *PackageSync) album(ctx context.Context, rg string) (artist string, cover *metadata.PictureRecord, ok bool) {
+	s.mu.RLock()
+	loaded := s.loaded
+	s.mu.RUnlock()
+	if !loaded {
+		return "", nil, false
+	}
 	artist, raw, err := readPackageAlbum(ctx, s.Store.Read(), strings.ToLower(rg))
 	if err != nil {
 		return "", nil, false
@@ -553,12 +569,18 @@ func (s *PackageSync) want(mbid string) {
 	if at, ok := s.wanted[mbid]; ok && time.Since(at) < wantAgain {
 		return
 	}
+	now := time.Now()
+	for k, at := range s.wanted {
+		if now.Sub(at) >= wantAgain {
+			delete(s.wanted, k)
+		}
+	}
 	if s.wants == nil {
 		return
 	}
 	select {
 	case s.wants <- mbid:
-		s.wanted[mbid] = time.Now()
+		s.wanted[mbid] = now
 	default:
 	}
 }

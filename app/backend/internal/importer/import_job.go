@@ -58,7 +58,7 @@ func (im *Importer) HandleJob(ctx context.Context, r *jobs.Run) error {
 		r.RunAgain(recheckEvery)
 		return nil
 	}
-	if errors.Is(err, ErrEpisodeImport) || errors.Is(err, ErrAlbumImport) || errors.Is(err, ErrPackWaiting) || errors.Is(err, ErrFolderNotThere) || errors.Is(err, ErrAllImported) {
+	if errors.Is(err, ErrEpisodeImport) || errors.Is(err, ErrAlbumImport) || errors.Is(err, ErrPackWaiting) || errors.Is(err, ErrFolderNotThere) || errors.Is(err, ErrAllImported) || errors.Is(err, ErrProgramsOnly) {
 		r.SetResult(map[string]any{"waiting": err.Error()})
 		return nil
 	}

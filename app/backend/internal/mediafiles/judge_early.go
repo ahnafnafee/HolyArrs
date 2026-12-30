@@ -12,6 +12,9 @@ const (
 	MinVideoPerMinute = 1 << 20  // 1 MB a minute of video, far below any real copy
 	MinVideo          = 20 << 20 // a video of unknown length
 	MinTrack          = 512 << 10
+	// SampleBelow is the size under which "sample" in a name marks a sample
+	// clip: a title's own name can hold the word, and so can its full video.
+	SampleBelow = 150 << 20
 )
 
 // earlyAndTiny refuses a Release posted before its Items came out, and one

@@ -21,9 +21,12 @@ describe('switchKind', () => {
 	});
 
 	it('is what the Kind picker uses', () => {
-		const field = src.indexOf('<select id="al-kind"');
+		const field = src.indexOf('<AppTiles name="al-kind"');
 		expect(field).toBeGreaterThan(-1);
-		expect(src.slice(field, src.indexOf('\n', field))).toContain('switchKind(');
+		expect(src.slice(field, src.indexOf('\n', field))).toContain('onpick={pickKind}');
+		const pick = src.indexOf('function pickKind(');
+		expect(pick).toBeGreaterThan(-1);
+		expect(src.slice(pick, src.indexOf('}', pick))).toContain('switchKind(');
 	});
 });
 

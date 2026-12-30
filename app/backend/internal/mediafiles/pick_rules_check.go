@@ -44,7 +44,7 @@ var policyIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
 var (
 	videoTraits = traitSet("hevc", "ddp_audio", "web_dl", "upscaled", "dubbed_only", "audio_description", "hardcoded_subs", "3d", "cam", "telesync", "remux", "av1", "dv", "hdr10", "hdr10plus", "atmos",
-		"h264", "dts_audio", "truehd_audio", "dv_no_fallback", "sdr_4k")
+		"h264", "dts_audio", "truehd_audio", "dv_no_fallback", "sdr_4k", "h264_4k")
 	musicTraits       = traitSet("cd_source", "web_source", "vinyl_source", "log_cue", "hires", "mp3", "aac", "opus", "vorbis", "flac", "alac", "single_image", "lossy_transcode", "deluxe")
 	checkSafetyTraits = traitSet("sample", "executable", "password_protected", "disc_image", "packed")
 	pickLangs         = langSet() // every language the reader names

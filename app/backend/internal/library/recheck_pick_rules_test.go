@@ -103,3 +103,84 @@ func TestSavingPickRulesRechecksGoodEnough(t *testing.T) {
 	save(mediafiles.GoodEveryday())
 	waitSlot(mediafiles.SlotInLibrary, true)
 }
+
+func TestSavingPickRulesRechecksLanguage(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	addFolder(t, s)
+	movie := dune
+	movie.OriginalLanguage = "en"
+	svc, _, _ := runQueue(t, s, &metadata.Static{Movies: []metadata.Movie{movie}})
+	id, err := AddMovie(ctx, s, movie, AddOptions{}, nil, now, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sl := slotsOf(t, s, id)[0]
+	err = s.Write(ctx, func(tx *sql.Tx) error {
+		name := "Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.H.264-GRP"
+		f := &mediafiles.File{SlotIDs: []int64{sl.ID}, VersionID: sl.VersionID, RelativePath: name + ".mkv", Size: 4 << 30, AddedAt: now,
+			Languages: []string{"en"}, MediaInfo: map[string]any{"audio_languages": []any{"en"}}, ReleaseName: &name, Origin: "imported", PlacedBy: "hardlink", Role: "main", State: "present"}
+		if _, err := database.Insert(tx, "files", f, domain.System); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE slots SET state = 'in_library', file_id = ?, good_enough = 1 WHERE id = ?", f.ID, sl.ID)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := PickRulesInput{Name: "GermanOnly", Kinds: []string{"movie"}, Body: mediafiles.GoodEveryday()}
+	p, err := CreatePickRules(ctx, s, in, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Edit(ctx, id, TitleChange{PickRulesID: &p.ID}, false, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	waitSlot := func(state mediafiles.SlotState, ge bool) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			if got := slotsOf(t, s, id)[0]; got.State == state && got.GoodEnough == ge {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatalf("slot %+v, want %s good enough %v", slotsOf(t, s, id)[0], state, ge)
+	}
+	save := func(b mediafiles.PickRulesBody) {
+		t.Helper()
+		in.Body = b
+		p, err = UpdatePickRules(ctx, s, p.ID, in, domain.System)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := svc.QueueRecheckPickRules(ctx, p, domain.System); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	needDE := mediafiles.GoodEveryday()
+	needDE.Language = mediafiles.LanguageRule{Wanted: []string{"de"}, OriginalOK: false}
+	save(needDE)
+	waitSlot(mediafiles.SlotBetterWanted, false)
+	fp, err := svc.SlotPoints(ctx, id, sl.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fp.GoodEnough || fp.MeetsLanguage {
+		t.Fatalf("SlotPoints = %+v, want GoodEnough=false MeetsLanguage=false", fp)
+	}
+
+	allowOrig := mediafiles.GoodEveryday()
+	allowOrig.Language = mediafiles.LanguageRule{Wanted: []string{"de"}, OriginalOK: true}
+	save(allowOrig)
+	waitSlot(mediafiles.SlotInLibrary, true)
+	fp, err = svc.SlotPoints(ctx, id, sl.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fp.GoodEnough || !fp.MeetsLanguage {
+		t.Fatalf("SlotPoints = %+v, want GoodEnough=true MeetsLanguage=true", fp)
+	}
+}

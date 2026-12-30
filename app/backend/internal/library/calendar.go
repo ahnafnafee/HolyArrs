@@ -62,13 +62,15 @@ type CalendarEntry struct {
 	// A movie, for the words under its card: genres, length (Runtime),
 	// directors, the top-billed cast, the movie series it belongs to, and
 	// its cinema day and first day out to watch at home (digital or disc).
-	Genres     []string   `json:"genres,omitempty"`
-	Directors  []string   `json:"directors,omitempty"`
-	Cast       []string   `json:"cast,omitempty"`
-	Collection string     `json:"collection,omitempty"`
-	Studio     string     `json:"studio,omitempty"`
-	CinemaDate *time.Time `json:"cinema_date,omitempty"`
-	HomeDate   *time.Time `json:"home_date,omitempty"`
+	Genres       []string   `json:"genres,omitempty"`
+	Directors    []string   `json:"directors,omitempty"`
+	Cast         []string   `json:"cast,omitempty"`
+	Collection   string     `json:"collection,omitempty"`
+	Studio       string     `json:"studio,omitempty"`
+	CinemaDate   *time.Time `json:"cinema_date,omitempty"`
+	DigitalDate  *time.Time `json:"digital_date,omitempty"`
+	PhysicalDate *time.Time `json:"physical_date,omitempty"`
+	HomeDate     *time.Time `json:"home_date,omitempty"`
 	// An album: its length in minutes (every track with a known length),
 	// and its place among the artist's releases of the same kind (1 for the
 	// first album; extra kinds such as live or compilation are not counted).
@@ -109,6 +111,8 @@ func movieDetails(e *CalendarEntry, t mediafiles.Title, series map[int64]string)
 	e.Collection = series[t.ID]
 	e.Studio = t.Studio
 	e.CinemaDate = t.CinemaDate
+	e.DigitalDate = t.DigitalDate
+	e.PhysicalDate = t.PhysicalDate
 	for _, d := range []*time.Time{t.DigitalDate, t.PhysicalDate} {
 		if d != nil && (e.HomeDate == nil || d.Before(*e.HomeDate)) {
 			e.HomeDate = d
@@ -141,6 +145,31 @@ func movieSeries(ctx context.Context, db Reader, ids []any) (map[int64]string, e
 	return out, rows.Err()
 }
 
+// calendarState is a Slot's state for the calendar: one whose File is gone
+// from disk is not in the Library, it is wanted.
+const calendarState = `CASE WHEN s.state IN ('in_library', 'better_wanted') AND EXISTS (SELECT 1 FROM files mf WHERE mf.id = s.file_id AND mf.state = 'missing') THEN 'wanted' ELSE s.state END`
+
+// calendarNoFile matches a calendar track Slot whose File is unset or missing,
+// checked by primary key instead of scanning all missing files.
+const calendarNoFile = `(s.file_id IS NULL OR EXISTS (SELECT 1 FROM files mf WHERE mf.id = s.file_id AND mf.state = 'missing'))`
+
+const calendarAlbumStatsSQL = `SELECT i.part_id, count(*), count(CASE WHEN NOT ` + calendarNoFile + ` THEN 1 END), coalesce(sum(i.length_ms), 0)
+		FROM items i LEFT JOIN slots s ON s.item_id = i.id
+		AND s.version_id = (SELECT id FROM versions WHERE title_id = i.title_id AND is_main = 1)
+		WHERE i.part_id IN (SELECT value FROM json_each(?)) AND i.kind = 'track' AND i.dropped_at IS NULL
+		GROUP BY i.part_id`
+
+func calendarEpisodeSlotStatesSQL(n int) string {
+	return `SELECT s.item_id, v.label, ` + calendarState + ` FROM slots s JOIN versions v ON v.id = s.version_id
+			WHERE s.item_id IN (` + marks(n) + `) ORDER BY s.item_id, v.is_main DESC, v.id`
+}
+
+func movieSlotStatesSQL(n int) string {
+	return `SELECT i.title_id, v.label, ` + calendarState + ` FROM slots s JOIN items i ON i.id = s.item_id
+		JOIN versions v ON v.id = s.version_id WHERE i.title_id IN (` + marks(n) + `) AND s.state != 'removed'
+		ORDER BY i.title_id, v.is_main DESC, v.id`
+}
+
 // movieSlotStates reads each movie's Slot states, main Version first, so
 // the calendar can say whether a movie is wanted, on its way, stuck or in
 // the Library.
@@ -149,9 +178,7 @@ func movieSlotStates(ctx context.Context, db Reader, ids []any) (map[int64][]Ver
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := db.QueryContext(ctx, `SELECT i.title_id, v.label, s.state FROM slots s JOIN items i ON i.id = s.item_id
-		JOIN versions v ON v.id = s.version_id WHERE i.title_id IN (`+marks(len(ids))+`) AND s.state != 'removed'
-		ORDER BY i.title_id, v.is_main DESC, v.id`, ids...)
+	rows, err := db.QueryContext(ctx, movieSlotStatesSQL(len(ids)), ids...)
 	if err != nil {
 		return nil, err
 	}
@@ -323,11 +350,7 @@ func calendarAlbums(ctx context.Context, db Reader, from, to time.Time) ([]Calen
 		ms           int64
 	}
 	stats := map[int64]albumStats{}
-	sRows, err := db.QueryContext(ctx, `SELECT i.part_id, count(*), count(s.file_id), coalesce(sum(i.length_ms), 0)
-		FROM items i LEFT JOIN slots s ON s.item_id = i.id
-		AND s.version_id = (SELECT id FROM versions WHERE title_id = i.title_id AND is_main = 1)
-		WHERE i.part_id IN (SELECT value FROM json_each(?)) AND i.kind = 'track' AND i.dropped_at IS NULL
-		GROUP BY i.part_id`, string(rawPartIDs))
+	sRows, err := db.QueryContext(ctx, calendarAlbumStatsSQL, string(rawPartIDs))
 	if err != nil {
 		return nil, err
 	}
@@ -447,8 +470,7 @@ func CalendarEpisodes(ctx context.Context, db Reader, from, to time.Time) ([]Cal
 		for _, t := range ts {
 			shows[t.ID] = t
 		}
-		rows, err := db.QueryContext(ctx, `SELECT s.item_id, v.label, s.state FROM slots s JOIN versions v ON v.id = s.version_id
-			WHERE s.item_id IN (`+marks(len(itemIDs))+`) ORDER BY s.item_id, v.is_main DESC, v.id`, itemIDs...)
+		rows, err := db.QueryContext(ctx, calendarEpisodeSlotStatesSQL(len(itemIDs)), itemIDs...)
 		if err != nil {
 			return nil, err
 		}
@@ -472,7 +494,7 @@ func CalendarEpisodes(ctx context.Context, db Reader, from, to time.Time) ([]Cal
 			return nil, database.ErrNotFound
 		}
 		e := CalendarEntry{TitleID: t.ID, Name: t.Name, Year: t.Year, Kind: "episode", ItemID: it.ID, Season: it.Numbers.Season, Episode: it.Numbers.Episode,
-			KeepUpToDate: it.KeepUpToDate && t.KeepUpToDate, Poster: posterOf(t), Backdrop: t.Backdrop, Still: it.Still, TMDB: t.SourceIDs["tmdb"]}
+			KeepUpToDate: it.KeepUpToDate && t.KeepUpToDate, Poster: posterOf(t), Backdrop: t.Backdrop, Still: it.Still, TMDB: t.TrustedTMDB()}
 		if t.EpisodeGroupID != nil && *t.EpisodeGroupID != "" && it.Numbers.AltSeason != nil && it.Numbers.AltEpisode != nil {
 			e.Season, e.Episode = it.Numbers.AltSeason, it.Numbers.AltEpisode // the show's chosen episode order
 		}
@@ -541,13 +563,13 @@ main_ver AS (
 SELECT i.title_id, w.season,
 	max(json_extract(i.numbers, '$.episode')),
 	count(*),
-	sum(CASE WHEN s.item_id IS NOT NULL THEN 1 ELSE 0 END)
+	sum(CASE WHEN cf.id IS NOT NULL THEN 1 ELSE 0 END)
 FROM wanted w
 JOIN items i ON i.title_id = w.title_id
 	AND json_extract(i.numbers, '$.season') = w.season
 LEFT JOIN main_ver mv ON mv.title_id = i.title_id
 LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = mv.version_id
-	AND (s.file_id IS NOT NULL OR s.state IN ('in_library', 'better_wanted'))
+LEFT JOIN files cf ON cf.id = s.file_id AND cf.state = 'present'
 WHERE i.kind = 'episode' AND i.dropped_at IS NULL
 GROUP BY i.title_id, w.season`
 
@@ -569,12 +591,12 @@ SELECT i.title_id,
 	max(CASE WHEN json_extract(i.numbers, '$.alt_season') IS NOT NULL AND json_extract(i.numbers, '$.alt_episode') IS NOT NULL
 		THEN json_extract(i.numbers, '$.alt_episode') ELSE json_extract(i.numbers, '$.episode') END),
 	count(*),
-	sum(CASE WHEN s.item_id IS NOT NULL THEN 1 ELSE 0 END)
+	sum(CASE WHEN cf.id IS NOT NULL THEN 1 ELSE 0 END)
 FROM ids
 JOIN items i ON i.title_id = ids.title_id
 LEFT JOIN main_ver mv ON mv.title_id = i.title_id
 LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = mv.version_id
-	AND (s.file_id IS NOT NULL OR s.state IN ('in_library', 'better_wanted'))
+LEFT JOIN files cf ON cf.id = s.file_id AND cf.state = 'present'
 WHERE i.kind = 'episode' AND i.dropped_at IS NULL
 GROUP BY i.title_id, sn`
 

@@ -12,9 +12,12 @@
 
 	let links = $state<WatchLink[]>([]);
 
+	// Runs again on every live update of the title; only another title empties the buttons, or the row would jump each time.
+	let shown = 0;
 	$effect(() => {
 		const id = titleId;
-		links = [];
+		if (id !== shown) links = [];
+		shown = id;
 		api.get<{ links: WatchLink[] }>(`/media-servers/watch-links?title=${id}`).then(
 			(r) => {
 				if (id === titleId) links = r.links;

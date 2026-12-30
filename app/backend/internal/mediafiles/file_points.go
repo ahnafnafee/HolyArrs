@@ -10,13 +10,15 @@ type TraitScore struct {
 
 // FilePoints is how Pick rules score a file already in the Library: its
 // quality step, the traits that fit it and their total, beside the good
-// enough step and points.
+// enough step and points. MeetsLanguage is about the rules' wanted languages;
+// a Version that names its own is asked for those instead.
 type FilePoints struct {
 	Step             string       `json:"step"`
 	GoodEnoughAt     string       `json:"good_enough_at"`
 	StepReached      bool         `json:"step_reached"`
 	Points           int          `json:"points"`
 	GoodEnoughPoints *int         `json:"good_enough_points"`
+	MeetsLanguage    bool         `json:"meets_language"`
 	Traits           []TraitScore `json:"traits"`
 }
 
@@ -35,7 +37,14 @@ func ScoreTitleFile(judge string, size int64, audio []string, t Title, rules Pic
 
 // filePoints lists the step, points and fitting traits of a file's Current.
 func filePoints(cur Current, rules PickRulesBody) FilePoints {
-	out := FilePoints{Step: cur.Step, GoodEnoughAt: rules.GoodEnoughAt, Points: cur.Points, GoodEnoughPoints: rules.GoodEnoughPoints, Traits: []TraitScore{}}
+	out := FilePoints{
+		Step:             cur.Step,
+		GoodEnoughAt:     rules.GoodEnoughAt,
+		Points:           cur.Points,
+		GoodEnoughPoints: rules.GoodEnoughPoints,
+		MeetsLanguage:    cur.parse == nil || len(cur.parse.VersionLanguages) > 0 && !cur.parse.NoAudio || meetsLanguage(*cur.parse, rules),
+		Traits:           []TraitScore{},
+	}
 	idx := stepIndex(rules, cur.Step)
 	out.StepReached = idx >= 0 && rankStep(rules, idx) >= stepIndex(rules, rules.GoodEnoughAt)
 	if cur.parse != nil {

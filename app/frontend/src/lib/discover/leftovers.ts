@@ -115,10 +115,12 @@ const CUT_REASONS = new Set(['movie_more_than_one', 'movie_has_file']);
 /** A movie's leftover that may become its own Version, sharing the movie's folder. */
 export const canOwnVersion = (l: Pick<Leftover, 'reason'>, kind: string | undefined): boolean => kind === 'movie' && CUT_REASONS.has(l.reason);
 
-/** The Version name a cut's file name gives: the part after the last " - ", as Jellyfin names versions ("Movie (1994) - Extended Cut"); "" when there is none. */
+/** The Version name a cut's file name gives: the text of its "{edition-…}" tag, else the part after the last " - ", as Jellyfin names versions ("Movie (1994) - Extended Cut"); "" when there is none. */
 export function cutName(p: string): string {
 	const base = fileName(p).replace(/\.[^.]+$/, '');
-	const i = base.lastIndexOf(' - ');
-	const s = i > 0 ? base.slice(i + 3).trim() : '';
-	return s.length <= 40 && !/[/\:*?"<>|[\]]/.test(s) && !s.endsWith('.') ? s : '';
+	const bare = base.replace(/ *\{edition-[^{}]*\}/gi, '');
+	const i = bare.lastIndexOf(' - ');
+	const tag = /\{edition-([^{}]*)\}/i.exec(base)?.[1].trim();
+	const s = tag || (i > 0 ? bare.slice(i + 3).trim() : '');
+	return s.length <= 40 && !/[/\\:*?"<>|[\]]/.test(s) && !s.endsWith('.') ? s : '';
 }

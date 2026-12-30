@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/files"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 
@@ -357,7 +358,7 @@ func (b *backup) db(name string) (*sql.DB, error) {
 	if err != nil || !bytes.Equal(head, sqliteMagic) {
 		return nil, ErrNotSQLite
 	}
-	db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(p)+"?mode=ro&immutable=1&_pragma=query_only(1)")
+	db, err := sql.Open("sqlite", database.FileURI(p)+"?mode=ro&immutable=1&_pragma=query_only(1)")
 	if err != nil {
 		return nil, ErrNotSQLite
 	}

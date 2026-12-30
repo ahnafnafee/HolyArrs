@@ -171,6 +171,9 @@ test('Settings > Naming and files shows the episode patterns with live examples'
 	const ex = page.getByTestId('episode-examples');
 	await expect(ex).toContainText('Copper Valley (2025)/Season 1/Copper Valley - S01E02 - The Mill 1080p WEB.mkv');
 	await expect(page.getByTestId('multi-style-example')).toContainText('S01E02-E03 - The Mill + Flood');
+	// The season folder's word list holds the sorted words that pattern takes.
+	await page.getByTestId('season-folder-pattern-help').click();
+	for (const w of ['sort_title', 'title_year', 'sort_title_year']) await expect(page.locator('#show-names').getByRole('button', { name: `{${w}}` })).toBeVisible();
 	await page.getByRole('textbox', { name: 'Episode file name pattern' }).fill('{title} {episode}');
 	await expect(ex).toContainText('Copper Valley (2025)/Season 1/Copper Valley S01E02.mkv');
 	await page.getByRole('textbox', { name: 'Episode file name pattern' }).fill('{title} {quality}');

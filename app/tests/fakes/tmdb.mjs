@@ -83,6 +83,8 @@ export function startTmdbFake() {
 	// /v1/tmdb (answered by the fake TMDB below), like the real one.
 	const tmdb = createServer((req, res) => {
 		const url = new URL(req.url ?? '/', 'http://x');
+		// The app asks under /metadata/ (1.4.7 and later).
+		if (/^\/metadata\/(v1|readyz|healthz)/.test(url.pathname)) url.pathname = url.pathname.slice('/metadata'.length).replace(/^\/v1\/(readyz|healthz)$/, '/$1');
 		// A made-up HolyArrs release feed for the update check (no sign-in).
 		if (url.pathname === '/releases/latest') return send(res, 200, { tag_name: 'v9.9.9', html_url: 'https://github.com/HolyArrs/HolyArrs/releases/tag/v9.9.9' });
 		if (url.pathname === '/readyz' || url.pathname === '/healthz') return send(res, 200, { ok: true });

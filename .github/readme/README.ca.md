@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.8: menys baixades encallades.** S'han corregit els torrents morts i aturats, les importacions d'Usenet i el bàner de metadades. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: les pel·lícules i els paquets de temporada que falten es troben més sovint.** La cerca prova els anys del voltant de la pel·lícula, l'inici de sessió únic omple el teu correu i les biblioteques grans continuen sent ràpides. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
 
 > Cada pòster, tràiler i puntuació del teu HolyArrs ve d'un servidor que porto i pago jo mateix, perquè segueixi sent gratuït per a tothom. Si HolyArrs t'ha fet la nit de pel·lícula una mica millor, un patrocini ens manté els llums encesos a tots 💛
 >

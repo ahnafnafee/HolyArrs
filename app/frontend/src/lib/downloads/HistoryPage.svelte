@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { registerPageTopbar } from '#lib/core/top-crumbs.svelte.ts';
 	// History page: a search bar, a Filter box and a Live icon, in the same top bar as the Library (steps, type, who, dates, Source). Active filters show as removable chips. Routine work is left out. Every filter lives in the address, so Back and links show the same list. Old ?look= and ?acts= links are ignored.
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -161,7 +162,7 @@
 	const counted = $derived(!keep);
 </script>
 
-<div class="toolbar topbar" data-testid="history-search-bar">
+<div class="toolbar topbar" data-testid="history-search-bar" use:registerPageTopbar>
 	{#if dlTop.collapsed && !phone}<span class="cap"><IconButton icon="sidebar" label={t('downloads.bar.showSidebar')} onclick={() => dlTop.toggle()} data-testid="history-side-btn" /></span>{/if}
 	<DlFind bind:term={() => text, typed} shown={total} {total} searchKey={phone ? '' : dlTop.searchKey} placeholder={t('downloads.hpage.searchPh')} note={total > 0 ? t(total === 1 ? 'downloads.hav.event' : 'downloads.hav.events', { n: total.toLocaleString() }) : ''} testid="history-find" />
 	<span class="cap filter-btn" class:on={chips.length > 0}>
@@ -194,7 +195,7 @@
 <style>
 	/* The same pinned top bar as the Library: flush at the top, sidebar-coloured, 65px row of 48px glass boxes; same glass as the app top bar. */
 	.toolbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; margin: calc(-1 * var(--s-6, 24px)) calc(-1 * var(--gutter, 0px)) 16px; padding: 4px var(--gutter, 0px); min-height: 65px; box-sizing: border-box; background: var(--sidebar-bg); border-bottom: 1px solid var(--line); }
-	.toolbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+	.toolbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 	:global(html:has([data-poster-wall])) .toolbar { background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 	.toolbar.topbar .cap { position: relative; display: flex; flex: none; align-items: center; gap: 2px; height: var(--topbar-ctl); box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.toolbar.topbar .cap :global(.ui-ibtn) { width: var(--topbar-in); height: var(--topbar-in); border-radius: var(--r-btn); background: none; }
@@ -221,7 +222,7 @@
 		.toolbar { position: relative; gap: 2px; margin: 0 -8px 16px; padding: 8px; min-height: 0; }
 		.toolbar :global(.dlfind) { min-width: 0; height: 44px; margin-right: 6px; }
 		.toolbar :global(.dlfind .well) { height: 36px; }
-		.toolbar.topbar .cap { height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+		.toolbar.topbar .cap { height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 		.toolbar.topbar .cap :global(.ui-ibtn) { width: 36px; height: 36px; background: var(--surface-2); }
 		.dot { top: 3px; right: 3px; box-shadow: 0 0 0 2px var(--surface-2); }
 	}

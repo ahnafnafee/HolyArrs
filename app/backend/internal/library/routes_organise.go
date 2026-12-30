@@ -297,7 +297,7 @@ func (h *OrganiseHandlers) getJob(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	webserver.WriteJSON(w, http.StatusOK, j)
+	webserver.WriteJSON(w, http.StatusOK, j.Shown())
 }
 
 func (h *OrganiseHandlers) getNaming(w http.ResponseWriter, r *http.Request) {
@@ -415,7 +415,7 @@ func (h *OrganiseHandlers) putFileRules(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	was, saved := fr.IDFiles, fr
-	if !webserver.Decode(w, r, &fr, `send any of {"holding_days","delete_at_once","min_free_mb","skip_free_space_check","unkeep_deleted_movies","unkeep_deleted_episodes","look_again_deleted_movies","look_again_deleted_episodes","id_files"}`) {
+	if !webserver.Decode(w, r, &fr, `send any of {"holding_days","delete_at_once","min_free_mb","skip_free_space_check","unkeep_deleted_movies","unkeep_deleted_episodes","look_again_deleted_movies","look_again_deleted_episodes","unkeep_deleted_tracks","look_again_deleted_tracks","id_files"}`) {
 		return
 	}
 	// The two deleted-file switches of a kind are one choice: a caller that
@@ -425,6 +425,9 @@ func (h *OrganiseHandlers) putFileRules(w http.ResponseWriter, r *http.Request) 
 	}
 	if fr.UnkeepDeletedEpisodes && fr.LookAgainDeletedEpisodes {
 		fr.UnkeepDeletedEpisodes, fr.LookAgainDeletedEpisodes = !saved.UnkeepDeletedEpisodes, saved.UnkeepDeletedEpisodes
+	}
+	if fr.UnkeepDeletedTracks && fr.LookAgainDeletedTracks {
+		fr.UnkeepDeletedTracks, fr.LookAgainDeletedTracks = !saved.UnkeepDeletedTracks, saved.UnkeepDeletedTracks
 	}
 	by := webserver.ActorOr(r, database.Actor{Kind: "user", ID: 1})
 	if err := importer.SaveFileRules(r.Context(), h.Store, fr, by); err != nil {

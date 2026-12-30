@@ -266,10 +266,12 @@ export function entryArt(e: Pick<CalendarEntry, 'still' | 'backdrop' | 'poster'>
 	return e.still || e.backdrop || e.poster || null;
 }
 
+const inLib = (s?: string) => s === 'in_library' || s === 'better_wanted';
+const entryInLibrary = (e: Pick<CalendarEntry, 'state' | 'versions'>) => inLib(e.state) || !!e.versions?.some((v) => inLib(v.state));
+
 /** Which dot a calendar item shows on a given day. */
 export function itemDot(e: CalendarEntry, today = ymd(new Date())): ItemDot {
-	const inLib = (s?: string) => s === 'in_library' || s === 'better_wanted';
-	const have = e.kind === 'album' ? !!e.tracks && (e.have ?? 0) >= e.tracks : inLib(e.state) || !!e.versions?.some((v) => inLib(v.state));
+	const have = e.kind === 'album' ? !!e.tracks && (e.have ?? 0) >= e.tracks : entryInLibrary(e);
 	if (have) return 'have';
 	const states = [e.state, ...(e.versions?.map((v) => v.state) ?? [])].filter((x): x is string => !!x);
 	if (states.some((x) => gettingStates.has(x))) return 'getting';
@@ -310,6 +312,21 @@ export function movieFacts(t: Pick<TitleView, 'cinema_date' | 'digital_date' | '
 		physical: t.physical_date ? dayOf(t.physical_date) : undefined,
 		have: !!t.slots?.some((s) => s.state === 'in_library' || s.state === 'better_wanted')
 	};
+}
+
+/** Reads each movie's dates and Library status from its calendar entries. */
+export function movieFactsFromEntries(entries: CalendarEntry[]): Map<number, MovieFacts> {
+	const out = new Map<number, MovieFacts>();
+	for (const e of entries) {
+		if (!isMovie(e) || out.has(e.title_id)) continue;
+		out.set(e.title_id, {
+			cinema: e.cinema_date ? dayOf(e.cinema_date) : undefined,
+			digital: e.digital_date ? dayOf(e.digital_date) : undefined,
+			physical: e.physical_date ? dayOf(e.physical_date) : undefined,
+			have: entryInLibrary(e)
+		});
+	}
+	return out;
 }
 
 const homeKinds = new Set<CalendarEntry['kind']>(['digital', 'physical']);

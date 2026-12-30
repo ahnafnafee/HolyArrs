@@ -162,6 +162,9 @@ func (e *Engine) Remove(id string) error {
 		return err
 	}
 	e.dropSaved(id)
+	if e.Removed != nil {
+		e.Removed(id)
+	}
 	return nil
 }
 
@@ -185,7 +188,8 @@ func (e *Engine) dropKept() {
 }
 
 // StartEnabled starts every enabled plugin at app start. A plugin that
-// fails its start checks is disabled by them and logged.
+// fails its start checks is disabled by them and logged. One that is off only
+// because its folder was missing is started by Run (see watchFolders).
 func (e *Engine) StartEnabled() {
 	if e.AutoUpdatesOn() {
 		e.prefetchStats() // the Plugins page shows the numbers on its first view

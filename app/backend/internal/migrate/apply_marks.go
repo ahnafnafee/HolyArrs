@@ -23,6 +23,23 @@ func markFingerprintKind(what string) string {
 	return what
 }
 
+// fingerprint reads a marked row's created_at and natural key ("" when the
+// row is gone or its kind has none).
+func fingerprint(ctx context.Context, q rowQuerier, what string, id int64) string {
+	fp, _ := readFingerprint(ctx, q, what, id)
+	return fp
+}
+
+func readFingerprint(ctx context.Context, q rowQuerier, what string, id int64) (string, error) {
+	n, ok := natural[what]
+	if !ok {
+		return "", nil
+	}
+	var fp string
+	err := q.QueryRowContext(ctx, "SELECT created_at || char(31) || "+n[1]+" FROM "+n[0]+" WHERE id = ?", id).Scan(&fp)
+	return fp, err
+}
+
 // sameMarkedCreation reports whether two fingerprints name the same
 // created_at.
 func sameMarkedCreation(marked, current string) bool {

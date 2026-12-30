@@ -22,6 +22,7 @@ func TestInfoOfLeavesOutSpecials(t *testing.T) {
 		}
 	}
 	set("UPDATE slots SET state = 'in_library' WHERE id IN (?, ?)", eps["S00E01"].SlotID, eps["S01E01"].SlotID)
+	giveSlotFiles(t, s)
 	set("UPDATE parts SET keep_up_to_date = 0 WHERE title_id = ? AND number = 0", ti.ID)
 	info, err := InfoOf(ctx, s.Read(), ti)
 	if err != nil {
@@ -33,5 +34,10 @@ func TestInfoOfLeavesOutSpecials(t *testing.T) {
 	set("UPDATE parts SET keep_up_to_date = 1 WHERE title_id = ? AND number = 0", ti.ID)
 	if info, err = InfoOf(ctx, s.Read(), ti); err != nil || info.Episodes != 6 || info.InLibrary != 2 {
 		t.Fatalf("specials kept: %+v %v", info, err)
+	}
+	// A file marked missing is not on disk, whatever the Slot says.
+	set("UPDATE files SET state = 'missing' WHERE id = (SELECT file_id FROM slots WHERE id = ?)", eps["S01E01"].SlotID)
+	if info, err = InfoOf(ctx, s.Read(), ti); err != nil || info.InLibrary != 1 {
+		t.Fatalf("missing file: %+v %v", info, err)
 	}
 }

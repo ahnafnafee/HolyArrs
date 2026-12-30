@@ -48,6 +48,8 @@ A title counts as anime when its page says so. A quality or folder the person or
 
 Switch on **Also keep a 4K copy** in **Settings > Libraries > Defaults for new titles** and every new movie or show gets a 1080p and a 4K Version, from a request, a Plex watchlist, an Outside list, an import, a connected Radarr or Sonarr style app, or an add by hand. A title already in the Library is not changed. This applies to everyone's requests, including people who may not request 4K. There must be a 4K quality: pick one there, or name one **4K**.
 
+A 4K quality can also allow 1080p, so a title with no 4K release yet gets 1080p now and 4K later. That applies while the 4K copy is the only one. When another copy that takes 1080p has the same movie or episode or still wants it, the 4K copy waits for 2160p, so nothing downloads twice. A copy of another edition or in other audio languages does not count. You can still pick a 1080p release for it by hand.
+
 ### Approvals
 
 **Approve requests automatically** has a **Movies** and a **Shows** switch per person, the owner included. Off means that person's requests of that kind wait for an approver. Music requests follow **Movies**. Titles from a Plex watchlist follow the switches of the account they came in through, so with the owner's switches off, the owner's watchlist titles wait too. The owner starts on; everyone else keeps their own setting from **People**.

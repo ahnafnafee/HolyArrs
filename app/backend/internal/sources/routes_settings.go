@@ -33,6 +33,7 @@ type SearchSettings struct {
 	EarlyReleaseGraceHours int  `json:"early_release_grace_hours"` // 0 to 720
 	RefuseTinyReleases     bool `json:"refuse_tiny_releases"`      // far too small for what it holds, or an empty or old-container file at import
 	TurnDownWrongAudio     bool `json:"turn_down_wrong_audio"`     // at import, turn down a Release whose tagged audio lacks the Version's languages and search again
+	NameShowsAudio         bool `json:"name_shows_audio"`          // a Release whose name does not clearly show the Version's audio language is refused at search
 	ImportMinVideoMB       int  `json:"import_min_video_mb"`       // least video file placed; 0 uses the fixed floor (1 MB a minute, 20 MB unknown length)
 	ImportMinTrackKB       int  `json:"import_min_track_kb"`       // least track file placed; 0 uses the fixed floor (512 KB)
 	ImportSizeFloors       bool `json:"import_size_floors"`        // the fixed least sizes at import and the judged-size check; off leaves empty files and the sizes set above
@@ -82,6 +83,7 @@ func (h *Handlers) readSearchSettings(ctx context.Context) (SearchSettings, erro
 	ch := Checks(ctx, db)
 	st.RefuseEarlyReleases, st.EarlyReleaseGraceHours, st.RefuseTinyReleases = ch.Early, int(ch.Grace.Hours()), ch.Tiny
 	st.TurnDownWrongAudio = Setting(ctx, db, SettingTurnDownAudio) == "true"
+	st.NameShowsAudio = ch.NameShowsAudio
 	st.ImportMinVideoMB, _ = strconv.Atoi(Setting(ctx, db, "import_min_video_mb"))
 	st.ImportMinTrackKB, _ = strconv.Atoi(Setting(ctx, db, "import_min_track_kb"))
 	st.ImportSizeFloors = Setting(ctx, db, SettingImportFloors) != "false"

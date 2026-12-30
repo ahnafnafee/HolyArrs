@@ -169,7 +169,7 @@ func (h *SearchHandlers) Search(w http.ResponseWriter, r *http.Request, t mediaf
 	default:
 		// The whole show: every season with an episode kept up to date
 		// that is looking for a copy, in a show and Version kept up to date.
-		list, err := ShowSeasonsToSearch(ctx, db, t.ID)
+		list, err := ShowSeasonsByHand(ctx, db, t.ID)
 		if err != nil {
 			webserver.Internal(w, "shows", err)
 			return

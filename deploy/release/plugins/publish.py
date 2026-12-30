@@ -78,7 +78,7 @@ def version_rel(pid, ver, plat):
 
 # Optional page fields copied from holyarrs-plugin.json into the manifest.
 DETAIL_KEYS = ("long_description", "how_it_works", "whats_new", "developers", "updated", "licence", "repo", "category",
-               "support_email", "support_url", "settings", "download_types")
+               "support_email", "support_url", "settings", "download_types", "resources")
 # Download types a plugin brings (for example soulseek), checked as the app checks them (plugins/manifest.go).
 DOWNLOAD_TYPE_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
 
@@ -91,13 +91,15 @@ class Fail(Exception):
     pass
 
 
-# Length limits, in characters, so a plugin's card, dialog and settings stay tidy whatever its author types.
-# The app accepts a little more (its own checks guard safety, not looks); a listing must stay inside these.
+# Limits so a plugin's card, dialog and settings stay tidy whatever its author types. Text, in characters, stays a
+# little under what the app accepts (its own checks guard safety, not looks). Websites, folders and settings can be
+# as many as the app accepts. The check in the plugins repo (.github/scripts/check.py) has the same numbers, because
+# a plugin it passes has to publish.
 LIMITS = {
     "name": 40, "author": 40, "description": 160, "long_description": 2000, "whats_new": 300, "category": 24,
     "step": 160, "steps": 8, "developers": 5,
-    "host": 80, "hosts": 10, "folder": 60, "folders": 10, "actions": 12,
-    "settings": 20, "label": 48, "help": 160, "option": 40, "options": 12,
+    "host": 80, "hosts": 100, "folder": 60, "folders": 100, "actions": 200,
+    "settings": 100, "label": 48, "help": 160, "option": 40, "options": 12,
     "version": 16,
 }
 
@@ -416,8 +418,21 @@ def cmd_publish(a):
 
     listed = any(e["id"] == pid for plat, *_ in PLATFORMS for e in (pls[plat] or {}).get("entries") or [])
     meta = load_meta(a.src, pid, listed)
-    if meta["access"].get("events") and tuple(int(x) for x in meta["min_app_version"].split("-")[0].split(".")) < (1, 3, 1):
+    # An empty one would be left out of the manifest without a word; the app refuses it.
+    if "resources" in meta and not (isinstance(meta["resources"], dict) and meta["resources"]):
+        raise Fail('resources must name at least one limit, such as {"memory_mib": 1024}, or be left out')
+    events, resources = meta["access"].get("events"), meta.get("resources")
+    min_app = ()
+    if events or resources:
+        stated = str(meta.get("min_app_version", ""))
+        if not SEMVER_RE.match(stated):
+            raise Fail(f"min_app_version must be a plain version such as 1.3.0, not {stated!r}")
+        min_app = tuple(int(x) for x in stated.split("-")[0].split("."))
+    if events and min_app < (1, 3, 1):
         raise Fail("access.events needs min_app_version 1.3.1 or newer: older apps refuse the manifest")
+    # Refused, not raised or left out: the author chooses which of the two to give up.
+    if resources and min_app < (1, 4, 25):
+        raise Fail("resources needs min_app_version 1.4.25 or newer: older apps turn the plugin off when it asks for more than the server has")
     # The picture robot's copy of the logo, when it made one for this run.
     logo = f"images/{pid}/icon-256.webp"
     if not all(os.path.isfile(os.path.join(a.out, "images", pid, f"icon-{s}.webp")) for s in (128, 256)):

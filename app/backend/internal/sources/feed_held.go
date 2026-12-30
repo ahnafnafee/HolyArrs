@@ -11,25 +11,27 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
 // Releases a Slot waits on: grabbing them, and freeing Slots whose wait failed.
 
 // freeFailedHeld sends Slots back to looking when the Release they wait
-// on was judged again and no longer passes. held maps each waiting Slot to
-// its Release; cands and vs are what was just judged.
+// on was judged again and no longer passes, or lost to its Source's picks limit. held maps each waiting Slot to
+// its Release; cands and vs are what was just judged. Another Version or
+// album waiting on the same Release keeps its wait.
 func (s *Searcher) freeFailedHeld(ctx context.Context, by domain.Actor, held map[int64]int64, cands []found, vs []mediafiles.Verdict) error {
-	freed := map[int64]bool{}
-	for _, relID := range held {
-		if freed[relID] {
-			continue
-		}
+	for slotID, relID := range held {
 		for k := range cands {
-			if cands[k].relID != relID || vs[k].Passed {
+			lost := lostToLimit(vs[k])
+			if cands[k].relID != relID || vs[k].Passed && !lost || couldNotTell(vs[k]) {
 				continue
 			}
-			freed[relID] = true
-			if err := s.Store.Write(ctx, func(tx *sql.Tx) error { return unholdTx(tx, relID, "Held Release no longer passes", by) }); err != nil {
+			why := "Held Release no longer passes"
+			if lost {
+				why = "Held Release is no longer waiting"
+			}
+			if err := s.Store.Write(ctx, func(tx *sql.Tx) error { return unholdJudgedTx(tx, relID, slotID, why, by) }); err != nil {
 				return err
 			}
 			break
@@ -38,9 +40,21 @@ func (s *Searcher) freeFailedHeld(ctx context.Context, by domain.Actor, held map
 	return nil
 }
 
+// unholdJudgedTx is unholdTx for the waiting Slots judged together with this one.
+func unholdJudgedTx(tx *sql.Tx, releaseID, slotID int64, reason string, by domain.Actor) error {
+	with, _, err := mediafiles.WaitersTx(tx, releaseID, slotID)
+	if err != nil || len(with) == 0 {
+		return err // none left: freed with another Slot
+	}
+	return unholdTx(tx, releaseID, reason, by, with...)
+}
+
 // grabHeld chooses the Held Releases whose wait is over and returns how many Slots were settled.
 func (s *Searcher) grabHeld(ctx context.Context, by domain.Actor, jobID *int64, now time.Time) (int, error) {
 	if err := s.freeStallHeld(ctx, by, now); err != nil {
+		return 0, err
+	}
+	if err := s.endLimitWaits(ctx, now); err != nil {
 		return 0, err
 	}
 	slots, err := mediafiles.HeldSlotsDue(ctx, s.Store.Read(), now)
@@ -95,7 +109,12 @@ func (s *Searcher) grabHeld(ctx context.Context, by domain.Actor, jobID *int64, 
 		}
 
 		// The show's year or names changed during the wait, or the Release waited from before the year was checked.
-		if s.heldShowMiss(ctx, sl, rel) {
+		// Or its torrent turned up under unrelated names.
+		miss, unread := s.heldShowMiss(ctx, sl, rel)
+		if unread {
+			continue // it keeps waiting, and the next check asks again
+		}
+		if miss || s.heldFake(ctx, sl.ID, rel.ID) {
 			_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
 				if err := passOverHeldReleaseTx(tx, rel.ID, by); err != nil {
 					return err
@@ -110,9 +129,7 @@ func (s *Searcher) grabHeld(ctx context.Context, by domain.Actor, jobID *int64, 
 			done[sl.ID] = true
 			continue
 		}
-		// A copy no longer kept up to date is not grabbed when its wait ends.
-		if c, err := s.loadSlot(ctx, sl.ID); err == nil && !slotKept(c) {
-			s.dropHeldNotKept(ctx, sl.ID, rel, by)
+		if s.dropHeldNotFor(ctx, sl.ID, rel, by) {
 			done[sl.ID] = true
 			continue
 		}
@@ -148,12 +165,9 @@ func (s *Searcher) grabHeld(ctx context.Context, by domain.Actor, jobID *int64, 
 					done[id] = true
 					continue
 				}
-				if id != sl.ID {
-					if c, err := s.loadSlot(ctx, id); err == nil && !slotKept(c) {
-						s.dropHeldNotKept(ctx, id, rel, by)
-						done[id] = true
-						continue
-					}
+				if id != sl.ID && s.dropHeldNotFor(ctx, id, rel, by) {
+					done[id] = true
+					continue
 				}
 				ok = append(ok, id)
 			}
@@ -165,9 +179,22 @@ func (s *Searcher) grabHeld(ctx context.Context, by domain.Actor, jobID *int64, 
 		if len(pick) == 0 {
 			continue
 		}
-		if err := s.settleChosenMany(withDue(ctx, rel.ID, now), pick, rel.ID, rel.Name, by); errors.Is(err, ErrBusy) {
-			continue
-		} else if err != nil {
+		unlock := func() {}
+		if isDiscography(rel.Name, rel.Size) {
+			unlock = s.lockDiscography(ctx)
+		}
+		if err := s.settleChosenMany(withDue(ctx, rel.ID, now), pick, rel.ID, rel.Name, by); err != nil {
+			unlock()
+			if errors.Is(err, ErrBusy) {
+				continue
+			}
+			// The Source's picks are used up: the wait moves to when there is room.
+			if sourceFull(err) != nil {
+				if err := s.holdFull(ctx, err, pick, rel.ID, rel.Name, by); err != nil {
+					return n, err
+				}
+				continue
+			}
 			return n, err
 		}
 		n++
@@ -176,11 +203,43 @@ func (s *Searcher) grabHeld(ctx context.Context, by domain.Actor, jobID *int64, 
 			s.addEvent(ctx, by, jobID, titleID, id, EventReleaseChosen, "Wait over, chose "+rel.Name, map[string]any{"release_id": rel.ID, "was_held": true})
 			s.publish("slot", map[string]any{"id": id, "state": mediafiles.SlotChosen, "reason": "chose " + rel.Name})
 		}
-		if s.OnChosen != nil {
-			s.OnChosen(ctx, sl.ID, rel.ID)
-		}
+		s.sendAlbum(ctx, by, jobID, sl.ID, rel.ID)
+		unlock()
 	}
 	return n, nil
+}
+
+// dropHeldNotFor takes a Slot out of its wait on rel when its copy no longer
+// wants it: the copy is not kept up to date, or it is the 4K copy and the
+// title's other copy covers the Release now.
+func (s *Searcher) dropHeldNotFor(ctx context.Context, slotID int64, rel domain.Release, by domain.Actor) bool {
+	c, err := s.loadSlot(ctx, slotID)
+	if err != nil {
+		return false
+	}
+	if !slotKept(c) {
+		s.dropHeldNotKept(ctx, slotID, rel, by)
+		return true
+	}
+	others, err := mediafiles.OtherCopies(ctx, s.Store.Read(), c.ver)
+	if err != nil {
+		return false
+	}
+	p := releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Show: c.ti.Kind == "show"})
+	why := mediafiles.LeftToOtherCopy(mediafiles.ReleaseFacts{Parse: p}, c.pr.Body, others[c.it.ID])
+	if why == "" {
+		return false
+	}
+	_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
+		if err := unholdTx(tx, rel.ID, why, by, slotID); err != nil {
+			return err
+		}
+		if left, err := mediafiles.SlotsHeldBy(tx, rel.ID); err != nil || len(left) > 0 {
+			return err
+		}
+		return passOverHeldReleaseTx(tx, rel.ID, by)
+	})
+	return true
 }
 
 // heldNotKeptWhy is the reason on a Slot taken out of its wait because its

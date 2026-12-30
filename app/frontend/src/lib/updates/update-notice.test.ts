@@ -25,8 +25,8 @@ describe('releaseLink', () => {
 			expect(releaseLink(bad)).toBe('');
 		}
 	});
-	it('shows what the update check sends', () => {
-		expect(updatePrivacy('v1.0.0')).toContain('api.github.com');
+	it('shows who the update check asks and what it sends', () => {
+		for (const asked of ['updates.holyarrs.com', 'api.github.com', 'Release feed']) expect(updatePrivacy('v1.0.0')).toContain(asked);
 		expect(updatePrivacy('v1.0.0')).toContain('HolyArrs/v1.0.0');
 	});
 });

@@ -38,12 +38,16 @@ func (a *Web) storeRows(ctx context.Context, names map[int64]domain.Downloader, 
 	}
 	sortDownloaders(ds)
 	var rows []DownloadRow
+	var hidden map[clientKey]bool // read once, only when a Downloader lists jobs
 	for _, d := range ds {
 		snap := sy.Store.Current(d.ID)
 		health = append(health, syncHealth(d, snap.Meta()))
 		out := make([]DownloadRow, 0, len(snap.Items))
+		if hidden == nil && len(snap.Items) > 0 {
+			hidden = hiddenKeys(ctx, a.read())
+		}
 		for _, j := range snap.Items {
-			if j.ID == "" || shown[clientKey{d.ID, strings.ToLower(j.ID)}] || hideClientItem(ctx, d, j) {
+			if k := (clientKey{d.ID, strings.ToLower(j.ID)}); j.ID == "" || shown[k] || hidden[k] || hideClientItem(ctx, d, j) {
 				continue
 			}
 			out = append(out, clientRow(d, j))
@@ -202,6 +206,8 @@ func TorrentLines(prev, cur Job) []LogLine {
 	return out
 }
 
+const matchOwnDownloadSQL = "SELECT COUNT(*) FROM downloads WHERE downloader_id = ? AND lower(external_id) = ?"
+
 // MatchLinkOnly is the reader's match lookup: it links an item to a title
 // already in the Library when the name is a sure match, and otherwise
 // leaves the choices in the Confirm match list. It adds a missing title
@@ -213,7 +219,7 @@ func (a *Web) MatchLinkOnly(ctx context.Context, downloaderID int64, key, name, 
 	db := a.Store.Read()
 	key = strings.ToLower(key)
 	var n int
-	if db.QueryRowContext(ctx, "SELECT COUNT(*) FROM downloads WHERE downloader_id = ? AND lower(external_id) = ?", downloaderID, key).Scan(&n) == nil && n > 0 {
+	if db.QueryRowContext(ctx, matchOwnDownloadSQL, downloaderID, key).Scan(&n) == nil && n > 0 {
 		return "own", 0, nil
 	}
 	var d domain.Downloader
@@ -268,14 +274,20 @@ func (a *Web) MatchLinkOnly(ctx context.Context, downloaderID int64, key, name, 
 	// While an import from the old apps runs it waits: the import brings
 	// the title with its files, and a suggestion is matched again later.
 	if titleID == 0 && a.autoAddOn(ctx) && !parts.ImportRunning(ctx, db) {
-		// downloads_auto_add: add it the normal way (default folder and
-		// pick rules, no search; the files are already in the client).
-		// ensureTitle reuses a copy added before a restart, so never twice.
-		titleID, err = a.ensureTitle(ctx, c)
-		if err != nil && !isNoFolder(err) {
+		removed, err := a.removedTitle(ctx, c)
+		if err != nil {
 			return "", 0, err
 		}
-		added = err == nil && titleID != 0
+		if !removed {
+			// downloads_auto_add: add it the normal way (default folder and
+			// pick rules, no search; the files are already in the client).
+			// ensureTitle reuses a copy added before a restart, so never twice.
+			titleID, err = a.ensureTitle(ctx, c)
+			if err != nil && !isNoFolder(err) {
+				return "", 0, err
+			}
+			added = err == nil && titleID != 0
+		}
 	}
 	if titleID == 0 {
 		// A sure match not in the Library: suggested, waiting for a person
@@ -335,6 +347,18 @@ func (a *Web) libraryTitle(ctx context.Context, c Candidate) (int64, error) {
 		return library.TitleByTMDB(ctx, db, v)
 	}
 	return library.ShowByIDs(ctx, db, map[string]string{kind: v})
+}
+
+// removedTitle reports whether the candidate was previously deleted from the
+// Library, so automatic matching leaves it as a suggestion instead of
+// re-adding it.
+func (a *Web) removedTitle(ctx context.Context, c Candidate) (bool, error) {
+	db := a.Store.Read()
+	idKind, v, _ := strings.Cut(c.ID, ":")
+	if c.Kind == "movie" {
+		return library.RemovedTitleByID(ctx, db, "movie", "tmdb", v)
+	}
+	return library.RemovedTitleByID(ctx, db, c.Kind, idKind, v)
 }
 
 // Rematch makes every waiting or given-up item in the reader's match queue

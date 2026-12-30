@@ -40,7 +40,7 @@ func simklHistorySeen(ctx context.Context, q database.Querier, person int64) str
 // while it was read. Nobody else's rows change.
 func replaceSimklWatchState(ctx context.Context, s *database.Store, userID int64, rows []watchRow, stamp string, at time.Time) error {
 	return s.Write(ctx, func(tx *sql.Tx) error {
-		if !WatchHistoryOn(ctx, tx) {
+		if !keepWatchTx(ctx, tx) {
 			return nil
 		}
 		seen := simklSeenMap(ctx, tx)

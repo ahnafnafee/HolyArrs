@@ -3,9 +3,11 @@ package library
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -158,6 +160,95 @@ func TestArtistPicturesKeepWhatIsThere(t *testing.T) {
 	}
 	if len(w.order()) != n {
 		t.Fatalf("an artist with every picture was asked about again: %s", w.order())
+	}
+}
+
+// TestArtistPicturesLostComeBack: pictures whose cache files are gone are
+// fetched again by a refresh and by a page asking for one, also when their
+// address changed since; the saved names stay while the server has none.
+func TestArtistPicturesLostComeBack(t *testing.T) {
+	ctx := context.Background()
+	old := func(kind string) string { return ArtworkName("https://old.test/img/" + kind + ".webp") }
+	for _, tc := range []struct {
+		name   string
+		stored bool
+		ask    func(svc *Service, id int64) error
+	}{
+		{"refresh", true, func(svc *Service, id int64) error {
+			_, err := svc.RefreshArtist(ctx, id, domain.System, nil)
+			return err
+		}},
+		{"page asks for each", true, func(svc *Service, id int64) error {
+			for _, k := range []string{"artist", "logo", "wide"} {
+				_, fetch := svc.LostPicture(ctx, old(k))
+				if got := fetch(ctx); got == "" || svc.Artwork.lost("poster:"+got) {
+					return fmt.Errorf("%s %q", k, got)
+				}
+			}
+			_, err := svc.RefreshArtist(ctx, id, domain.System, nil) // saves the names they have now
+			return err
+		}},
+		{"server has none", false, func(svc *Service, _ int64) error {
+			_, fetch := svc.LostPicture(ctx, old("artist"))
+			if got := fetch(ctx); got != "" {
+				return fmt.Errorf("photo %q", got)
+			}
+			return nil
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, s, _, _ := musicService(t)
+			id := addBareArtist(t, svc)
+			w := newPictureWorld(t)
+			w.photo, w.wide, w.logo = tc.stored, tc.stored, tc.stored
+			withPictureWorld(t, svc, w)
+			if err := s.Write(ctx, func(tx *sql.Tx) error {
+				_, err := tx.Exec("UPDATE titles SET artwork = ?, backdrop = ?, logo = ? WHERE id = ?",
+					`["poster:`+old("artist")+`"]`, artworkLink+old("wide"), artworkLink+old("logo"), id)
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if err := tc.ask(svc, id); err != nil {
+				t.Fatal(err)
+			}
+			ti := titleOf(t, s, id)
+			if len(ti.Artwork) != 1 || svc.artistPictureLost(ti) == tc.stored {
+				t.Fatalf("artwork %v backdrop %q logo %q (asked %s)", ti.Artwork, ti.Backdrop, ti.Logo, w.order())
+			}
+			if !tc.stored && (ti.Artwork[0] != "poster:"+old("artist") || ti.Backdrop != artworkLink+old("wide") || ti.Logo != artworkLink+old("logo")) {
+				t.Fatalf("saved names changed: %v %q %q", ti.Artwork, ti.Backdrop, ti.Logo)
+			}
+		})
+	}
+}
+
+// TestArtistPictureLostBesidePluginBackdrop: a refresh brings a lost photo
+// back beside a plugin's background, and never replaces a file that is there.
+func TestArtistPictureLostBesidePluginBackdrop(t *testing.T) {
+	ctx := context.Background()
+	svc, s, _, _ := musicService(t)
+	id := addBareArtist(t, svc)
+	w := newPictureWorld(t)
+	w.photo = true
+	withPictureWorld(t, svc, w)
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET artwork = ? WHERE id = ?", `["backdrop:plugin.jpg","poster:`+ArtworkName("https://old.test/a.webp")+`"]`, id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"poster:" + ArtworkName(svc.ImageServer+"/artist/"+labArtist+"/500.webp"), "backdrop:plugin.jpg"}
+	for range 2 {
+		if _, err := svc.RefreshArtist(ctx, id, domain.System, nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := titleOf(t, s, id).Artwork; !slices.Equal(got, want) {
+			t.Fatalf("artwork %v, want %v", got, want)
+		}
+	}
+	if n := strings.Count(w.order(), "artist"); n != 1 {
+		t.Errorf("photo asked %d times", n)
 	}
 }
 

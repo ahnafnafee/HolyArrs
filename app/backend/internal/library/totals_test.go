@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -21,7 +22,20 @@ func TestAlbumsBatchMatchesOne(t *testing.T) {
 		if _, err := tx.Exec(`UPDATE slots SET state = 'in_library' WHERE id = (SELECT min(id) FROM slots)`); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`UPDATE slots SET state = 'searching' WHERE id = (SELECT max(id) FROM slots)`)
+		if _, err := tx.Exec(`UPDATE slots SET state = 'searching' WHERE id = (SELECT max(id) FROM slots)`); err != nil {
+			return err
+		}
+		// One more track whose file is gone from disk.
+		var slot, version int64
+		if err := tx.QueryRow(`SELECT id, version_id FROM slots WHERE state != 'in_library' ORDER BY id LIMIT 1`).Scan(&slot, &version); err != nil {
+			return err
+		}
+		f := &mediafiles.File{SlotIDs: []int64{slot}, VersionID: version, RelativePath: "gone.flac", Size: 1, AddedAt: now, Languages: []string{},
+			MediaInfo: map[string]any{}, Origin: "imported", PlacedBy: "hardlink", Role: "main", State: "missing"}
+		if _, err := database.Insert(tx, "files", f, domain.System); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`UPDATE slots SET state = 'in_library', file_id = ? WHERE id = ?`, f.ID, slot)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -56,13 +70,17 @@ func TestAlbumsBatchMatchesOne(t *testing.T) {
 				want.LastRelease = &d
 			}
 		}
+		if !a.Included || a.Dropped {
+			continue
+		}
 		want.Tracks += a.Tracks
 		want.InLibrary += a.InLibrary
+		want.FileMissing += a.FileMissing
 		want.Missing += a.Missing
 		want.NotOutYet += a.NotOutYet
 		want.BetterWanted += a.BetterWanted
 	}
-	if want.InLibrary == 0 || want.Missing == 0 {
+	if want.InLibrary == 0 || want.Missing == 0 || want.FileMissing != 1 {
 		t.Fatalf("test data too thin: %+v", want)
 	}
 	got, err := Totals(ctx, s.Read(), id, now)

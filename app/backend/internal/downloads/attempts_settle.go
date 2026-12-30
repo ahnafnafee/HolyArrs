@@ -32,13 +32,16 @@ func (m *Manager) settleAttempts(ctx context.Context) {
 			continue // a pack send is settled through the Slot still chosen for it
 		}
 		_, err := m.Grab(ctx, p[0], p[1], domain.System)
-		if err == nil || errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) {
+		if err == nil || errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) || errors.Is(err, errSending) {
 			continue
 		}
 		if errors.Is(err, errPausedRetry) {
 			if saveErr := m.grabDecision(ctx, p[0], p[1], err, domain.System); saveErr != nil {
 				log.Printf("downloads: could not record a paused retry for Slot %d: %v", p[0], saveErr)
 			}
+			continue
+		}
+		if m.endTaken(ctx, p[0], p[1], err, domain.System) {
 			continue
 		}
 		log.Printf("downloads: warning: a send for Slot %d was not confirmed by its Downloader and goes back to wanted: %s", p[0], firstLine(err.Error()))

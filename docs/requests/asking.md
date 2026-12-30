@@ -20,7 +20,14 @@ You should see it on the Requests page as **Waiting for approval**.
 2. Pick the whole show, or tick the seasons you want.
 3. If you see a **Quality** row, pick the copy you want.
 
-The whole show means every season except specials, plus seasons that come out later. If the show is already in the Library, you can tick only the seasons it does not keep yet.
+The whole show means every season except specials, plus seasons that come out later. If the show is already in the Library, you can tick only the seasons it neither keeps nor has in full.
+
+A request, by hand or from a Plex or WeTrakr watchlist, leaves out seasons that already have a file on disk for every episode in the copy you ask for, whatever **Keep up to date** says. Also:
+
+- A season with listed episodes still to come is requested, so those come too, unless HolyArrs already keeps it up to date. So is one of a show that hasn't ended whose latest episode aired in the last 30 days, as the next one may not be listed yet.
+- When every season is on disk, nothing is requested, so episodes and seasons announced later don't come with it. To get new seasons, pick future seasons only.
+- In a **Look only** folder, where HolyArrs never downloads, the aired episodes are enough. A request for the whole show also leaves out seasons that haven't started yet once a season is on disk.
+- If you get both copies, a season is left out only when both copies have it. Anime gets only the standard copy when **4K copy** under **Anime** is **Never**, so there the standard copy alone counts.
 
 ## Ask for music
 

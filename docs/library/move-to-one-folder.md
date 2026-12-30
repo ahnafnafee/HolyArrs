@@ -62,7 +62,7 @@ This guide uses `/srv/movies`, `/srv/tv`, `/srv/music` and `/srv/downloads` as t
 ## Point HolyArrs at the new paths
 
 1. Open **Settings > Libraries > Folders**.
-2. On each folder's row, select **Change path** and type the new path:
+2. Select each folder's card, then **Change path**, and type the new path:
 
    | Old path | New path |
    |---|---|
@@ -74,7 +74,7 @@ This guide uses `/srv/movies`, `/srv/tv`, `/srv/music` and `/srv/downloads` as t
 3. Change the other places that name the old download folder:
    - **Extra import folders** on the same page: change `/downloads` to `/data/downloads`.
    - **Settings > Downloaders**: remove a path pair once both apps see the same path.
-   - **Settings > Media servers**: change the **HolyArrs path** of a path pair to the new folder.
+   - **Settings > Media servers**: change the **HolyArrs path** of each affected path pair to the new folder.
 4. In your downloader, set the save folder to `/data/downloads`. Torrents that still seed point at the old path. Set their location to the same folder under `/data/downloads`, or remove the ones you no longer seed.
 5. In Seerr, Overseerr or any app that adds titles through the [old apps' API](../reference/old-app-api.md), open the HolyArrs server's settings and pick the new folder. A request that names the old path is refused.
 

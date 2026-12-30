@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -303,6 +304,29 @@ func TestSubdl(t *testing.T) {
 	}
 }
 
+// subdl takes "hi" as a filter: hi=1 gives only hearing-impaired subtitles
+// and hi=0 only the others, so it is left out and each answer says which it is.
+func TestSubdlAsksForBothKinds(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("hi") {
+			t.Errorf("asked with hi=%q", r.URL.Query().Get("hi"))
+		}
+		_, _ = w.Write([]byte(`{"status": true, "subtitles": [{"url": "/subtitle/1-1.zip", "language": "EN"}, {"url": "/subtitle/1-2.zip", "language": "EN", "hi": true}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	s, err := New("subdl", Config{Name: "subdl", URL: srv.URL + "/api/v1", Key: fakeKey, GapMS: 1, AllowLocal: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []Query{{Kind: "movie", TMDB: "77"}, {Kind: "movie", Title: "The Lantern"}} {
+		q.Languages = []string{"en"}
+		got, err := s.Search(context.Background(), q)
+		if err != nil || len(got) != 2 || got[0].HearingImpaired || !got[1].HearingImpaired {
+			t.Fatalf("%+v %v", got, err)
+		}
+	}
+}
+
 func TestFileHash(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "v.mkv")
@@ -333,5 +357,71 @@ func TestOpenSubtitlesSignInEmailHint(t *testing.T) {
 	var se *Error
 	if err := s.(SignInChecker).CheckSignIn(context.Background()); !errors.As(err, &se) || se.Kind != KindLoginRefused || strings.Contains(se.Msg, "email") {
 		t.Fatalf("plain: %v", err)
+	}
+}
+
+// A full first page (30) gets one more page; a short one does not. A failing
+// second page keeps the first, and a subtitle sent twice is listed once.
+func TestSubdlReadsASecondPage(t *testing.T) {
+	page := func(from, n int, hi bool) string {
+		var b strings.Builder
+		for i := from; i < from+n; i++ {
+			if b.Len() > 0 {
+				b.WriteString(",")
+			}
+			fmt.Fprintf(&b, `{"url": "/subtitle/1-%d.zip", "language": "EN", "hi": %t}`, i, hi)
+		}
+		return `{"status": true, "subtitles": [` + b.String() + `]}`
+	}
+	for _, tc := range []struct {
+		name         string
+		first, again string
+		asks, want   int
+		fails        bool
+	}{
+		{"short page", page(0, 5, false), "", 1, 5, false},
+		{"full page", page(0, 30, false), page(30, 4, true), 2, 34, false},
+		{"second page fails", page(0, 30, false), "broken", 2, 30, false},
+		{"same subtitle twice", page(0, 30, false), page(29, 2, true), 2, 31, false},
+		{"second page slow down", page(0, 30, false), "429", 2, 0, true},
+		{"second page key refused", page(0, 30, false), `{"status": false, "error": "Invalid API key"}`, 2, 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			asks := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				asks++
+				switch r.URL.Query().Get("page") {
+				case "":
+					_, _ = w.Write([]byte(tc.first))
+				case "2":
+					if tc.again == "429" {
+						w.WriteHeader(http.StatusTooManyRequests)
+						return
+					}
+					if tc.again == "broken" {
+						w.WriteHeader(http.StatusBadGateway)
+						return
+					}
+					_, _ = w.Write([]byte(tc.again))
+				default:
+					t.Errorf("asked for page %q", r.URL.Query().Get("page"))
+				}
+			}))
+			t.Cleanup(srv.Close)
+			s, err := New("subdl", Config{Name: "subdl", URL: srv.URL + "/api/v1", Key: fakeKey, GapMS: 1, AllowLocal: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := s.Search(context.Background(), Query{Kind: "movie", TMDB: "77", Languages: []string{"en"}})
+			if tc.fails {
+				if err == nil || asks != tc.asks {
+					t.Fatalf("got %d subtitles in %d asks, err %v; want an error", len(got), asks, err)
+				}
+				return
+			}
+			if err != nil || len(got) != tc.want || asks != tc.asks {
+				t.Fatalf("got %d subtitles in %d asks, err %v; want %d in %d", len(got), asks, err, tc.want, tc.asks)
+			}
+		})
 	}
 }

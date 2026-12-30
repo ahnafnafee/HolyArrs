@@ -21,7 +21,7 @@ func looseOwner(known map[string]int64, c AdoptCandidate, fold bool) (int64, boo
 
 // mainCandidateVideo is mainMovieVideo for an adopt candidate that may be a
 // single video file (a collection pack) or loose videos in the Library folder.
-func mainCandidateVideo(root, rel string, vids []AdoptVideo, loose bool) (AdoptVideo, bool) {
+func mainCandidateVideo(root, rel string, vids []AdoptVideo, loose bool, names ...string) (AdoptVideo, bool) {
 	if loose {
 		if len(vids) > 0 {
 			return vids[0], true
@@ -35,15 +35,15 @@ func mainCandidateVideo(root, rel string, vids []AdoptVideo, loose bool) (AdoptV
 		}
 		return AdoptVideo{Path: rel, Size: fi.Size()}, true
 	}
-	return mainMovieVideo(root, rel)
+	return mainMovieVideo(root, rel, names...)
 }
 
 // NamedMovieVideo is the video called name directly in a movie folder,
 // when it is a plain file (or, where links are followed, a link to one, as
 // listing the folder counts it) that is not a sample or an extra. A name
 // with either separator is refused, so a backslash can never leave the
-// folder on Windows.
-func NamedMovieVideo(root, folder, name string) (AdoptVideo, bool) {
+// folder on Windows. names are the movie's own.
+func NamedMovieVideo(root, folder, name string, names ...string) (AdoptVideo, bool) {
 	rel := path.Join(folder, name)
 	if name == "" || strings.ContainsAny(name, `/\`) || path.Base(rel) != name || path.Dir(rel) != path.Clean(folder) {
 		return AdoptVideo{}, false
@@ -59,7 +59,7 @@ func NamedMovieVideo(root, folder, name string) (AdoptVideo, bool) {
 			fi = linked
 		}
 	}
-	if err != nil || !fi.Mode().IsRegular() || !videoExt[strings.ToLower(path.Ext(name))] || sampleVideo(name) || MovieExtra(name) {
+	if err != nil || !fi.Mode().IsRegular() || !videoExt[strings.ToLower(path.Ext(name))] || sampleVideo(name) && folderSampleMark(folder, name, names) || MovieExtra(name) {
 		return AdoptVideo{}, false
 	}
 	return AdoptVideo{Path: rel, Size: fi.Size()}, true
@@ -72,10 +72,10 @@ func NamedMovieVideo(root, folder, name string) (AdoptVideo, bool) {
 // linked folder, at most maxScanDepth folders down), inside the folder on
 // disk, and never an extra by its folders or its name. A backslash is
 // refused.
-func RecordedMovieVideo(root, folder, rel string) (AdoptVideo, bool) {
+func RecordedMovieVideo(root, folder, rel string, names ...string) (AdoptVideo, bool) {
 	dir, name := path.Split(rel)
 	if dir == "" {
-		return NamedMovieVideo(root, folder, rel)
+		return NamedMovieVideo(root, folder, rel, names...)
 	}
 	if strings.Contains(rel, `\`) || path.Clean(rel) != rel || !filepath.IsLocal(filepath.FromSlash(rel)) || strings.Count(rel, "/") > maxScanDepth {
 		return AdoptVideo{}, false
@@ -106,7 +106,7 @@ func RecordedMovieVideo(root, folder, rel string) (AdoptVideo, bool) {
 		}
 	}
 	dir = strings.TrimSuffix(dir, "/")
-	v, ok := NamedMovieVideo(root, path.Join(folder, dir), name)
+	v, ok := NamedMovieVideo(root, path.Join(folder, dir), name, names...)
 	if !ok || MovieExtra(rel) || !importer.InsideRealFile(filepath.Join(root, filepath.FromSlash(folder)), filepath.Join(root, filepath.FromSlash(v.Path))) {
 		return AdoptVideo{}, false
 	}

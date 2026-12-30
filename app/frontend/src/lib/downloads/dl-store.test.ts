@@ -91,3 +91,15 @@ describe('wentStale', () => {
 		expect(wentStale({ stale: true }, h(false))).toBe(false);
 	});
 });
+
+describe('a patch without changes', () => {
+	it('keeps the same rows, so nothing is drawn again', () => {
+		const rows = [own, outside, other];
+		const out = applyPatch(rows, sync, patch({ upsert: [], remove: [] }));
+		expect(out.kind).toBe('applied');
+		if (out.kind === 'applied') {
+			expect(out.rows).toBe(rows);
+			expect(out.sync.revs['3']).toBe(11);
+		}
+	});
+});

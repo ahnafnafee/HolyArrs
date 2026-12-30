@@ -27,11 +27,11 @@
 
 <style>
 	/* An icon segment: same height and corner as the tabs beside it; the word is for screen readers. */
-	.filter-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-width: 32px; min-height: 32px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); background: transparent; color: var(--text-muted); transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+	.filter-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-width: 30px; min-height: 30px; padding: 0 9px; border-radius: max(0px, calc(var(--r-btn) - 3px)); background: transparent; color: var(--text-muted); transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
 	.filter-btn.on { background: var(--seg-thumb); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 0 0 .5px rgb(0 0 0 / 4%); }
 	@media (hover: hover) { .filter-btn:hover { color: var(--text); } }
 	.filter-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-	.cnt { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--text); color: var(--bg, #111); font: 700 12px/1 var(--font-ui); }
-	@media (pointer: coarse) { .filter-btn { min-width: 40px; min-height: 40px; } }
+	.cnt { display: inline-grid; place-items: center; background: var(--text); color: var(--bg, #111); min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); }
+	@media (pointer: coarse) { .filter-btn { min-width: 38px; min-height: 38px; } }
 </style>

@@ -5,9 +5,12 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
 
 func TestResetOwnerCommand(t *testing.T) {
@@ -45,6 +48,22 @@ func TestResetOwnerCommand(t *testing.T) {
 		if strings.Contains(out.String(), val) {
 			t.Errorf("%s: the password was printed", c.label)
 		}
+	}
+}
+
+// A new password is work on the data: a backup from before it no longer goes
+// back without asking.
+func TestResetOwnerMarksItsWork(t *testing.T) {
+	dir := t.TempDir()
+	start(t, dir, nil, nil, true)
+	before, _ := database.WorkMark(filepath.Join(dir, database.MainFile))
+	var out bytes.Buffer
+	p := ownerPrompt{in: strings.NewReader("luis\na long phrase\n"), out: &out}
+	if rc := p.run([]string{"-config", dir}); rc != 0 {
+		t.Fatal(out.String())
+	}
+	if now, err := database.WorkMark(filepath.Join(dir, database.MainFile)); err != nil || now == before {
+		t.Fatalf("mark %d, was %d, %v", now, before, err)
 	}
 }
 

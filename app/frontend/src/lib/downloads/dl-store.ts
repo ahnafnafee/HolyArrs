@@ -47,6 +47,10 @@ export function applyPatch(rows: DownloadRow[], sync: Sync, p: DlPatch, withId: 
 	if (p.fromRev !== have) return { kind: 'reread', client: p.client };
 	const gone = new Set(p.remove ?? []);
 	const ups = new Map((p.upsert ?? []).map((u) => [u.key, u]));
+	const nextSync = { boot: sync.boot, revs: { ...sync.revs, [String(p.client)]: p.toRev } };
+	if (gone.size === 0 && ups.size === 0) {
+		return { kind: 'applied', rows, sync: nextSync, upTotal: p.totals?.up_speed };
+	}
 	const out: DownloadRow[] = [];
 	for (const r of rows) {
 		const k = r.live_key;
@@ -62,7 +66,7 @@ export function applyPatch(rows: DownloadRow[], sync: Sync, p: DlPatch, withId: 
 	for (const u of ups.values()) {
 		if (u.client_item && typeof u.name === 'string') out.push(withId(merge({} as DownloadRow, u)));
 	}
-	return { kind: 'applied', rows: out, sync: { boot: sync.boot, revs: { ...sync.revs, [String(p.client)]: p.toRev } }, upTotal: p.totals?.up_speed };
+	return { kind: 'applied', rows: out, sync: nextSync, upTotal: p.totals?.up_speed };
 }
 
 /** Whether a live message is a dl patch or health event. */

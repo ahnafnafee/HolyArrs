@@ -17,14 +17,10 @@ describe('movie copy menu', () => {
 	it('keeps removing a second Version, with or without a file', () => {
 		expect(copyActions({ main: false }, { Protected: false })).toEqual(['edition', 'protect', 'keepAdd', 'deleteFile', 'remove']);
 		expect(copyActions({ main: false }, undefined)).toEqual(['relink', 'remove']);
-		// Main with its file gone can go only when there is another Version.
-		expect(copyActions({ main: true }, { State: 'missing', Origin: 'imported' }, true)).toEqual(['edition', 'protect', 'keepAdd', 'relink', 'remove']);
-		expect(copyActions({ main: true }, { Protected: false }, true)).not.toContain('remove');
+		// Main goes, with a missing file or none, exactly when the server names the Version that takes over.
+		expect(copyActions({ main: true, hands_main_to: 2 }, { State: 'missing', Origin: 'imported' })).toEqual(['edition', 'protect', 'keepAdd', 'relink', 'remove']);
+		expect(copyActions({ main: true, hands_main_to: 2 }, undefined)).toEqual(['relink', 'remove']);
 		expect(copyActions({ main: true }, { State: 'missing', Origin: 'imported' })).toEqual(['edition', 'protect', 'keepAdd', 'relink']);
-		// Main that never got a file can go when another Version holds one.
-		expect(copyActions({ main: true }, undefined, true, true)).toEqual(['relink', 'remove']);
-		expect(copyActions({ main: true }, undefined, true, false)).toEqual(['relink']);
-		expect(copyActions({ main: true }, { Protected: false }, true, true)).not.toContain('remove');
 	});
 
 	it('never offers to delete a file in a look-only Library folder', () => {

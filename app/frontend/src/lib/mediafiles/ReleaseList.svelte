@@ -145,8 +145,8 @@
 				</div>
 				<div class="facts">
 					{facts(r, bytes)}
-					{#if held && r.hold_until} · {t('mediafiles.releaseList.sent', { date: dateTime(r.hold_until) })}{/if}
-					{#if !held} · {t('mediafiles.releaseList.since', { date: date(r.created_at) })}{/if}
+					{#if held && r.hold_until}{' · '}{t(r.reasons.some((x) => x.code === 'wait.source_limit') ? 'mediafiles.releaseList.triedAgain' : 'mediafiles.releaseList.sent', { date: dateTime(r.hold_until) })}{/if}
+					{#if !held}{' · '}{t('mediafiles.releaseList.since', { date: date(r.created_at) })}{/if}
 				</div>
 				{#if key.length}
 					<ul class="reasons">

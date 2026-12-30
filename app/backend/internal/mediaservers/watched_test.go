@@ -98,6 +98,84 @@ func smallPages(t *testing.T) {
 	t.Cleanup(func() { watchPage = old })
 }
 
+func TestPlexHistoryPagesWithMusic(t *testing.T) {
+	old := watchPage
+	watchPage = 2
+	t.Cleanup(func() { watchPage = old })
+
+	// A mixed page and a whole page of music precede the last episode.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if start, err := strconv.Atoi(r.URL.Query().Get("X-Plex-Container-Start")); err != nil || start > 4 {
+			http.Error(w, "unexpected history page", http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write([]byte(plexPage(r,
+			`<Video type="movie" ratingKey="50" accountID="1" viewedAt="300"/>`,
+			`<Track/>`, `<Track/>`, `<Track/>`,
+			`<Video type="episode" grandparentKey="/library/metadata/7" parentIndex="1" index="2" accountID="2" viewedAt="100"/>`)))
+	}))
+	t.Cleanup(srv.Close)
+	w := newWorld(t)
+	ctx := context.Background()
+	m, err := Add(ctx, w.s, w.v, Input{Name: "Plex", Kind: "plex", URL: srv.URL, Token: tok}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v}
+	plays, err := l.plexPlays(ctx, m, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plays) != 2 || plays[0].ratingKey != "50" || plays[1].show != "7" {
+		t.Errorf("want only the movie and the later page's episode, got %+v", plays)
+	}
+	episodes, err := l.plexHistory(ctx, m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(episodes["7"], [][2]int{{1, 2}}) {
+		t.Errorf("want S01E02 for show 7, got %v", episodes)
+	}
+}
+
+// A server that ignores the viewedAt filter: old music past the cutoff ends the
+// read, an exact full last page ends at the next empty page, and photos count.
+func TestPlexHistoryMusicEdges(t *testing.T) {
+	old := watchPage
+	watchPage = 2
+	t.Cleanup(func() { watchPage = old })
+	var asked []int
+	entries := []string{
+		`<Video type="movie" ratingKey="51" accountID="1" viewedAt="500"/>`, `<Track viewedAt="450"/>`,
+		`<Photo viewedAt="400"/>`, `<Track viewedAt="90"/>`,
+		`<Track viewedAt="80"/>`, `<Track viewedAt="70"/>`,
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start, _ := strconv.Atoi(r.URL.Query().Get("X-Plex-Container-Start"))
+		asked = append(asked, start)
+		_, _ = w.Write([]byte(plexPage(r, entries...)))
+	}))
+	t.Cleanup(srv.Close)
+	w := newWorld(t)
+	ctx := context.Background()
+	m, err := Add(ctx, w.s, w.v, Input{Name: "Plex", Kind: "plex", URL: srv.URL, Token: tok}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v}
+	plays, err := l.plexPlays(ctx, m, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plays) != 1 || plays[0].ratingKey != "51" || !slices.Equal(asked, []int{0, 2}) {
+		t.Errorf("want the movie and a stop at the old track, got %+v after pages %v", plays, asked)
+	}
+	asked = nil
+	if _, err := l.plexHistory(ctx, m); err != nil || !slices.Equal(asked, []int{0, 2, 4, 6}) {
+		t.Errorf("want every page and the empty one after it, got %v (%v)", asked, err)
+	}
+}
+
 func TestAdvancePacksPlex(t *testing.T) {
 	smallPages(t)
 	w := newWorld(t)

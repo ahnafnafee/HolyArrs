@@ -10,5 +10,5 @@
 {#each tags as tag (tag)}<span class="rtag" data-testid="release-tag">{tag}</span>{/each}
 
 <style>
-	.rtag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 700 11px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; }
+	.rtag { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 </style>

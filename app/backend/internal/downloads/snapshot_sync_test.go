@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -24,10 +25,13 @@ type fakeClient struct {
 	jobs    map[string]Job
 	lists   int
 	gets    int
-	panicN  int // how many of the next List calls panic
+	panicN  int // how many of the next List calls panic, not counting calls marked with managerCall
 	listErr error
 	delay   time.Duration // how long each List takes, after it is counted
 }
+
+// managerCall marks a context as the Manager's, so its own List calls never take a panic meant for the poller.
+type managerCall struct{}
 
 func newFakeClient(js ...Job) *fakeClient {
 	f := &fakeClient{jobs: map[string]Job{}}
@@ -43,7 +47,7 @@ func (f *fakeClient) Health(context.Context) (Health, error) {
 func (f *fakeClient) Add(context.Context, AddRequest) (string, error) {
 	return "", errors.New("no adds in this test")
 }
-func (f *fakeClient) List(_ context.Context, category string) ([]Job, error) {
+func (f *fakeClient) List(ctx context.Context, category string) ([]Job, error) {
 	f.mu.Lock()
 	f.lists++
 	delay := f.delay
@@ -51,7 +55,7 @@ func (f *fakeClient) List(_ context.Context, category string) ([]Job, error) {
 	time.Sleep(delay)
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.panicN > 0 {
+	if f.panicN > 0 && ctx.Value(managerCall{}) == nil {
 		f.panicN--
 		panic("fake client fell over")
 	}
@@ -268,12 +272,17 @@ func TestSync_PollerPanicDegradesAndRecovers(t *testing.T) {
 	r := newRig(t, own(0.2))
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { r.s.Around(ctx, r.m.Run); close(done) }()
+	run := func(ctx context.Context) { r.m.Run(context.WithValue(ctx, managerCall{}, true)) }
+	go func() { r.s.Around(ctx, run); close(done) }()
 	waitUntil(t, "a fresh read", func() bool { return r.s.Store.Current(r.dlID).Fresh })
-	r.client.mu.Lock()
-	r.client.panicN = 1
-	r.client.mu.Unlock()
-	waitUntil(t, "the Manager's fallback list", func() bool { return r.s.Store.Current(r.dlID).Fallback })
+	setPanics := func(n int) { r.client.mu.Lock(); r.client.panicN = n; r.client.mu.Unlock() }
+	// Every read panics until the fallback shows: after a single one the poller can be back before a busy machine lets the Manager look.
+	setPanics(math.MaxInt)
+	waitUntil(t, "the Manager's fallback list", func() bool {
+		c := r.s.Store.Current(r.dlID)
+		return c.Failed && c.Fallback // Failed: the poller did panic, it was not only late
+	})
+	setPanics(0)
 	waitUntil(t, "fresh again after the restart", func() bool {
 		c := r.s.Store.Current(r.dlID)
 		return c.Fresh && c.Running

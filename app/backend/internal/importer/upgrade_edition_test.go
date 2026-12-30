@@ -36,9 +36,9 @@ func upgradeOverEdition(t *testing.T, oldEdition string) (*mediafiles.Import, me
 	return imp, old
 }
 
-// A remaster or a theatrical copy is the cut a plain release has, so an upgrade without the word replaces it without asking.
+// A remaster, a theatrical copy or a Criterion release is the cut a plain release has, so an upgrade without the word replaces it without asking.
 func TestUpgradeReplacesARemasterOfTheSameCut(t *testing.T) {
-	for _, edition := range []string{"Remastered", "Theatrical"} {
+	for _, edition := range []string{"Remastered", "Theatrical", "Criterion"} {
 		imp, old := upgradeOverEdition(t, edition)
 		if imp.State != "done" || old.State != "replaced" {
 			t.Fatalf("%s: import %s, old copy %s, why %v", edition, imp.State, old.State, imp.Plan[0].Why)
@@ -54,8 +54,11 @@ func TestCutKey(t *testing.T) {
 		{"Remastered", "", true}, {"REMASTERED", "Theatrical", true}, {"Theatrical", "", true},
 		{"Directors Cut", "", false}, {"Directors Cut", "Remastered", false}, {"Directors Cut", "Theatrical", false},
 		{"Directors Cut", "directors-cut", true}, {"Extended", "Unrated", false}, {"", "Extended", true},
+		{"Criterion", "", true}, {"CRITERION", "Remastered", true}, {"Directors Cut", "Criterion", false},
+		{ParsedEdition("Heat 1995 Criterion Collection 1080p Blu-ray Remux AVC DTS-HD MA 5.1-GRP"),
+			ParsedEdition("Heat 1995 UHD BluRay 2160p DDP5.1 DV HDR x265-GRP2"), true},
 	} {
-		blocks := cutKey(c.old) != "" && cutKey(c.old) != cutKey(c.new)
+		blocks := CutKey(c.old) != "" && CutKey(c.old) != CutKey(c.new)
 		if blocks == c.same {
 			t.Errorf("old %q new %q: blocks %v", c.old, c.new, blocks)
 		}

@@ -51,7 +51,8 @@ type RenameStep struct {
 	// and why.
 	Result string `json:"result,omitempty"`
 	// Subtitles are the subtitle files beside the video
-	// (name.lang[.hi|.forced].ext); they follow it to its new name.
+	// (name.lang[.hi|.forced].ext) and the sound files named like it; they
+	// follow it to its new name.
 	Subtitles []SubtitleMove `json:"subtitles,omitempty"`
 	// FolderKept says why a movie folder the naming pattern would rename
 	// keeps its old name (#1502); the file itself may still be renamed.
@@ -66,14 +67,16 @@ type RenameStep struct {
 	restyle bool
 }
 
-// SubtitleMove is one subtitle file that follows its video in a rename.
-// From and To are relative to the Library folder; a move with Skip set
-// is shown but never carried out (the video still moves).
+// SubtitleMove is one subtitle or sound file that follows its video in a
+// rename. From and To are relative to the Library folder; a move with Skip
+// set is shown but never carried out (the video still moves).
 type SubtitleMove struct {
 	From   string `json:"from"`
 	To     string `json:"to,omitempty"`
 	Skip   string `json:"skip,omitempty"`
 	Result string `json:"result,omitempty"`
+	// Sound marks a sound file, so the preview can call it one.
+	Sound bool `json:"sound,omitempty"`
 	// pair marks the .sub of a VobSub pair: it goes with the .idx just
 	// before it, or not at all.
 	pair bool
@@ -161,18 +164,31 @@ func textSub(p string) bool {
 	return subtitleNames().TextSub(head[:n])
 }
 
-// planSubtitles works out where each subtitle beside a renamed video goes:
-// the video's new name, then the same language and tags. The files of a
-// pair are skipped together when either cannot move.
-func planSubtitles(root, from, to string, taken map[string]bool, readDir func(dir, base string) ([]os.DirEntry, bool)) []SubtitleMove {
+// planSubtitles works out where each subtitle and sound file beside a
+// renamed video goes: the video's new name, then the same language and tags.
+// The files of a pair are skipped together when either cannot move. own says no
+// other title uses the folder.
+func planSubtitles(root, from, to string, taken map[string]bool, rows *planRows, own bool) []SubtitleMove {
 	oldBase := strings.TrimSuffix(path.Base(from), path.Ext(from))
 	newBase := strings.TrimSuffix(path.Base(to), path.Ext(to))
 	var out []SubtitleMove
-	for _, group := range besideSubtitlesWith(root, from, readDir) {
+	groups := besideSubtitlesWith(root, from, rows.readDir)
+	if d := rows.index(filepath.Join(root, filepath.FromSlash(path.Dir(from)))); d != nil {
+		for _, n := range besideSound(oldBase, d.startingWith(oldBase), own) {
+			groups = append(groups, []string{path.Join(path.Dir(from), n)})
+		}
+	}
+	for _, group := range groups {
+		// Two copies of one name see the same sound file; it moves once. The
+		// NUL keeps the note apart from the target names in taken.
+		source := "\x00" + strings.ToLower(filepath.Join(root, group[0]))
+		if isSoundFile(group[0]) && taken[source] {
+			continue
+		}
 		ms := make([]SubtitleMove, len(group))
 		skip := ""
 		for i, sub := range group {
-			ms[i] = SubtitleMove{From: sub, pair: i > 0}
+			ms[i] = SubtitleMove{From: sub, Sound: isSoundFile(sub), pair: i > 0}
 			nt := path.Join(path.Dir(to), newBase+path.Base(sub)[len(oldBase):])
 			fromAbs := filepath.Join(root, filepath.FromSlash(sub))
 			toAbs := filepath.Join(root, filepath.FromSlash(nt))
@@ -204,6 +220,7 @@ func planSubtitles(root, from, to string, taken map[string]bool, readDir func(di
 				continue
 			}
 			taken[strings.ToLower(ms[i].To)] = true
+			taken[source] = true
 		}
 		out = append(out, ms...)
 	}
@@ -220,15 +237,18 @@ var renameCrash func(stage string) error
 // inspection still knows. The inspected codec wins over a release name that
 // names another one (see NameFacts.AddMedia).
 func addMediaLabels(f mediafiles.File, fa *mediafiles.NameFacts) {
+	if tn, ok := f.MediaInfo["torrent_name"].(string); ok {
+		fa.Torrent = tn // the name of the download the file came in ({release_torrent})
+	}
 	fa.AddMedia(f.MediaInfo)
-	if f.Group != nil && strings.TrimSpace(*f.Group) != "" && !releasename.IsRepostMark(*f.Group) {
-		fa.Group = strings.TrimSpace(*f.Group)
+	// A file Radarr or Sonarr named "[EAC3 Atmos 5.1]" with no release kept
+	// keeps its Atmos on rename.
+	fa.AddAtmos(path.Base(strings.ReplaceAll(f.RelativePath, `\`, "/")))
+	if g := strings.TrimSpace(f.ReleaseGroup()); g != "" && !releasename.IsRepostMark(g) {
+		fa.Group = g
 	}
 	if v, ok := f.MediaInfo["french_version"].(string); ok {
 		fa.AddFrenchVersion(v)
-	}
-	if tn, ok := f.MediaInfo["torrent_name"].(string); ok {
-		fa.Torrent = tn // the name of the download the file came in ({release_torrent})
 	}
 }
 
@@ -248,7 +268,8 @@ func fileFacts(t mediafiles.Title, f mediafiles.File) mediafiles.NameFacts {
 	ext := path.Ext(f.RelativePath)
 	fa := mediafiles.FactsFrom(t.Name, year, t.SourceIDs, releasename.Parse(release, releasename.Hints{}), release, ext)
 	addMediaLabels(f, &fa)
-	if edition, ok := f.MediaInfo["edition"].(string); ok {
+	edition := mediafiles.EditionOf(f.RelativePath, f.MediaInfo)
+	if _, ok := f.MediaInfo["edition"].(string); ok || edition != "" {
 		fa.Edition = edition
 	}
 	if step, ok := f.MediaInfo["step"].(string); ok && step != "" {
@@ -524,28 +545,33 @@ func planTitle(ctx context.Context, db Reader, ns mediafiles.NamingSettings, t m
 			}
 			st := RenameStep{FileID: f.ID, TitleID: t.ID, TitleName: t.Name, VersionID: v.ID, LibraryFolderID: lf.ID, Origin: f.Origin,
 				From: f.RelativePath, root: lf.Path}
-			facts := fileFacts(t, f)
-			to := path.Join(path.Dir(f.RelativePath), importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition))
-			if path.Dir(f.RelativePath) == "." {
-				to = path.Join(v.FolderName, importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition))
-			}
-			if t.Kind == "movie" {
-				moved, why, restyle := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts, rows)
-				st.FolderKept, st.restyle = why, restyle
-				if moved != to {
-					// Two Versions never move into one new folder.
-					k := strings.ToLower(lf.Path + "|" + path.Dir(moved))
-					used, err := rows.folderUsedByOther(ctx, db, lf.ID, v.ID, path.Dir(moved))
-					if err != nil {
-						return nil, err
-					}
-					if used {
-						st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy already uses the folder " + path.Base(path.Dir(moved))
-					} else if other, ok := claimed[k]; !ok || other == v.ID {
-						claimed[k] = v.ID
-						to = moved
-					} else {
-						st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy in this rename gets the folder " + path.Base(path.Dir(moved))
+			var to string
+			if t.Kind != "show" && t.Kind != "artist" {
+				facts := fileFacts(t, f)
+				name := importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition)
+				dir := path.Dir(f.RelativePath)
+				if dir == "." {
+					dir = v.FolderName
+				}
+				to = path.Join(dir, name)
+				if t.Kind == "movie" {
+					moved, why, restyle := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts, rows)
+					st.FolderKept, st.restyle = why, restyle
+					if moved != to {
+						// Two Versions never move into one new folder.
+						k := strings.ToLower(lf.Path + "|" + path.Dir(moved))
+						used, err := rows.folderUsedByOther(ctx, db, lf.ID, v.ID, path.Dir(moved))
+						if err != nil {
+							return nil, err
+						}
+						if used {
+							st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy already uses the folder " + path.Base(path.Dir(moved))
+						} else if other, ok := claimed[k]; !ok || other == v.ID {
+							claimed[k] = v.ID
+							to = moved
+						} else {
+							st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy in this rename gets the folder " + path.Base(path.Dir(moved))
+						}
 					}
 				}
 			}
@@ -611,25 +637,66 @@ func planTitle(ctx context.Context, db Reader, ns mediafiles.NamingSettings, t m
 			default:
 				if !rows.statRootOK(lf.Path) {
 					st.Skip = "the Library folder cannot be reached"
-				} else if self, err := os.Stat(fromAbs); err != nil {
-					st.Skip = "the file is not on disk"
-				} else if other, err := os.Stat(toAbs); err == nil {
-					if !os.SameFile(self, other) {
-						st.Skip = "a file named " + path.Base(to) + " is already there"
-					}
+				} else if skip := rows.checkRenamePaths(lf.Path, f.RelativePath, to); skip != "" {
+					st.Skip = skip
+				} else if owned, err := rows.ownedElsewhere(ctx, db, lf, f); err != nil {
+					return nil, err
+				} else if owned {
+					st.Skip = whyOwned
 				}
 			}
 			if st.Skip == "" {
 				st.To = to
 				taken[strings.ToLower(to)] = true
-				if t.Kind != "artist" { // music has no subtitles
-					st.Subtitles = planSubtitles(lf.Path, f.RelativePath, to, taken, rows.readDir)
+				if t.Kind != "artist" { // music has no subtitles or sound files
+					own := !v.SharedFolder && v.FolderName != "" && strings.HasPrefix(f.RelativePath, v.FolderName+"/")
+					if own {
+						used, err := rows.folderUsedByOther(ctx, db, lf.ID, v.ID, v.FolderName)
+						if err != nil {
+							return nil, err
+						}
+						own = !used
+					}
+					st.Subtitles = planSubtitles(lf.Path, f.RelativePath, to, taken, rows, own)
 				}
 			}
 			out = append(out, st)
 		}
 	}
+	keepSharedSound(out, rows)
 	return out, nil
+}
+
+// keepSharedSound leaves a sound file where a video of the same old name is
+// not renamed: it may be that video's sound.
+func keepSharedSound(steps []RenameStep, rows *planRows) {
+	full := func(st RenameStep, rel string) string { return filepath.Join(st.root, filepath.FromSlash(rel)) }
+	going := map[string]bool{}
+	for _, st := range steps {
+		if st.To != "" {
+			going[full(st, st.From)] = true
+		}
+	}
+	for _, st := range steps {
+		video := full(st, st.From)
+		stem := strings.TrimSuffix(filepath.Base(video), filepath.Ext(video))
+		for i, m := range st.Subtitles {
+			if !m.Sound || m.To == "" {
+				continue
+			}
+			d := rows.index(filepath.Dir(video))
+			if d == nil {
+				continue
+			}
+			for _, e := range d.startingWith(stem) {
+				n := e.Name()
+				if !e.IsDir() && importer.IsVideo(filepath.Ext(n)) && strings.EqualFold(strings.TrimSuffix(n, filepath.Ext(n)), stem) && !going[filepath.Join(filepath.Dir(video), n)] {
+					st.Subtitles[i].To, st.Subtitles[i].Skip = "", n+" keeps the same name"
+					break
+				}
+			}
+		}
+	}
 }
 
 // ApplyRename carries out the steps of a plan that are not skipped. Each

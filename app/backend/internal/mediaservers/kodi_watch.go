@@ -119,7 +119,13 @@ func (l *Linker) kodiPaths(ctx context.Context, m domain.MediaServer, keys map[s
 		v := byVersion[f.VersionID]
 		if root := roots[v.LibraryFolderID]; root != "" {
 			path := kodiPathKey(MapPath(m, filepath.Join(root, filepath.FromSlash(f.RelativePath))))
-			out[kinds[v.TitleID]+"|"+path] = v.TitleID
+			key := kinds[v.TitleID] + "|" + path
+			// Once different titles share a path, even a later copy cannot resolve it.
+			if prev, ok := out[key]; ok && prev != v.TitleID {
+				out[key] = 0
+			} else {
+				out[key] = v.TitleID
+			}
 		}
 	}
 	return out, nil
@@ -175,17 +181,28 @@ func (l *Linker) kodiLibrary(ctx context.Context, m domain.MediaServer, keys map
 	return errors.Join(err, pathErr)
 }
 
+// kodiProfile is the name of the profile Kodi has in use, or the server's
+// own name when Kodi gives none. Its error says Kodi did not answer.
+func (l *Linker) kodiProfile(ctx context.Context, m domain.MediaServer) (string, error) {
+	b, err := l.kodiCall(ctx, m, "Profiles.GetCurrentProfile", map[string]any{})
+	if err != nil {
+		return "", err
+	}
+	var profile struct {
+		Label string `json:"label"`
+	}
+	if json.Unmarshal(b, &profile) == nil && strings.TrimSpace(profile.Label) != "" {
+		return strings.TrimSpace(profile.Label), nil
+	}
+	return m.Name, nil
+}
+
 // kodiWatchPass reads what Kodi's current profile has played.
 func (l *Linker) kodiWatchPass(ctx context.Context, m domain.MediaServer, keys map[string]int64) (*watchPass, error) {
 	p := newWatchPass()
 	p.names[kodiAccount] = m.Name
-	if b, err := l.kodiCall(ctx, m, "Profiles.GetCurrentProfile", map[string]any{}); err == nil {
-		var profile struct {
-			Label string `json:"label"`
-		}
-		if json.Unmarshal(b, &profile) == nil && profile.Label != "" {
-			p.names[kodiAccount] = profile.Label
-		}
+	if name, err := l.kodiProfile(ctx, m); err == nil {
+		p.names[kodiAccount] = name
 	}
 	err := l.kodiLibrary(ctx, m, keys, func(title int64, it kodiItem) {
 		if it.PlayCount > 0 {

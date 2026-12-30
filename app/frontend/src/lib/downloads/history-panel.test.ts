@@ -1,6 +1,7 @@
 import { panelView, pathBits, shortPath, whenText, type PanelContext } from './history-panel.ts';
 import { groupDownloads, type HistoryRow } from './history.ts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { lang } from '#lib/core/i18n/i18n.svelte.ts';
 import type { EventRecord } from '../core/types.ts';
 
 let id = 0;
@@ -95,6 +96,7 @@ describe('panelView', () => {
 	});
 	it('a remove from the Downloader: files deleted, or kept and why', () => {
 		expect(panelView(one(ev('download_removed', { DownloadID: 3, Data: { delete_files: true } })), ctx).line).toBe('Removed from downloader · files deleted');
+		expect(panelView(one(ev('download_removed', { DownloadID: 3, Data: { delete_files: false, left: true } })), ctx).line).toBe('Left in the download app');
 		expect(panelView(one(ev('download_removed', { DownloadID: 3, Data: { moved_out: true } })), ctx).line).toBe("Moved out of HolyArrs's category in the downloader");
 		expect(panelView(one(ev('download_removed', { DownloadID: 3, Data: { outside: true } })), ctx).line).toBe('Removed outside HolyArrs');
 		expect(panelView(one(ev('download_removed', { DownloadID: 3, Data: { delete_files: false, kept: 'qBittorrent did not say where they are' } })), ctx).line).toBe('Removed from downloader · files kept: qBittorrent did not say where they are');
@@ -103,6 +105,11 @@ describe('panelView', () => {
 		const v = panelView(one(ev('renamed', { TitleID: 2, title_name: 'Blade Runner', Actor: { kind: 'job', id: 1 }, Data: { from: 'Blade Runner (1982)/a 720p.mkv', to: 'Blade Runner (1982)/a.mkv' } })), ctx);
 		expect([v.verb.word, v.line]).toEqual(['Renamed', '']);
 		expect(facts(v)).toEqual([['When', 'Today, 10:00 PM'], ['File', 'Blade Runner (1982)/a.mkv'], ['From', 'Blade Runner (1982)/a 720p.mkv']]);
+	});
+	it('a changed match: both names in full, also when they are the same as the title', () => {
+		const v = panelView(one(ev('match_changed', { TitleID: 2, title_name: 'Blade Runner', Actor: { kind: 'user', id: 2 }, actor_name: 'home', Data: { from: 'Blade Runner (1982)', to: 'Blade Runner (2049)' } })), ctx);
+		expect([v.verb.word, v.line]).toEqual(['Changed', 'Now matched to Blade Runner (2049), it was Blade Runner (1982)']);
+		expect(facts(v)).toEqual([['When', 'Today, 10:00 PM'], ['By', 'home']]);
 	});
 	it('an ask for a title not in the Library: no art, Artist, what was asked, By', () => {
 		const v = panelView(one(ev('ask_made', { Summary: 'Maya asked for Tame Impala, every album', Actor: { kind: 'user', id: 3 }, actor_name: 'Maya', Data: { albums: 'every album', artist: 'mbid:x', ask_id: 11, asked_by: 'Maya' } })), ctx);
@@ -270,7 +277,7 @@ describe('media server failures', () => {
 	it('shows only the submitted Silo folder and suggests checking paths', () => {
 		const v = view({ media_server_kind: 'silo', http_status: 400, folder: '/mnt/tv/B', paths: ['/mnt/tv/A', '/mnt/tv/B/Deleted'], error_code: 'malformed_request', error: 'the server answered 400' });
 		expect(v.title).toBe('Silo rejected the folder scan (HTTP 400)');
-		expect(v.line).toContain('path mapping');
+		expect(v.line).toContain('path pair');
 		expect(facts(v).slice(1)).toEqual([['Folder', '/mnt/tv/B'], ['Why', 'malformed_request']]);
 	});
 
@@ -308,5 +315,24 @@ describe('media server failures', () => {
 	it('never repeats arbitrary response text, codes or URLs in the details', () => {
 		const v = view({ media_server_kind: 'silo', error: '<html>secret</html>', folder: 'https://secret@host/tv', error_code: 'sa_secret' });
 		expect(JSON.stringify(v)).not.toContain('secret');
+	});
+});
+
+describe('another language (#2637)', () => {
+	const start = { value: lang.value, words: lang.words };
+	afterEach(() => {
+		lang.value = start.value;
+		lang.words = start.words;
+	});
+
+	it('names what a health row is about in the picked language, and leaves English and other names alone', () => {
+		const view = (subject: string, message: string) => panelView(one(ev('health_broken', { Summary: message, Actor: { kind: 'system' }, Data: { state: 'warning', subject, message } })), ctx);
+		const title = (subject: string, message: string) => view(subject, message).title;
+		const all = () => [title('Nyaa', 'Source Nyaa: HolyArrs could not reach it.'), title('NZBGet', 'Downloader NZBGet does not answer'), title('Trailer reader', 'YouTube asks to confirm')];
+		expect(all()).toEqual(['Source Nyaa', 'Downloader NZBGet', 'Trailer reader']);
+		lang.value = 'es';
+		lang.words = { 'server.health.does-not-answer': 'no responde' };
+		expect(all()).toEqual(['Nyaa', 'NZBGet', 'Trailer reader']);
+		expect(view('NZBGet', 'Downloader NZBGet does not answer').line).toBe('No responde');
 	});
 });

@@ -241,6 +241,9 @@ func (h *handler) shared(src domain.Source, p push, name string) sources.Input {
 		if keep && l.SeedGoal != nil {
 			g.PackMinutes = l.SeedGoal.PackMinutes
 		}
+		if l.SeedGoal != nil {
+			g.PackRatio = l.SeedGoal.PackRatio // Prowlarr has none to send
+		}
 		l.SeedGoal = &g
 		in.Limits = &l
 	}

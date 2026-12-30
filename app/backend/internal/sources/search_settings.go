@@ -34,6 +34,7 @@ func saveSearchSettings(tx *sql.Tx, in SearchSettings, by domain.Actor, now time
 		SettingRefuseTiny: strconv.FormatBool(in.RefuseTinyReleases), "import_min_video_mb": strconv.Itoa(in.ImportMinVideoMB),
 		"import_min_track_kb": strconv.Itoa(in.ImportMinTrackKB), SettingImportFloors: strconv.FormatBool(in.ImportSizeFloors),
 		SettingHoldUnknown: strconv.FormatBool(in.HoldUnknownReleases), SettingTurnDownAudio: strconv.FormatBool(in.TurnDownWrongAudio),
+		SettingNameShowsAudio: strconv.FormatBool(in.NameShowsAudio),
 		SettingEpisodeMinutes: strconv.Itoa(in.EpisodeDefaultMinutes), SettingMinimumAge: strconv.Itoa(in.MinimumAgeMinutes),
 		SettingRetention: strconv.Itoa(in.RetentionDays), SettingMaximumSize: strconv.Itoa(in.MaximumSizeMB)} {
 		if k == SettingMissingCount && in.MissingSearchCount == 0 {

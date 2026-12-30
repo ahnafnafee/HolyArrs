@@ -25,7 +25,10 @@ test('Default audio after import saves, and dropping tracks needs the folder lan
 	const id = ((await made.json()) as { id: number }).id;
 
 	await page.goto('/settings/library-folders');
-	const row = page.locator('#main .folder').filter({ hasText: 'Process library' });
+	// Each folder is a card; its settings open in a sheet.
+	const open = () => page.locator('#main .folder').filter({ hasText: 'Process library' }).getByTestId('folder-open').click();
+	await open();
+	const row = page.getByTestId('folder-settings');
 	const keep = row.getByTestId(`pk-${id}`);
 	await expect(keep).toBeDisabled();
 
@@ -40,6 +43,7 @@ test('Default audio after import saves, and dropping tracks needs the folder lan
 	await expect.poll(async () => (await recipeOf(page, id)).keep_audio).toBe(true);
 
 	await page.reload();
+	await open();
 	await expect(row.getByLabel('Default audio after import')).toHaveValue('fr');
 	await expect(keep).toBeChecked();
 });

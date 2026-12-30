@@ -152,8 +152,10 @@
 
 	// A picture still not in after a while (a slow server): the title's name shows in its place, never an empty box; the picture still replaces it when it loads.
 	let artSlow = $state(false);
+	// Only another picture starts over: the same one in a fresh list would never load again, and the trailer waits for it.
+	const picture = $derived(pictures[0]);
 	$effect(() => {
-		void pictures[0];
+		void picture;
 		artLoaded = false;
 		artFailed = false;
 		artSlow = false;
@@ -264,7 +266,6 @@
 	.quiet .fold { grid-template-rows: minmax(0, 0fr); opacity: 0; pointer-events: none; }
 	.quiet.reveal:hover .fold, .quiet.reveal:focus-within .fold { grid-template-rows: minmax(0, 1fr); opacity: 1; pointer-events: auto; }
 	.content { --title-h: clamp(80px, 10vw, 140px); min-height: 0; }
-	.ui-billboard:has(> .top) .content { --title-h: clamp(64px, 8vw, 130px); }
 	.heading { transform-origin: left bottom; transition: transform var(--dur-hero) var(--ease-in-out); }
 	.quiet .heading { transform: scale(.8); }
 	.meta { transform-origin: left center; transition: transform var(--dur-hero) var(--ease-in-out); }
@@ -295,7 +296,7 @@
 		/* The buttons after the menu share one row in long languages too: they split the room and cut their words if they must. */
 		/* Full width first so a row wraps before a caption is cut ("Followi…"); only a single long word still shortens. */
 		.actions :global(.ui-act:not(.primary):not(.round)) { flex: 0 1 auto; min-width: 0; padding-inline: 12px; }
-		.actions :global(.ui-act:not(.primary):not(.round) .cap) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+		.actions :global(.ui-act:not(.primary):not(.round) .cap) { min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	}
 	/* Short landscape windows (phones sideways): the hero never pushes its buttons below the fold. */
 	@media (max-height: 560px) and (orientation: landscape) {

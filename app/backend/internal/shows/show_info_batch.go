@@ -46,7 +46,7 @@ func InfosOf(ctx context.Context, db database.Lister, ts []mediafiles.Title) (ma
 				titleID int64
 				idx     int
 			}{titleID: r.TitleID, idx: len(ss)}
-			seasonsByTitle[r.TitleID] = append(ss, SeasonSummary{Number: r.Number, Name: r.Name, KeepUpToDate: r.KeepUpToDate, Dropped: r.Dropped})
+			seasonsByTitle[r.TitleID] = append(ss, SeasonSummary{Number: r.Number, Name: r.Name, OtherNames: r.OtherNames, KeepUpToDate: r.KeepUpToDate, Dropped: r.Dropped})
 		}
 		if len(partIdx) > 0 {
 			epRows, err := mediafiles.ShowEpisodeRows(ctx, db, plainIDs)
@@ -60,6 +60,7 @@ func InfosOf(ctx context.Context, db database.Lister, ts []mediafiles.Title) (ma
 				}
 				ss := seasonsByTitle[loc.titleID]
 				ss[loc.idx].tally(ep.AirDate, ep.AirDay, ep.KeepUpToDate, ep.SlotState, ep.HasFile, now)
+				ss[loc.idx].countGone(ep.FileGone, ep.KeepUpToDate, ep.SlotState)
 				ss[loc.idx].Issues = addStatusIssue(ss[loc.idx].Issues, ep.SlotState, ep.LastReason)
 			}
 		}
@@ -95,7 +96,7 @@ func InfosOf(ctx context.Context, db database.Lister, ts []mediafiles.Title) (ma
 			ns := naming
 			si.NamingSeasonFolders = ns.SeasonFolders
 			ns.SeasonFolders = true
-			facts := mediafiles.NameFacts{Title: t.Name, TMDB: t.SourceIDs["tmdb"], TVDB: t.SourceIDs["tvdb"], IMDB: t.SourceIDs["imdb"]}
+			facts := mediafiles.NameFacts{Title: t.Name, TMDB: t.SourceIDs["tmdb"], TVDB: t.SourceIDs["tvdb"], TVmaze: t.SourceIDs["tvmaze"], IMDB: t.SourceIDs["imdb"]}
 			if t.Year != nil {
 				facts.Year = *t.Year
 			}
@@ -112,6 +113,7 @@ func InfosOf(ctx context.Context, db database.Lister, ts []mediafiles.Title) (ma
 				si.Episodes += s.Episodes
 				si.NotOutYet += s.NotOutYet
 				si.InLibrary += s.InLibrary
+				si.FileMissing += s.FileMissing
 				si.Gaps += s.Gaps
 			}
 			si.Missing += s.Missing

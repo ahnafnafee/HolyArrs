@@ -183,7 +183,7 @@ var rdpReads = []rdpCall{
 	{"GET /api/v1/settings/title-defaults", 200, 403, "movie show", "error"},
 	{"GET /api/v1/my/plex-watchlist", 200, 200, "add add_on can_read chosen everyone favourite favourites_on items linked may_ask movies on read_by_owner shows", "add add_on can_read chosen everyone favourite favourites_on items linked may_ask movies on read_by_owner shows"},
 	{"GET /api/v1/asked-by?tmdb_id=693134&kind=movie", 200, 200, "titles", "titles"},
-	{"GET /api/v1/calendar", 200, 200, "dates from my_follows people titles to", "dates from my_follows people titles to"},
+	{"GET /api/v1/calendar", 200, 200, "dates from library_empty my_follows people titles to", "dates from library_empty my_follows people titles to"},
 	{"GET /api/v1/discover", 400, 400, "error", "error"},
 	{"GET /api/v1/search?q=dune", 200, 200, "more query titles", "more query titles"},
 	{"GET /api/v1/search/suggest?q=du", 200, 200, "completions items q", "completions items q"},

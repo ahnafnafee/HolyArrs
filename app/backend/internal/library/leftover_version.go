@@ -1,6 +1,7 @@
 package library
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
@@ -44,9 +46,12 @@ func (s *Service) LeftoverVersion(ctx context.Context, titleID, fileID int64, la
 	if strings.TrimSpace(label) == "" {
 		label = CutName(name)
 	}
-	edition := importer.ParsedEdition(name)
+	// The Version asks for what a release name can say; the file keeps the
+	// wording of a tag that says it.
+	edition, confirmed := releasename.KnownEdition(importer.ParsedEdition(name)), ""
 	if edition == "" {
 		edition = strings.TrimSpace(label)
+		confirmed = edition
 	}
 	v, err = AddVersion(ctx, s.Store, titleID, VersionInput{Label: label, LibraryFolderID: from.LibraryFolderID, PickRulesID: from.PickRulesID,
 		Edition: edition, AudioLanguages: []string{}, SharedWith: from.ID}, s.DownloadFolders(ctx), s.now(), by)
@@ -58,7 +63,7 @@ func (s *Service) LeftoverVersion(ctx context.Context, titleID, fileID int64, la
 		return mediafiles.MoveFoundNoteTx(ctx, tx, f.ID, from.ID, v.ID)
 	})
 	if err == nil {
-		_, err = s.adoptMovieCopy(ctx, titleID, v.ID, CopyAdoption{RelativePath: f.RelativePath, ConfirmedEdition: edition}, true, by)
+		_, err = s.adoptMovieCopy(ctx, titleID, v.ID, CopyAdoption{RelativePath: f.RelativePath, ConfirmedEdition: confirmed}, true, by)
 	}
 	if err != nil {
 		// Put the note back and drop the empty Version: nothing half done.
@@ -87,19 +92,21 @@ func (s *Service) linkLastCut(ctx context.Context, titleID int64, from mediafile
 	_, _ = s.adoptMovieCopy(ctx, titleID, from.ID, CopyAdoption{RelativePath: notes[0].RelativePath}, true, by)
 }
 
-// CutName is the Version name a cut's file name gives: the part after the
-// last " - ", as Jellyfin names versions ("Movie (1994) - Extended Cut"),
-// else the edition the name gives, else "Other cut".
+// CutName is the Version name a cut's file name gives: the text of its
+// edition tag, else the part after the last " - ", as Jellyfin names versions
+// ("Movie (1994) - Extended Cut"), else the edition the name gives, else
+// "Other cut".
 func CutName(name string) string {
-	if i := strings.LastIndex(name, " - "); i > 0 {
-		if s := strings.TrimSpace(name[i+3:]); s != "" {
-			if l, err := CleanLabel(s); err == nil {
-				return l
-			}
+	bare, tags := releasename.CutEditionTags(name)
+	if len(tags) == 1 {
+		if l, err := CleanLabel(tags[0]); err == nil {
+			return l
 		}
 	}
-	if e := importer.ParsedEdition(name); e != "" {
-		return e
+	if i := strings.LastIndex(bare, " - "); i > 0 && len(tags) == 0 {
+		if l, err := CleanLabel(strings.TrimSpace(bare[i+3:])); err == nil {
+			return l
+		}
 	}
-	return "Other cut"
+	return cmp.Or(importer.ParsedEdition(bare), "Other cut")
 }

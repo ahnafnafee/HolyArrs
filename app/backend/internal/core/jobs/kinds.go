@@ -11,6 +11,8 @@ const (
 	KindSearchSeason  = "search_season"
 	// KindReleaseCheck lists the releases for a movie not in the Library yet.
 	KindReleaseCheck = "release_check"
+	// KindSendGroup sends a followed group's Release that waited for its Source's picks limit.
+	KindSendGroup = "send_group"
 	// KindGrab sends a chosen Release to a Downloader.
 	KindGrab = "grab"
 )

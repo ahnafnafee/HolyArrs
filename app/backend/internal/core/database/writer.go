@@ -121,6 +121,7 @@ type writer struct {
 	// commits counts committed write transactions.
 	commits atomic.Int64
 	home    homeRevision
+	library homeRevision
 	waits   waitRing
 	// fnID is the id of the goroutine running the current write
 	// function, to catch nested writes.
@@ -204,6 +205,11 @@ func (w *writer) run(r writeReq) (err error) {
 	defer cancel()
 	var tx *sql.Tx
 	var changed homeWrite
+	// HomeTag watches bookkeeping writes and LibraryTag every write but a
+	// rebuild, each only once someone has read it; a write a tag did not
+	// watch moves that tag.
+	homeWatched := r.mode == writeBookkeeping && w.home.observing.Load()
+	libraryWatched := r.mode != writeRebuild && w.library.observing.Load()
 	if r.mode == writeRebuild {
 		conn, e := w.db.Conn(ctx)
 		if e != nil {
@@ -239,7 +245,7 @@ func (w *writer) run(r writeReq) (err error) {
 			return errors.New("migration requires foreign keys disabled outside a transaction")
 		}
 		tx, err = conn.BeginTx(ctx, nil)
-	} else if r.mode == writeBookkeeping && w.home.observing.Load() {
+	} else if homeWatched || libraryWatched {
 		var release func()
 		tx, release, err = changed.begin(ctx, w.db)
 		if err == nil {
@@ -305,9 +311,15 @@ func (w *writer) run(r writeReq) (err error) {
 	}
 	// Readers can see the commit before Commit returns. The odd revision
 	// prevents a validator from being reused or published in that interval.
-	if w.owner != nil && w.owner.main == w && (!changed.ignored || changed.other) {
-		w.home.version.Add(1)
-		defer w.home.version.Add(1)
+	if w.owner != nil && w.owner.main == w {
+		if !homeWatched || !changed.ignored || changed.other {
+			w.home.version.Add(1)
+			defer w.home.version.Add(1)
+		}
+		if !libraryWatched || changed.library {
+			w.library.version.Add(1)
+			defer w.library.version.Add(1)
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		*r.after = nil

@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/binary"
 	"encoding/hex"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -265,4 +267,42 @@ func inspectionMP4Box(kind string, payload []byte) []byte {
 	copy(box[4:8], kind)
 	copy(box[8:], payload)
 	return box
+}
+
+// giveSlotFiles puts a present file in every Slot that says it holds one
+// (in_library or better_wanted) and has none yet, as an import would.
+func giveSlotFiles(t *testing.T, s *database.Store) {
+	t.Helper()
+	if err := s.Write(context.Background(), func(tx *sql.Tx) error {
+		rows, err := tx.Query(`SELECT id, version_id FROM slots WHERE state IN ('in_library', 'better_wanted') AND file_id IS NULL`)
+		if err != nil {
+			return err
+		}
+		type sv struct{ slot, version int64 }
+		var todo []sv
+		for rows.Next() {
+			var x sv
+			if err := rows.Scan(&x.slot, &x.version); err != nil {
+				rows.Close()
+				return err
+			}
+			todo = append(todo, x)
+		}
+		rows.Close()
+		for _, x := range todo {
+			res, err := tx.Exec(`INSERT INTO files (created_at, created_by, updated_at, updated_by, slot_ids, version_id, relative_path, size, added_at, origin, placed_by, state)
+				SELECT created_at, created_by, updated_at, updated_by, '[]', id, ?, 100, created_at, 'imported', 'copy', 'present' FROM versions WHERE id = ?`,
+				"slot"+strconv.FormatInt(x.slot, 10)+".mkv", x.version)
+			if err != nil {
+				return err
+			}
+			fid, _ := res.LastInsertId()
+			if _, err := tx.Exec(`UPDATE slots SET file_id = ? WHERE id = ?`, fid, x.slot); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 }

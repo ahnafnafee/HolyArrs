@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { registerPageTopbar } from '#lib/core/top-crumbs.svelte.ts';
 	// Downloads page body: a header strip with speed and time left, status tabs with sub-options, the list, the detail pane and the selection bars.
 	import Poster from '#lib/ui/Poster.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -26,7 +27,7 @@
 	import { listEsc, reviewShown, searchShortcut } from './keys.ts';
 	import { overlayScroll } from './overlay-scroll.ts';
 	import { dlTop } from './dl-top.svelte.ts';
-	import { size as bytes, freeSize, protocolOf, type KindKey } from './size.ts';
+	import { size as bytes, freeSize, networksOf, protocolOf, type KindKey } from './size.ts';
 	import { kindOf } from './downloaders.ts';
 	import type { ImportRecord } from './types.ts';
 	import { ALL, counts, emptyOf, moreOf, pick, showOf, stageCounts, subCounts, tabsFor, withRest, type Rest } from './status-tabs.ts';
@@ -44,7 +45,7 @@
 	import { api, message } from '../core/api.ts';
 	import { duration } from '../core/format.ts';
 	import { session } from '../core/session.svelte.ts';
-	import { type Decision, type DownloadRow, type TitleView } from '../core/types.ts';
+	import { type Decision, type DownloadRow } from '../core/types.ts';
 	type ClientAction = 'pause' | 'resume' | 'top' | 'recheck' | 'reannounce' | 'retry';
 	let {
 		rows: everyRow,
@@ -78,8 +79,8 @@
 		/** Notes from the page, such as a Downloader not answering, shown in the status popover. */
 		notes?: string[];
 		importOf: Map<number, ImportRecord>;
-		titles: Map<number, TitleView>;
-		/** False while Library titles are still loading, so posters show a plain tile. */
+		titles: Map<number, string>;
+		/** False while the posters are still loading, so posters show a plain tile. */
 		titlesReady?: boolean;
 		busy: number;
 		/** A torrent Downloader adds the Seeding sub-tab under Done. */
@@ -115,7 +116,7 @@
 	// The Downloads search narrows every tab, so the tab counts follow it.
 	const q = $derived(dlScope.term);
 	const searched = $derived(q.trim() ? typed.filter((r) => matches(r, q)) : typed);
-	let srcOn = $state<'' | 'usenet' | 'torrent'>('');
+	let srcOn = $state('');
 	const bySource = $derived(srcOn ? searched.filter((r) => protocolOf(r) === srcOn) : searched);
 	let trackOn = $state('');
 	const trackOpts = $derived(trackerOptions(bySource));
@@ -165,6 +166,8 @@
 	const srcCount = (k: string) => everyRow.filter((r) => protocolOf(r) === k).length;
 	// The picked tab and sub-tab live in the address as show=tab or tab.sub.
 	const dls = new Downloaders(() => watch);
+	// Every Downloader's network is listed, idle or not. A picked network stays listed after its last row goes, so it can be seen and cleared.
+	const sources = $derived(networksOf([srcOn, ...dls.clients.map((c) => c.protocol), ...everyRow.map(protocolOf), ...Object.values(outside.rest).map((e) => e.protocol)]));
 	const tabNow = (r: DownloadRow): PaneTab => (tabsOf(r).includes(tabOf(r.id)) ? tabOf(r.id) : 'Info');
 	let xtabOn = $state<Record<number, PaneTab>>({});
 	const tabOf = (id: number) => xtabOn[id] ?? 'Info';
@@ -203,7 +206,7 @@
 		show = k;
 		sub = '';
 		remember();
-		setTimeout(() => document.querySelector('.pw.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 220);
+		setTimeout(() => document.querySelectorAll('.pw.on, .tabs .subin').forEach((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest' })), 220);
 	}
 	function chooseSub(k: string) {
 		sub = sub === k ? '' : k;
@@ -246,14 +249,17 @@
 	// Ctrl or Cmd click toggles a row, Shift click picks a range, Ctrl+A picks every row.
 	let picked = $state<Set<number>>(new Set());
 	let selecting = $state(false);
+	/** The selection toolbar's height on a wide screen; the column headers stick below it. */
+	let selH = $state(0);
 	const choosing = $derived(picked.size > 0 || selecting);
 	let anchor = 0;
 	const pickedRows = $derived(list.filter((r) => picked.has(r.id)));
+	const selShown = $derived(!!(pickedRows.length || selecting) && !watch);
 	// Toolbar actions apply to the ticked rows, else the open row. Start and Pause follow pausable, as the pane's own button does (NZBGet takes only those two).
 	const able = (r: DownloadRow) => pausable(r) && !r.client_locked && busy !== r.id;
 	const startT = $derived(toolbarTargets(pickedRows, openRow, 'paused', able));
 	const pauseT = $derived(toolbarTargets(pickedRows, openRow, 'running', able));
-	const removeT = $derived(toolbarTargets(pickedRows, openRow, 'any', (r) => mayRemove(r) && busy !== r.id));
+	const removeT = $derived(toolbarTargets(pickedRows, openRow, 'any', (r) => busy !== r.id));
 	$effect(() => {
 		const ids = new Set(list.map((r) => r.id));
 		if ([...picked].some((id) => !ids.has(id))) picked = new Set([...picked].filter((id) => ids.has(id)));
@@ -328,7 +334,6 @@
 	}
 	// The pane menu is the row's list minus what the pane shows as buttons, plus a torrent's checks, force start, sheets and Mark failed.
 	function paneMenu(r: DownloadRow, copy = false): MenuItem[] {
-		if (!r.can_act) return [];
 		const off = busy === r.id || queueBusy === r.id;
 		const items = menuItems(r, paneKeys(r, copy));
 		const extra = new Set(paneExtras(r, { steer: !!onsteer && mayEdit(r), fail: !watch && !inHistory(r) && !r.client_item }));
@@ -364,8 +369,7 @@
 	const maxPane = () => Math.max(160, (colEl?.clientHeight ?? 600) - 140);
 	let psOpen = $state(false);
 	// From 768px the status tabs and the speed sit in the bar row; DlBar sends them back below it only when the row cannot hold them.
-	let deskBar = $state(false);
-	let tabsDown = $state(false);
+	let deskBar = $state(typeof window !== 'undefined' && matchMedia('(min-width: 768px)').matches);
 	$effect(() => {
 		const mq = matchMedia('(min-width: 768px)');
 		const set = () => (deskBar = mq.matches);
@@ -373,7 +377,6 @@
 		mq.addEventListener('change', set);
 		return () => mq.removeEventListener('change', set);
 	});
-	const tabsInBar = $derived(deskBar && !tabsDown);
 	let psEl = $state<HTMLInputElement>();
 	// Several qBittorrent torrents use one bulk call; a single one and every other row (which the bulk call cannot address) use their own call, so none is dropped.
 	const runOn = (t: { rows: DownloadRow[] }, one: 'resume' | 'pause', many: BulkAction) => {
@@ -386,7 +389,7 @@
 		...(onadd ? [{ key: 'add', icon: 'plus' as const, label: t('downloads.bar.add'), hint: t('downloads.act.addHint'), disabled: false, run: () => onadd?.() }] : []),
 		{ key: 'start', icon: 'play' as const, label: countLabel(t('downloads.act.start'), startT.rows.length), hint: startT.why ? t('downloads.act.withWhy', { label: t('downloads.act.start'), why: startT.why }) : countLabel(t('downloads.act.start'), startT.rows.length), disabled: !startT.rows.length, run: () => runOn(startT, 'resume', 'start'), more: [{ label: t('downloads.all.startAll'), onselect: () => onall?.(false) }] },
 		{ key: 'pause', icon: 'pause' as const, label: countLabel(t('downloads.act.pause'), pauseT.rows.length), hint: pauseT.why ? t('downloads.act.withWhy', { label: t('downloads.act.pause'), why: pauseT.why }) : countLabel(t('downloads.act.pause'), pauseT.rows.length), disabled: !pauseT.rows.length, run: () => runOn(pauseT, 'pause', 'pause'), more: [{ label: t('downloads.all.pauseAll'), onselect: () => onall?.(true) }] },
-		{ key: 'remove', icon: 'trash' as const, label: countLabel(t('downloads.act.remove'), removeT.rows.length), hint: removeT.why ? t('downloads.act.withWhy', { label: t('downloads.act.remove'), why: removeT.why }) : countLabel(t('downloads.act.remove'), removeT.rows.length), disabled: !removeT.rows.length, run: () => (removeT.rows.length === 1 ? onremove(removeT.rows[0]) : onremovemany?.(removeT.rows)) },
+		{ key: 'remove', icon: 'trash' as const, label: countLabel(t('downloads.act.remove'), removeT.rows.length), hint: removeT.why ? t('downloads.act.withWhy', { label: t('downloads.act.remove'), why: removeT.why }) : countLabel(t('downloads.act.remove'), removeT.rows.length), disabled: !removeT.rows.length, run: () => (removeT.rows.length === 1 && pickedRows.length <= 1 ? onremove(removeT.rows[0]) : onremovemany?.(pickedRows.length ? pickedRows : removeT.rows)) },
 		...(onrefresh ? [{ key: 'refresh', icon: 'refresh' as const, label: t('downloads.act.checkAgain'), hint: t('downloads.act.checkAgain'), disabled: false, busy: refreshing, run: () => onrefresh?.() }] : []),
 	]);
 	const focusedRow = () => {
@@ -400,17 +403,20 @@
 		if (e.key === 'Escape' && subOn) {
 			e.preventDefault();
 			chooseSub(subOn);
-			(e.currentTarget as HTMLElement).querySelector<HTMLElement>('.pw.on .tab')?.focus();
+			colEl?.querySelector<HTMLElement>('.pw.on .tab')?.focus();
 			return;
 		}
 		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
 		// Only the pills take the arrows; the Review button and status popover keep theirs.
-		if (!(e.target as HTMLElement | null)?.closest('[data-nav]')) return;
+		const from = (e.target as HTMLElement | null)?.closest('[data-nav]');
+		if (!from) return;
 		const root = e.currentTarget as HTMLElement;
-		const list = [...root.querySelectorAll<HTMLElement>('[data-nav]')].filter((el) => !el.closest('[inert]'));
+		// The tabs and the picked tab's steps are two groups: the arrows stay in theirs, Tab goes from one to the other.
+		const list = [...root.querySelectorAll<HTMLElement>(from.matches('.stab') ? '.stab' : '.tab')];
 		let i = list.indexOf(document.activeElement as HTMLElement);
 		if (i < 0) i = list.findIndex((el) => el.matches('[role="tab"][aria-selected="true"]'));
-		const next = list[i + (e.key === 'ArrowRight' ? 1 : -1)];
+		const ahead = getComputedStyle(root).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+		const next = list[i + (e.key === ahead ? 1 : -1)];
 		if (!next) return;
 		e.preventDefault();
 		next.focus();
@@ -553,27 +559,21 @@
 {#snippet header()}<DlHead {cols} {watch} {list} {picked} onall={() => (picked = new Set(list.map((r) => r.id)))} onclear={clearPicked} />{/snippet}
 {#snippet pills()}
 	{#each tally as c (c.key)}
-		{@const t = tabs.find((x) => x.key === c.key)}
-		{@const so = t ? withRest(subCounts(rows, t, byStage), t.subs, mo.extra) : []}
-		{@const open = on === c.key && so.length > 0}
-		<div class="pw" class:on={on === c.key} class:open class:leaf={on === c.key && !subOn} data-key={c.key}>
+		<div class="pw" class:on={on === c.key} class:leaf={on === c.key && !subOn} data-key={c.key}>
 			<button type="button" role="tab" class="tab" class:zero={c.count === 0} aria-selected={on === c.key} tabindex={on === c.key ? 0 : -1} data-nav data-testid="rail-item" data-key={c.key} data-count={c.count} onclick={() => choose(c.key)}><span class="lb">{c.label}</span>{#if !loading && c.count > 0}<b class="n">{c.count}</b>{/if}</button>
-			{#if so.length}
-				<div class="subwrap" inert={!open}>
-					<div class="subin" data-testid={open ? 'dl-subseg' : undefined}>
-						{#each so as x (x.key)}
-							<button type="button" role="tab" class="stab" class:on={open && subOn === x.key} aria-selected={open && subOn === x.key} tabindex="-1" data-nav onclick={() => { if (on !== c.key) choose(c.key); chooseSub(x.key); }} data-testid={open ? 'dl-subseg-item' : undefined} data-key={x.key} data-count={x.count}>{x.label}<b>{x.count}</b></button>
-						{/each}
-					</div>
-				</div>
-			{/if}
 		</div>
+	{/each}
+{/snippet}
+<!-- The picked tab's own steps come after every tab (on a phone, on their own line), so opening them never moves a tab. -->
+{#snippet steps()}
+	{#each subs as x, i (x.key)}
+		<button type="button" role="tab" class="stab" class:on={subOn === x.key} aria-selected={subOn === x.key} tabindex={(subOn ? subOn === x.key : i === 0) ? 0 : -1} data-nav onclick={() => chooseSub(x.key)} data-testid="dl-subseg-item" data-key={x.key} data-count={x.count}>{x.label}<b>{x.count}</b></button>
 	{/each}
 {/snippet}
 <svelte:window onpointerdown={cols.outside} onkeydown={listKey} />
 <div class="dlgrid" bind:this={cols.grid} style="--tpl: {cols.tpl}; --c-in: {cols.inner}px; --pi: {cols.posterW - 6}px; --lg: {cols.srcBig ? 24 : 18}px">
 <div class="app" class:scrolled data-testid="dl-app" bind:this={cols.appEl} style="--app-h: {cols.appH}px">
-<div class="strip hdr topbar" data-testid="dl-strip">
+<div class="strip hdr topbar" data-testid="dl-strip" use:registerPageTopbar>
 	<div class="psearch" class:open={psOpen || !!dlScope.term} data-testid="dl-psearch">
 		<button type="button" class="psb" aria-label={t('downloads.list.search')} aria-expanded={psOpen || !!dlScope.term} onclick={() => { psOpen = true; tick().then(() => psEl?.focus()); }} data-testid="dl-psearch-btn"><Icon name="search" size={16} /></button>
 		{#if psOpen || dlScope.term}
@@ -581,23 +581,24 @@
 			{#if dlScope.term}<button type="button" class="psx" aria-label={t('downloads.list.clearSearch')} onclick={() => { dlScope.term = ''; psEl?.focus(); }}><Icon name="x" size={14} /></button>{/if}
 		{/if}
 	</div>
-	<DlBar bind:kindOn bind:srcOn bind:trackOn bind:labelOn {labelOpts} filteredCount={rows.length} trackAll={bySource.length} trackHosts={trackHosts} {trackProblems} {trackBad} {kindCount} {srcCount} actions={barActs} {watch} bind:term={dlScope.term} shown={searched.length} total={typed.length} side={dlTop.collapsed} onside={() => dlTop.toggle()} searchKey={dlTop.searchKey} {allItems} tabsOn={deskBar} bind:tabsDown tabsSig="{on}|{subOn}|{tally.map((c) => c.count).join(',')}" {tabsSnip} {statusSnip} />
+	<DlBar bind:kindOn bind:srcOn bind:trackOn bind:labelOn {labelOpts} filteredCount={rows.length} trackAll={bySource.length} trackHosts={trackHosts} {trackProblems} {trackBad} {kindCount} {srcCount} {sources} actions={barActs} {watch} bind:term={dlScope.term} shown={searched.length} total={typed.length} side={dlTop.collapsed} onside={() => dlTop.toggle()} searchKey={dlTop.searchKey} {allItems} tabsOn={deskBar} {statusSnip} />
 </div>
 <div class="body">
 <div class="col" bind:this={colEl}>
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-{#if !tabsInBar}<div class="tabrow" data-testid="dl-tabrow" onkeydown={navKey}><div class="tabs" role="tablist" aria-label={t('downloads.list.status')}>{@render pills()}</div>{#if !deskBar}{@render statusEl(false, false)}{/if}</div>{/if}
+<div class="tabrow" data-testid="dl-tabrow" onkeydown={navKey}><div class="tabs" role="tablist" aria-label={t('downloads.list.status')}>{@render pills()}{#if deskBar && subs.length}<div class="subin" role="presentation" data-testid="dl-subseg">{@render steps()}</div>{/if}</div>{#if !deskBar}{@render statusEl(false, false)}{/if}</div>
+{#if !deskBar && subs.length}<!-- svelte-ignore a11y_no_static_element_interactions --><div class="tabrow subrow" onkeydown={navKey}><div class="subin" role="tablist" aria-label={onTab?.label} data-testid="dl-subseg">{@render steps()}</div></div>{/if}
 {#if labelChips.length}<div class="lchips" role="group" aria-label={t('downloads.bar.filters')} data-testid="dl-label-chips">{#each labelChips as c (c.k + c.key)}<Chip label={c.label} selected onclick={() => dropLabel(c.k, c.key)} onremove={() => dropLabel(c.k, c.key)} />{/each}</div>{/if}
-<p class="qline" data-testid="dl-qline">{#if onlimit && !watch}<button type="button" class="qd qbtn" onclick={() => onlimit?.()} title={Number.isFinite(capNow) ? t('downloads.list.limitChange', { speed: `${bytes(capNow)}/s` }) : t('downloads.list.setLimit')} data-testid="dl-q-down"><span class="sr">{t('downloads.list.speedSr')} </span>↓ {bytes(sum.speed)}/s{#if Number.isFinite(capNow)}<span class="qcap"><Icon name="gauge" size={12} /><span class="sr">{t('downloads.list.limitSr')} </span>{bytes(capNow)}/s</span>{:else}<span class="sr">. {t('downloads.list.setLimit')}</span>{/if}</button>{:else}<span class="qd" data-testid="dl-q-down">↓ {bytes(sum.speed)}/s</span>{/if}{#if dls.freeAll.length}<span class="qs" aria-hidden="true">·</span><span class="qt" data-testid="dl-q-free">{t('downloads.list.free', { size: freeSize(Math.min(...dls.freeAll)) })}</span>{/if}{#if etaWords}<span class="qs" aria-hidden="true">·</span><span class="qt">{t('downloads.list.left', { time: etaWords })}</span>{/if}{#if reviewShown(watch, toReview)}<button type="button" class="qrv" onclick={openReview} data-testid="dl-q-review">{reviewWord(toReview)}</button>{/if}</p>
-{#if (pickedRows.length || selecting) && !watch}
-	<DlSelBars {pickedRows} {bulkRows} steer={STEER} {startT} {pauseT} {batchBusy} {steerable} {mayEdit} {runOn} {onbulk} {onsteer} {onretry} {onremovemany} {onclearproblems} onall={() => (picked = new Set(list.map((r) => r.id)))} onclear={clearPicked} />
-{/if}
+<p class="qline" data-testid="dl-qline">{#if onlimit && !watch}<button type="button" class="qd qbtn" onclick={() => onlimit?.()} title={Number.isFinite(capNow) ? t('downloads.list.limitChange', { speed: `${bytes(capNow)}/s` }) : t('downloads.list.setLimit')} data-testid="dl-q-down"><span class="sr-only">{t('downloads.list.speedSr')} </span>↓ {bytes(sum.speed)}/s{#if Number.isFinite(capNow)}<span class="qcap"><Icon name="gauge" size={12} /><span class="sr-only">{t('downloads.list.limitSr')} </span>{bytes(capNow)}/s</span>{:else}<span class="sr-only">. {t('downloads.list.setLimit')}</span>{/if}</button>{:else}<span class="qd" data-testid="dl-q-down">↓ {bytes(sum.speed)}/s</span>{/if}{#if dls.freeAll.length}<span class="qs" aria-hidden="true">·</span><span class="qt" data-testid="dl-q-free">{t('downloads.list.free', { size: freeSize(Math.min(...dls.freeAll)) })}</span>{/if}{#if etaWords}<span class="qs" aria-hidden="true">·</span><span class="qt">{t('downloads.list.left', { time: etaWords })}</span>{/if}{#if reviewShown(watch, toReview)}<button type="button" class="qrv" onclick={openReview} data-testid="dl-q-review">{reviewWord(toReview)}</button>{/if}</p>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="listbox" bind:this={cols.listEl} onscroll={() => { nearEnd(); scrolled = (cols.listEl?.scrollTop ?? 0) > 0; }} data-testid="dl-listbox" use:overlayScroll={{ header: ".chead" }}>
+<div class="listbox" bind:this={cols.listEl} style="--selbar-h: {selShown ? selH : 0}px" onscroll={() => { nearEnd(); scrolled = (cols.listEl?.scrollTop ?? 0) > 0; }} data-testid="dl-listbox" use:overlayScroll={{ header: ".chead" }}>
+{#if selShown}
+	<DlSelBars bind:barH={selH} {pickedRows} {bulkRows} steer={STEER} {startT} {pauseT} {batchBusy} {steerable} {mayEdit} {runOn} {onbulk} {onsteer} {onretry} {onremovemany} {onclearproblems} onall={() => (picked = new Set(list.map((r) => r.id)))} onclear={clearPicked} />
+{/if}
 {#if list.length && !loading}
 	<div class="tw" onscroll={cols.sync} data-testid="dl-tablebox"><div class="tin">
 		{@render header()}
-		<ul class="dlrows" class:vw={cols.windowed} bind:this={cols.ulEl} data-testid="dl-list" data-tab={on} data-rows={list.length} style={cols.windowed ? `padding-top: ${cols.span.a * cols.rh}px; padding-bottom: ${(list.length - cols.span.b) * cols.rh}px` : undefined}>
+		<ul class="dlrows" class:vw={cols.windowed} bind:this={cols.ulEl} data-testid="dl-list" data-tab={on} data-rows={list.length} style={cols.windowed ? `padding-top: ${cols.padTop}px; padding-bottom: ${cols.padBottom}px` : undefined}>
 			{#each cols.shownRows as r (r.id)}<DlRow {r} hist={inHistory(r)} {cols} {watch} {picked} {choosing} {openId} {tabRow} {importOf} {titles} {titlesReady} {rowMenu} onpickone={pickOne} onpickto={pickTo} onrowclick={rowClick} onrowkey={rowKey} onrowfocus={(id) => (rowFocus = id)} />{/each}
 		</ul>
 	</div></div>
@@ -612,7 +613,6 @@
 </div></div>
 {#snippet morePop()}<DlMorePop {notes} {dls} {watch} held={deskBar && !watch ? to('/library/held') : ''} onlimit={deskBar && !watch ? onlimit : undefined} free={deskBar && dls.freeAll.length ? freeSize(Math.min(...dls.freeAll)) : ''} eta={deskBar ? etaWords : ''} />{/snippet}
 {#snippet statusEl(bar: boolean, hs: boolean)}<DlStatus {bar} {hs} idle={sum.speed === 0 && upSum === 0} down="{bytes(sum.speed)}/s" up={noUp ? '' : `${bytes(upSum)}/s`} eta={etaWords} free={dls.freeAll.length ? freeSize(Math.min(...dls.freeAll)) : ''} today={dls.sumOf('day_down') ? bytes(dls.sumOf('day_down')) : ''} session={dls.sumOf('session_down') ? bytes(dls.sumOf('session_down')) : ''} review={reviewShown(watch, toReview)} onreview={openReview} more={morePop} limit={Number.isFinite(capNow) ? `${bytes(capNow)}/s` : ''} onlimit={watch ? undefined : onlimit} held={watch || bar ? '' : to('/library/held')} />{/snippet}
-{#snippet tabsSnip()}<!-- svelte-ignore a11y_no_static_element_interactions --><div class="capt" data-testid="dl-tabrow" onkeydown={navKey}><div class="tabs" role="tablist" aria-label={t('downloads.list.status')}>{@render pills()}</div></div>{/snippet}
 {#snippet statusSnip(hs: boolean)}{@render statusEl(true, hs)}{/snippet}
 <div class="vh"><span data-testid="sb-health">{dls.health}</span></div>
 </div>
@@ -630,7 +630,7 @@
 	:global(.chead) + .dlrows { border-top: 0; }
 	.app { display: flex; flex-direction: column; height: var(--app-h, auto); min-height: 420px; min-width: 0; overflow: clip; }
 	.body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; padding-top: 14px; }
-	.listbox { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+	.listbox { --chead-h: 40px; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 	.listbox .tw { overflow: visible; }
 	.listbox :global(.chead) { position: sticky; top: 0; z-index: 4; background: color-mix(in srgb, var(--text) 3%, var(--surface-2)); }
 	.hdr { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 3px var(--dl-gutter); border-bottom: 1px solid transparent; background: var(--sidebar-bg); }
@@ -644,14 +644,11 @@
 	.psb:hover, .psx:hover { background: var(--surface-3); }
 	.psb:focus-visible, .psx:focus-visible, .psearch input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.psearch input { width: 150px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale, 1)); background: var(--surface-2); color: var(--text); font: var(--t-footnote); }
-	.tabrow { position: relative; z-index: 6; display: flex; flex: none; align-items: center; height: 44px; min-width: 0; padding: 0 var(--dl-gutter); border-bottom: 1px solid var(--line); background: var(--sidebar-bg); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+	.tabrow { position: relative; z-index: 6; display: flex; flex: none; align-items: center; height: 44px; min-width: 0; padding: 0 var(--dl-gutter); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 	.tabrow::-webkit-scrollbar { display: none; }
 	.tabrow { container: tr / inline-size; }
 	.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-	.capt .tabs { height: 44px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
-	.capt .tab { height: 40px; }
-	.capt .pw, .capt .tab, .capt .stab { border-radius: var(--r-btn); }
-	.tabs { display: flex; flex: none; align-items: center; gap: 2px; width: max-content; height: 36px; box-sizing: border-box; padding: 2px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	.tabs { display: flex; flex: none; align-items: center; gap: 2px; width: max-content; height: 36px; box-sizing: border-box; padding: 2px; border-radius: var(--r-btn); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
 	.pw { display: flex; align-items: center; flex: none; border-radius: calc(var(--r-btn) - 2px); background: transparent; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 	.pw.on { background: var(--hl-bg); box-shadow: var(--hl-shadow, none); }
 	.tab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: color 200ms var(--ease-out); }
@@ -659,23 +656,22 @@
 	.tab:hover { color: var(--text); }
 	.pw.on .tab { color: var(--hl-fg); }
 	.tab:focus-visible, .stab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.subwrap { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 200ms var(--ease-out), opacity 200ms var(--ease-out); }
-	.pw.open .subwrap { grid-template-columns: 1fr; opacity: 1; }
-	.subin { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
-	.pw.open .subin { padding: 0 2px 0 6px; margin-right: 2px; border-left: 1px solid var(--hl-line); }
+	.subin { display: flex; align-items: center; gap: 2px; flex: none; white-space: nowrap; }
+	.tabs .subin { padding-inline: 6px 2px; margin-inline-start: 4px; border-inline-start: 1px solid var(--hl-line); }
+	.subrow { --hl-fg: var(--text); --hl-sub: var(--text-muted); }
 	.stab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 26px; padding: 0 10px; border: 0; border-radius: calc(var(--r-btn) - 4px); background: none; color: var(--hl-sub); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.stab b { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.stab:hover { color: var(--hl-fg); }
 	.stab.on { background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
 	.pw.leaf .tab { background: none; color: var(--hl-fg); }
-	.tabs { --hl-bg: var(--surface-3, var(--surface-2)); --hl-fg: var(--text); --hl-shadow: none; --hl-line: var(--line-strong); --hl-sub: color-mix(in srgb, var(--text) 86%, var(--hl-bg)); --hl-sub-on-bg: var(--accent-soft); --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 85%, var(--text)); }
+	.tabs { --hl-bg: var(--seg-thumb); --hl-fg: var(--text); --hl-shadow: none; --hl-line: var(--line-strong); --hl-sub: color-mix(in srgb, var(--text) 86%, var(--hl-bg)); --hl-sub-on-bg: var(--accent-soft); --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 85%, var(--text)); }
 	/* Dark theme lightens the red words so they read on the grey pill. */
 	:global(:root[data-theme='dark']) .tabs { --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 15%, var(--text)); }
 	@media (prefers-color-scheme: dark) {
 		:global(:root:not([data-theme='light'])) .tabs { --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 15%, var(--text)); }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.pw, .tab, .stab, .subwrap { transition: none; }
+		.pw, .tab, .stab { transition: none; }
 	}
 	.app { --r-poster: 4px; }
 	@keyframes rowin { from { opacity: 0; transform: translateY(-4px); } }
@@ -708,6 +704,9 @@
 	@media (min-width: 641px) {
 		.tin { border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--surface-2); box-shadow: var(--shadow-card); overflow: clip; }
 		.listbox :global(.tin .chead) { background: color-mix(in srgb, var(--surface-3) 70%, var(--surface-2)); }
+		/* The column headers stick below the selection toolbar, and a row scrolled into view stops below both. */
+		.listbox { scroll-padding-top: calc(var(--chead-h) + var(--selbar-h, 0px)); }
+		.listbox :global(.chead) { top: var(--selbar-h, 0px); }
 	}
 	/* Chrome drops its ::-webkit scrollbar rules once scrollbar-width or scrollbar-color is set, so those two are Firefox only. */
 	@supports not selector(::-webkit-scrollbar) {
@@ -722,9 +721,11 @@
 	@media (min-width: 641px) {
 		.app { --dl-gutter: 40px; }
 		.hdr { padding-left: 36px; }
+		/* The tabs and filter chips start at the table's edge; 1px keeps the tab group's outline. */
+		.tabrow, .lchips { padding-inline: 1px; }
 		.body { padding: 14px 40px 0; }
 	.hdr { position: relative; z-index: 6; min-height: var(--topbar); box-sizing: border-box; padding-block: 0; border-bottom: 1px solid var(--line); }
-	.hdr::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+	.hdr::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 	.col { overflow: clip; border-radius: var(--r-card); }
 		.col > .listbox { background: var(--surface-2); border-radius: var(--r-card) var(--r-card) 0 0; }
 	.col .tin { border-color: transparent; box-shadow: none; }
@@ -738,7 +739,6 @@
 	@media (max-width: 767px) and (pointer: coarse) {
 		.tab, .stab { position: relative; }
 		.tab::after, .stab::after { content: ''; position: absolute; inset: -10px 0; }
-		.subin { overflow: clip visible; }
 	}
 	@media (max-width: 640px) and (pointer: coarse) {
 		.tabrow { height: 45px; }

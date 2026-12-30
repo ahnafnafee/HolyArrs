@@ -73,7 +73,7 @@
 					{@const named = !!x.episode_name && !/^Episode \d+$/.test(x.episode_name)}
 					{@const d = itemDot(x, today)}
 					<div class="ep-one">
-						<p class="ep-num"><span class="sd {d}" aria-hidden="true"></span>{t('discover.calWindow.seasonEpisode', { season: x.season ?? 0, episode: x.episode ?? 0 })}{#if g.entries.length > 1} · {dotWord[d]}{/if}</p>
+						<p class="ep-num"><span class="sd {d}" aria-hidden="true"></span>{t('discover.calWindow.seasonEpisode', { season: x.season ?? 0, episode: x.episode ?? 0 })}{#if g.entries.length > 1}{' · '}{dotWord[d]}{/if}</p>
 						{#if named}<h3 class="ep-name">{x.episode_name}</h3>{/if}
 						{#if text}<p class="ep-text">{text}</p>{:else}<p class="ep-text none">{t('discover.calWindow.noDescriptionYet')}</p>{/if}
 					</div>
@@ -100,7 +100,7 @@
 	.ep-still { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 	.ep-art.album .ep-still { object-position: center 30%; }
 	.ep-art.album { aspect-ratio: 16 / 9; box-shadow: 0 20px 50px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
-	.ep-when.tag { align-self: flex-start; padding: 5px 10px; border-radius: var(--r-pill); background: var(--surface-2); font: 700 12px/1 var(--font-ui); text-transform: uppercase; letter-spacing: .06em; }
+	.ep-when.tag { display: inline-flex; align-items: center; align-self: flex-start; background: var(--surface-2); text-transform: uppercase; min-height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.ep-artist { margin: 0; color: var(--text); font: 700 20px/1.25 var(--font-display); letter-spacing: -.01em; }
 	.ep-when { margin: 0; color: var(--text); font: var(--t-subhead); font-weight: 700; font-variant-numeric: tabular-nums; }
 	.ep-one { display: flex; flex-direction: column; gap: 4px; }

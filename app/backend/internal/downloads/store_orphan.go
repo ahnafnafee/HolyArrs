@@ -9,13 +9,15 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
 
+const orphanCandidatesSQL = `SELECT d.id, d.downloader_id, d.external_id, d.state FROM downloads d
+		WHERE d.downloader_id NOT IN (SELECT id FROM downloaders WHERE removed = 0)
+		AND d.state IN (` + activeStates + `, 'finished', 'seeding')
+		ORDER BY d.id`
+
 // orphanCandidates lists the running, finished or seeding downloads whose Downloader
 // was removed, oldest first.
 func orphanCandidates(ctx context.Context, q database.Lister) ([]orphan, error) {
-	rows, err := q.QueryContext(ctx, `SELECT d.id, d.downloader_id, d.external_id, d.state FROM downloads d
-		LEFT JOIN downloaders r ON r.id = d.downloader_id
-		WHERE (r.id IS NULL OR r.removed = 1) AND (d.state IN (`+activeStates+`) OR d.state IN ('finished', 'seeding'))
-		ORDER BY d.id`)
+	rows, err := q.QueryContext(ctx, orphanCandidatesSQL)
 	if err != nil {
 		return nil, err
 	}

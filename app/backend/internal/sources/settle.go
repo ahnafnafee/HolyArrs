@@ -17,9 +17,9 @@ import (
 // Slots in one write. When another search took some of a pick's Slots first, it
 // picks again for the rest. It returns how many were chosen and held, the Slots
 // they took and the picks that took them. note is what the search or feed says
-// about the Sources it used.
+// about the Sources it used. send is told of each chosen Release (see OnChosen).
 func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int64, titleID int64, labels map[int64]string, all []found, vs []mediafiles.Verdict, ids []int64,
-	picks []showPick, how, note string) (int, int, map[int64]bool, []showPick) {
+	picks []showPick, how, note string, send func(ctx context.Context, slotID, releaseID int64)) (int, int, map[int64]bool, []showPick) {
 	chosen, held := 0, 0
 	took := map[int64]bool{}
 	var settled []showPick
@@ -43,6 +43,21 @@ func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int6
 		} else {
 			err = s.settleChosenMany(guarded(ctx, vs[pk.idx]), pk.slots, ids[pk.idx], name, by)
 		}
+		// Its Source gave its last pick to another search meanwhile: it waits.
+		if sourceFull(err) != nil {
+			err = s.holdFull(ctx, err, pk.slots, ids[pk.idx], name, by)
+			if err == nil && s.slotTaken(ctx, pk.slots) {
+				lost = true // another search took one first: pick again for the rest
+				continue
+			}
+			for _, id := range pk.slots {
+				closed[id], took[id] = true, true
+			}
+			if err == nil && s.slotState(ctx, pk.slots[0]) == mediafiles.SlotHeld {
+				held++
+			}
+			continue
+		}
 		if errors.Is(err, ErrBusy) && s.slotTaken(ctx, pk.slots) {
 			lost = true
 			continue
@@ -61,11 +76,12 @@ func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int6
 				eps = append(eps, l)
 			}
 		}
-		data := noted(map[string]any{"release_id": ids[pk.idx], "slot_ids": pk.slots, "episodes": eps}, note)
+		data := noted(heldData(ids[pk.idx], vs[pk.idx]), note)
+		data["slot_ids"], data["episodes"] = pk.slots, eps
 		for _, id := range pk.slots {
 			if pk.held {
 				s.addEvent(ctx, by, jobID, titleID, id, EventReleaseHeld, fmt.Sprintf("%s holding %s for %s", how, name, strings.Join(eps, ", ")), data)
-				s.publish("slot", map[string]any{"id": id, "state": mediafiles.SlotHeld, "reason": "holding " + name})
+				s.publish("slot", map[string]any{"id": id, "state": mediafiles.SlotHeld, "reason": holdingWhy(name, vs[pk.idx])})
 			} else {
 				s.addEvent(ctx, by, jobID, titleID, id, EventReleaseChosen, fmt.Sprintf("%s chose %s for %s", how, name, strings.Join(eps, ", ")), data)
 				s.publish("slot", map[string]any{"id": id, "state": mediafiles.SlotChosen, "reason": "chose " + name})
@@ -76,8 +92,8 @@ func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int6
 			continue
 		}
 		chosen++
-		if s.OnChosen != nil {
-			s.OnChosen(ctx, pk.slots[0], ids[pk.idx])
+		if send != nil {
+			send(ctx, pk.slots[0], ids[pk.idx])
 		}
 	}
 	return chosen, held, took, settled
@@ -107,7 +123,11 @@ func (s *Searcher) pickAgain(ctx context.Context, all []found, vs []mediafiles.V
 			left[i].Passed = false
 		}
 	}
-	return s.pickShow(ctx, all, left, time.Now().UTC())
+	picks := s.pickShow(ctx, all, left, time.Now().UTC())
+	for _, pk := range picks {
+		vs[pk.idx] = left[pk.idx] // a wait it was given, too
+	}
+	return picks
 }
 
 // settleChosenMany makes a release the pick of several Slots in one write, as
@@ -134,6 +154,9 @@ func (s *Searcher) settleChosenMany(ctx context.Context, slotIDs []int64, releas
 				return busyErr(from)
 			}
 		}
+		if err := grabRoomTx(ctx, tx, releaseID); err != nil {
+			return err
+		}
 		for _, id := range slotIDs {
 			if err := moveSlotTx(tx, id, mediafiles.SlotChosen, "chose "+name, by, releaseID); err != nil {
 				return err
@@ -144,7 +167,7 @@ func (s *Searcher) settleChosenMany(ctx context.Context, slotIDs []int64, releas
 		}
 		return pickReleaseTx(tx, releaseID, "chosen", nil, slotIDs, by)
 	})
-	s.settleLost(ctx, err, releaseID, by)
+	s.settleLost(ctx, err, releaseID, slotIDs, by)
 	return err
 }
 
@@ -179,7 +202,7 @@ func (s *Searcher) settleHeldMany(ctx context.Context, slotIDs []int64, releaseI
 		}
 		return pickReleaseTx(tx, releaseID, "held", &until, slotIDs, by)
 	})
-	s.settleLost(ctx, err, releaseID, by)
+	s.settleLost(ctx, err, releaseID, slotIDs, by)
 	return err
 }
 

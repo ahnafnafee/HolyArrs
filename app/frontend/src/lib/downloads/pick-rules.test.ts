@@ -10,6 +10,7 @@ import {
 	checkBody,
 	checkOwnTrait,
 	checkSizeTrait,
+	copyBody,
 	copyName,
 	fieldKey,
 	gbPerHour,
@@ -63,6 +64,7 @@ describe('traits', () => {
 		expect(traitLabel('hardcoded_subs')).toBe('Subtitles burned into the picture');
 		expect(traitLabel('dv_no_fallback')).toBe('Dolby Vision without an HDR10 backup');
 		expect(traitLabel('sdr_4k')).toBe('4K without HDR (SDR)');
+		expect(traitLabel('h264_4k')).toBe('4K in H.264 (often upscaled)');
 		expect(traitLabel('plays_on')).toBe('Needs converting on your devices');
 		expect(traitLabel('cd_source')).toBe('Ripped from a CD');
 		expect(traitLabel('sample')).toBe('Only a short sample');
@@ -388,6 +390,12 @@ describe('server fields', () => {
 	it('names a copy', () => {
 		expect(copyName('Standard')).toBe('Standard copy');
 		expect(copyName('x'.repeat(199))).toHaveLength(200);
+	});
+
+	it('unlinks a copy from the profile it was imported from', () => {
+		const from = { ...blankBody('movie'), synced: { from: 'import', app: 'radarr', profile_id: 'radarr:host:1', name: 'HD', at: '' } } satisfies PickRulesBody;
+		expect(copyBody(from).synced).toMatchObject({ from: 'import', profile_id: '' });
+		expect(from.synced?.profile_id).toBe('radarr:host:1');
 	});
 });
 

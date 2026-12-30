@@ -45,11 +45,16 @@ func (l *Linker) jellyfinRefresh(ctx context.Context, m domain.MediaServer, us [
 	for _, u := range us {
 		u.Path = strings.TrimRight(u.Path, `/\`)
 		holding := holdingLibraries(libs, u.Path)
+		if len(holding) == 0 && u.Flat {
+			// A flat Library folder's root is the library's own folder: that
+			// library is the one that changed, not every library.
+			holding = ownLibraries(libs, u.Path)
+		}
 		if len(holding) == 0 {
 			return l.jellyfinRefreshAll(ctx, m)
 		}
 		for _, lib := range holding {
-			if u.Change == Deleted || (lib.Kind != "show" && lib.Kind != "music") {
+			if u.Change == Deleted || u.Left || (lib.Kind != "show" && lib.Kind != "music") {
 				add(lib.Key, lib.Key)
 				continue
 			}
@@ -218,6 +223,20 @@ func holdingLibraries(libs []Library, p string) []Library {
 	for _, lib := range libs {
 		for _, root := range lib.Paths {
 			if under(p, root) {
+				out = append(out, lib)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// ownLibraries finds every library that has p itself as a folder.
+func ownLibraries(libs []Library, p string) []Library {
+	var out []Library
+	for _, lib := range libs {
+		for _, root := range lib.Paths {
+			if root = strings.TrimRight(root, `/\`); root != "" && root == p {
 				out = append(out, lib)
 				break
 			}

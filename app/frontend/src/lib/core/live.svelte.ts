@@ -36,6 +36,11 @@ type Relay =
 // Only one tab holds this lock and owns the stream; the others get events relayed.
 const LOCK = 'holyarrs-live';
 
+// Sent every second or two while something downloads.
+const PROGRESS = new Set(['dl', 'download']);
+// Pages fetched ahead of a click. Download progress changes nothing in them, so it leaves them alone.
+const AHEAD = ['/metadata/', '/titles/lookup', '/shows/lookup', '/explore/']; // API path
+
 // Builds a stream; the factory and shared parts can be swapped so tests can fake them.
 export function createLive(factory: SourceFactory = (u) => new EventSource(u) as unknown as SourceLike, shared?: Shared) {
 	const status = $state<{ state: LiveState; last: number; leader: boolean }>({ state: 'off', last: 0, leader: false });
@@ -75,7 +80,7 @@ export function createLive(factory: SourceFactory = (u) => new EventSource(u) as
 		}
 		if (typeof msg.topic !== 'string') return;
 		status.last = Date.now();
-		api.forget();
+		api.forget(PROGRESS.has(msg.topic) ? AHEAD : undefined);
 		emit(msg.topic, msg.data);
 	}
 
@@ -194,7 +199,13 @@ export function createLive(factory: SourceFactory = (u) => new EventSource(u) as
 		if (checking) return;
 		checking = true;
 		try {
-			await api.get('/auth/me');
+			// Confirming a password ends the stream and brings a new sign-in at the same moment, so the
+			// first question can still go out with the old one: a no counts only when it is said twice.
+			await api.get('/auth/me').catch(async (e) => {
+				if (!(e instanceof ApiError && e.status === 401)) throw e;
+				await new Promise((done) => setTimeout(done, 1000));
+				await api.get('/auth/me');
+			});
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) {
 				clearTimeout(retry);

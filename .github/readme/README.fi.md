@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.8: vähemmän jumiin jääneitä latauksia.** Kuolleet ja pysähtyneet torrentit, Usenet-tuonnit ja metatietobanneri on korjattu. [Katso mitä uutta](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: puuttuvat elokuvat ja kausipaketit löytyvät useammin.** Haku kokeilee elokuvan vuoden lähivuosia, kertakirjautuminen täyttää sähköpostiosoitteesi ja suuret kirjastot pysyvät nopeina. [Katso mitä uutta](https://holyarrs.com/whats-new/)
 
 > Jokainen julisteesi, traileri ja arvosana HolyArrsissa tulee palvelimelta, jota ylläpidän ja maksan itse, jotta se pysyy kaikille ilmaisena. Jos HolyArrs paransi elokuvailtaasi edes vähän, sponsorointi pitää valot päällä meille kaikille 💛
 >

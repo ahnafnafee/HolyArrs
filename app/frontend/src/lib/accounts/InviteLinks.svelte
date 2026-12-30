@@ -88,7 +88,7 @@
 				<li>
 					<div class="grow">
 						<div class="name">{i.note || t('settings.users.roleInvite', { role: roleWord[i.role] })} <span class="chip">{roleWord[i.role]}</span>{#if i.max_rating}<span class="chip">{kidLabel(i.max_rating)}</span>{/if}{#if i.media_server}<span class="chip" data-testid="invite-media-chip">{t('settings.users.mediaChip', { server: i.media_server_name || t('settings.users.mediaServerGone') })}</span>{/if}</div>
-						<div class="xs muted"><PersonText text={t('settings.users.madeBy', { who: shownPerson(i.created_by), ago: ago(i.created_at) })} /> · <PersonText text={inviteState(i)} />{#if inviteJoined(i)} · <PersonText text={inviteJoined(i)} />{/if}</div>
+						<div class="xs muted"><PersonText text={t('settings.users.madeBy', { who: shownPerson(i.created_by), ago: ago(i.created_at) })} /> · <PersonText text={inviteState(i)} />{#if inviteJoined(i)}{' · '}<PersonText text={inviteJoined(i)} />{/if}</div>
 					</div>
 					{#if !i.used_at && new Date(i.expires_at).getTime() > Date.now()}
 						<Button variant="secondary" type="button" onclick={() => press(i)}>{t('settings.users.revoke')}</Button>

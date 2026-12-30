@@ -4,7 +4,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import { hiddenWhere, saveHiddenKey } from './brought.ts';
 
-	let { id, kind, app, needs, onsaved }: { id: number; kind: string; app: string; needs: string; onsaved: (r: { ok: boolean; text: string }) => void } = $props();
+	let { id, kind, app, needs, onsaved }: { id: number; kind: string; app: string; needs: string; onsaved: (r: { ok: boolean; text: string; paused?: boolean }) => void } = $props();
 	let value = $state('');
 	let busy = $state(false);
 	let error = $state('');

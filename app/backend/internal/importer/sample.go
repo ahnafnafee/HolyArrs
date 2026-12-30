@@ -4,18 +4,24 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer/tags"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
-// IsSample says a file is a sample clip, not the full video.
-func IsSample(path string, p releasename.Result) bool { return isSample(path, p) }
+// IsSample says a file is a sample clip, not the full video. names are those
+// of the title it is for (see isSample).
+func IsSample(path string, p releasename.Result, names ...string) bool {
+	return isSample(path, p, names...)
+}
 
-func isSample(path string, p releasename.Result) bool {
-	if p.Has("sample") {
+// isSample is IsSample for a file placed on a title: names are the title's
+// own and its episodes', and the word "sample" inside one of them, as in
+// "Free Sample", is no mark. A clip of it says the word once more.
+func isSample(path string, p releasename.Result, names ...string) bool {
+	named, more := sampleInName(path, names)
+	if more || p.Has("sample") && !named {
 		return true
 	}
 	for _, part := range strings.Split(filepath.ToSlash(strings.ToLower(path)), "/") {
@@ -23,13 +29,12 @@ func isSample(path string, p releasename.Result) bool {
 			return true
 		}
 	}
-	base := strings.ToLower(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
-	for _, w := range strings.FieldsFunc(base, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
-		if w == "sample" {
-			return true
-		}
-	}
 	return false
+}
+
+// sampleInName is releasename.SampleWord for a file's name, its extension aside.
+func sampleInName(path string, names []string) (named, more bool) {
+	return releasename.SampleWord(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), names...)
 }
 
 func sampleByLength(facts map[string]any, minutes int) bool {

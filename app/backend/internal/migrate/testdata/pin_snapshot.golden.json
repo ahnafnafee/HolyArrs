@@ -14,6 +14,7 @@
       "ids": {
         "s": "s"
       },
+      "collection": 7,
       "path": "s",
       "folder": "s",
       "monitored": true,
@@ -35,6 +36,14 @@
           "episode": 7
         }
       ],
+      "numbering": [
+        {
+          "season": 7,
+          "number": 7,
+          "air_date": "s",
+          "title": "s"
+        }
+      ],
       "music_albums": [
         {
           "mbid": "s",
@@ -52,6 +61,9 @@
           "quality": "s",
           "scene_name": "s",
           "release_group": "s",
+          "source_flags": [
+            "s"
+          ],
           "path": "s",
           "episodes": [
             {
@@ -319,6 +331,12 @@
       "needs_reentry": [
         "s"
       ]
+    }
+  ],
+  "collections": [
+    {
+      "tmdb": 7,
+      "name": "s"
     }
   ],
   "notifications": [

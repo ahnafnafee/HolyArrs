@@ -93,10 +93,12 @@ func waitingResult(result map[string]any) (plugins []string, since time.Time, fi
 	return plugins, since, files
 }
 
-// replacement is the folder a plugin handed back, and the files in it.
+// replacement is the folder a plugin handed back, the files in it, and the
+// download's videos no episode fits, which the plugin was not asked for.
 type replacement struct {
 	dir   string
 	files []domain.SeenFile
+	left  []mediafiles.PlanStep
 }
 
 type replacementKey struct{}
@@ -122,15 +124,23 @@ func (im *Importer) reload(ctx context.Context, d *domain.Download, dr *domain.D
 
 // importable plans the download without placing anything and returns what
 // an import would bring in for the waiting Slots: the videos and their side
-// files. all is false when a waiting Slot would get nothing.
-func (im *Importer) importable(ctx context.Context, downloadID int64, waiting []int64, by domain.Actor) (files []string, all bool) {
+// files. left are the videos no episode fits. all is false when a waiting
+// Slot would get nothing.
+func (im *Importer) importable(ctx context.Context, downloadID int64, waiting []int64, by domain.Actor) (files []string, left []mediafiles.PlanStep, all bool) {
 	imp, err := im.Import(withCheckPlan(ctx), downloadID, true, by)
 	if err != nil {
-		return nil, false
+		return nil, nil, false
+	}
+	var d domain.Download
+	if err := database.Get(ctx, im.Store.Read(), "downloads", downloadID, &d); err != nil {
+		return nil, nil, false
 	}
 	side := ReadSideFiles(ctx, im.Store.Read())
 	filled := map[int64]bool{}
 	for _, st := range imp.Plan {
+		if st.Unmatched {
+			left = append(left, st)
+		}
 		if st.Method != "hardlink" {
 			continue
 		}
@@ -140,21 +150,22 @@ func (im *Importer) importable(ctx context.Context, downloadID int64, waiting []
 				wanted, filled[id] = true, true
 			}
 		}
-		// A dry run also plans Slots another download fills by now.
-		if !wanted && len(st.TargetSlotIDs) > 0 {
+		// A dry run also plans Slots of the download another one fills by now.
+		// One that is not the download's joins it, and is checked with it.
+		if !wanted && slices.ContainsFunc(st.TargetSlotIDs, func(id int64) bool { return slices.Contains(d.SlotIDs, id) }) {
 			continue
 		}
 		files = append(files, st.SourceFile)
 		if !side.On {
 			continue
 		}
-		for _, sf := range sidesOf(imp.FromPath, st, imp.Kind != "movie", side.Types, nil) {
+		for _, sf := range sidesOf(imp.FromPath, st, imp.Plan, imp.Kind != "movie", side.Types, nil) {
 			if !slices.Contains(files, sf.src) {
 				files = append(files, sf.src)
 			}
 		}
 	}
-	return files, len(filled) == len(waiting)
+	return files, left, len(filled) == len(waiting)
 }
 
 // replacementFiles lists the plain files under dir. Links are left out, so
@@ -193,6 +204,24 @@ func (r *replacement) apply(d *domain.Download, dr *domain.Downloader) {
 	}
 	d.SavePath, d.FilesSeen, d.PackFiles = r.dir, slices.Clone(r.files), nil
 	dr.PathMap = nil // the folder is already a path on this machine
+}
+
+// keepLeft adds the download's own videos no episode fits to a plan of a
+// plugin's files, so the download still waits for a person. A plugin's
+// copy of one gives way, converted or not: it goes with the plugin's folder.
+func keepLeft(ctx context.Context, plan []mediafiles.PlanStep) []mediafiles.PlanStep {
+	r := replacementFrom(ctx)
+	if r == nil {
+		return plan
+	}
+	own := map[string]bool{}
+	for _, st := range r.left {
+		own[releaseStem(st.SourceFile)] = true
+	}
+	plan = slices.DeleteFunc(plan, func(st mediafiles.PlanStep) bool {
+		return st.Unmatched && own[releaseStem(st.SourceFile)]
+	})
+	return append(plan, r.left...)
 }
 
 // moveReplacement moves a plugin's files into the Library instead of linking

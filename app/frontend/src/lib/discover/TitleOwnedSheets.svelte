@@ -3,7 +3,7 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import type { OwnedTitle } from './title-owned.svelte.ts';
 	import { ReportSheet } from '#lib/requests/index.ts';
-	import { ReleaseSheet, HeldBetterSheet, DeleteSheet, RenamePreview } from '#lib/mediafiles/index.ts';
+	import { ReleaseSheet, HeldBetterSheet, DeleteSheet, ChangeMatchSheet, RenamePreview } from '#lib/mediafiles/index.ts';
 	import { stepLabel } from '#lib/downloads/index.ts';
 
 	let { own }: { own: OwnedTitle } = $props();
@@ -18,6 +18,7 @@
 		<Sheet bind:open={own.renameOpen} title={t('discover.titleOwnedSheets.renameFiles')} description={o.name} size="md">
 			{#if own.renameOpen}<RenamePreview titleId={o.id} show={o.kind === 'show'} onDone={() => { own.renameOpen = false; void own.loadOwned(o.id, true); }} />{/if}
 		</Sheet>
+		<ChangeMatchSheet bind:open={own.matchOpen} titleId={o.id} name={o.provider_name || o.name} year={o.year} kind={o.kind === 'show' ? 'show' : 'movie'} source={o.show?.details_source} ondone={() => void own.loadOwned(o.id, true)} />
 		<DeleteSheet bind:open={own.deleteOpen} titleId={o.id} name={o.name} kind={o.kind === 'show' ? 'show' : 'movie'} ondone={() => { own.owned = null; own.ownedEvents = []; own.ownTab = 'overview'; }} />
 	{/if}
 {/if}

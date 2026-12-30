@@ -50,6 +50,11 @@ func TestPublishDLAudiences(t *testing.T) {
 		out:           {ID: out, Name: "Secret.Outside", Progress: 0.2, State: downloads.StateDownloading},
 		"f" + out[1:]: {ID: "f" + out[1:], Name: "New.Outside", State: downloads.StateQueued},
 		standalone:    {ID: standalone, Name: "Private.Release", Category: "nsfw", State: downloads.StateQueued},
+		"d" + out[1:]: {ID: "d" + out[1:], Name: "Left.There", State: downloads.StateQueued},
+	}
+	// Left in the Downloader (#3360): it never comes back live either.
+	if err := x.api.DownloadsWeb().Manager().HideItems(ctx, dlr, []string{"d" + out[1:]}); err != nil {
+		t.Fatal(err)
 	}
 	x.api.DownloadsWeb().PublishDL(ctx, dlr, 4, 5, prev, cur)
 	gone := map[string]downloads.Job{own: cur[own]}
@@ -64,7 +69,7 @@ func TestPublishDLAudiences(t *testing.T) {
 	for _, u := range mgr[0].Upsert {
 		keys[u["key"].(string)] = u
 	}
-	if keys[k(own)]["progress"] != 0.5 || keys[k(out)]["progress"] != 0.2 || keys["f"] != nil || keys[k("f"+out[1:])]["name"] != "New.Outside" {
+	if keys[k(own)]["progress"] != 0.5 || keys[k(out)]["progress"] != 0.2 || keys["f"] != nil || keys[k("f"+out[1:])]["name"] != "New.Outside" || keys[k("d"+out[1:])] != nil {
 		t.Fatalf("manager upserts %+v", mgr[0].Upsert)
 	}
 	if keys[k(own)]["category"] != "films" || fmt.Sprint(keys[k(own)]["tags"]) != "[keep]" {
@@ -79,7 +84,7 @@ func TestPublishDLAudiences(t *testing.T) {
 	if keys[k(standalone)] != nil || !mgr[0].Refresh || !mgr[1].Refresh {
 		t.Fatalf("private row details must use the Downloads view: %+v", mgr)
 	}
-	if mgr[0].FromRev != 4 || mgr[0].ToRev != 5 || mgr[1].FromRev != 5 || len(mgr[1].Remove) != 2 || mgr[0].Totals == nil {
+	if mgr[0].FromRev != 4 || mgr[0].ToRev != 5 || mgr[1].FromRev != 5 || len(mgr[1].Remove) != 3 || mgr[0].Totals == nil {
 		t.Fatalf("manager revs/removes %+v", mgr)
 	}
 

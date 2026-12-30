@@ -23,9 +23,14 @@ func TrackSlots(ctx context.Context, db *sql.DB, p mediafiles.Part) (map[int64][
 	if err != nil {
 		return nil, err
 	}
+	gone, err := mediafiles.MissingFileIDs(ctx, db, p.TitleID)
+	if err != nil {
+		return nil, err
+	}
 	byItem := map[int64][]shows.EpisodeSlot{}
 	for _, s := range slots {
 		es := shows.EpisodeSlot{ID: s.ID, Version: label[s.VersionID], VersionID: s.VersionID, State: string(s.State), StateLabel: mediafiles.StateLabels[s.State], FileID: s.FileID}
+		es.FileMissing = s.FileID != nil && gone[*s.FileID]
 		if s.LastReason != nil {
 			es.Reason = *s.LastReason
 		}

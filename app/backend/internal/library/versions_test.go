@@ -4,14 +4,17 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 )
 
 func fourKRules(t *testing.T, s *database.Store) int64 {
@@ -224,6 +227,80 @@ func TestRemoveVersionRefusesWhileBusy(t *testing.T) {
 	exec("UPDATE files SET state = 'gone' WHERE version_id = ?", v.ID)
 	if err := RemoveVersion(ctx, s, id, v.ID, domain.System); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A download hands-off mode is done with holds no Version, also once the
+// mode is off again; nothing of it lands afterwards.
+func TestRemoveVersionAfterHandsOffDownload(t *testing.T) {
+	for _, state := range []string{"finished", "seeding"} {
+		for _, stillOn := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, mode still on %v", state, stillOn), func(t *testing.T) {
+				s := open(t)
+				ctx := context.Background()
+				lf := addFolder(t, s)
+				id, _ := AddMovie(ctx, s, dune, AddOptions{MoreVersions: []VersionInput{{Label: "4K", LibraryFolderID: lf.ID}}}, nil, now, domain.System)
+				v := versionsOf(t, s, id)[1]
+				var dlID int64
+				exec := func(q string, args ...any) {
+					t.Helper()
+					if err := s.Write(ctx, func(tx *sql.Tx) error { _, err := tx.Exec(q, args...); return err }); err != nil {
+						t.Fatal(err)
+					}
+				}
+				var slotID int64
+				if err := s.Read().QueryRow("SELECT id FROM slots WHERE version_id = ?", v.ID).Scan(&slotID); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.Write(ctx, func(tx *sql.Tx) error {
+					box := &domain.Downloader{Name: "box", Protocol: "torrent", Adapter: "qbittorrent", URL: "http://127.0.0.1:1", AfterImport: "leave", State: "ok"}
+					drID, err := database.Insert(tx, "downloaders", box, domain.System)
+					if err != nil {
+						return err
+					}
+					d := &domain.Download{DownloaderID: drID, SlotIDs: []int64{slotID}, ExternalID: "abc", State: state, StartedBy: domain.System}
+					dlID, err = database.Insert(tx, "downloads", d, domain.System)
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
+				exec("UPDATE slots SET state = 'downloading', active_download_id = ? WHERE version_id = ?", dlID, v.ID)
+				handsOff := func(on bool) {
+					t.Helper()
+					if err := parts.SetHandsOff(ctx, s, nil, on, domain.System); err != nil {
+						t.Fatal(err)
+					}
+				}
+				busy := func(when string) {
+					t.Helper()
+					if err := RemoveVersionByHand(ctx, s, id, v.ID, domain.System); !errors.Is(err, ErrVersionBusy) {
+						t.Fatalf("%s: %v", when, err)
+					}
+				}
+				handsOff(true)
+				busy("finished, not looked at yet")
+				im := &importer.Importer{Store: s}
+				if _, err := im.Import(ctx, dlID, false, domain.System); err != nil {
+					t.Fatal(err)
+				}
+				exec("UPDATE downloads SET state = 'downloading' WHERE id = ?", dlID)
+				busy("downloading again")
+				exec("UPDATE downloads SET state = ? WHERE id = ?", state, dlID)
+				for _, slot := range []string{"importing", "needs_a_decision"} {
+					exec("UPDATE slots SET state = ? WHERE version_id = ?", slot, v.ID)
+					busy(slot)
+				}
+				exec("UPDATE slots SET state = 'in_library' WHERE version_id = ?", v.ID)
+				handsOff(stillOn)
+				if err := RemoveVersionByHand(ctx, s, id, v.ID, domain.System); err != nil {
+					t.Fatal(err)
+				}
+				handsOff(false)
+				if _, err := im.Import(ctx, dlID, false, domain.System); err == nil {
+					t.Fatal("the removed Version's download was imported")
+				}
+			})
+		}
 	}
 }
 

@@ -30,7 +30,7 @@ func TestUntaggedAudioFallsBackToNameLanguage(t *testing.T) {
 	if AudioMeets(map[string]any{"audio_languages": []string{}, "name_languages": []string{"it"}}, []string{"it"}) {
 		t.Fatal("name language must not count as audio proof")
 	}
-	if got := InspectFacts(file)["name_languages"]; !reflect.DeepEqual(got, []string{"it"}) {
+	if got := InspectFacts(file, "")["name_languages"]; !reflect.DeepEqual(got, []string{"it"}) {
 		t.Fatalf("InspectFacts on missing file: %v", got)
 	}
 }

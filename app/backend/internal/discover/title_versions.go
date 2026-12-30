@@ -29,6 +29,9 @@ type VersionView struct {
 	// NewEpisodes is what the Version does with episodes listed later:
 	// follow, want or skip.
 	NewEpisodes string `json:"new_episodes"`
+	// HandsMainTo is the Version that becomes main when this one, the main
+	// one, is removed. Left out while main can't go, and in lists.
+	HandsMainTo int64 `json:"hands_main_to,omitempty"`
 }
 
 func VersionViewOf(ctx context.Context, db database.Querier, v mediafiles.Version) VersionView {

@@ -39,6 +39,9 @@ type ArtistAddOptions struct {
 	// SearchAfter searches all the artist still wants once the MusicBrainz
 	// refresh (which fills the tracks) and the folder scan are done.
 	SearchAfter bool `json:"-"`
+	// NoRefresh leaves out the refresh and the folder scan after it: the caller
+	// queues them once it has taken the folder's files over (adoptArtistOne).
+	NoRefresh bool `json:"-"`
 }
 
 // ArtistAlreadyAddedError says the artist is already in the Library.
@@ -82,6 +85,25 @@ func ArtistOnNeverAdd(ctx context.Context, db database.Querier, mbid string) (bo
 	var n int
 	err := db.QueryRowContext(ctx, "SELECT count(*) FROM never_add WHERE kind = 'artist' AND json_extract(source_ids, '$.musicbrainz') = ?", mbid).Scan(&n)
 	return n > 0, err
+}
+
+// refuseArtist is the error for an artist that is already in the Library, by
+// the id MusicBrainz answers or the one asked for, or on the Never-add list. An
+// add asks it before listing the folder, and again inside the write.
+func refuseArtist(ctx context.Context, db database.Querier, mbid, asked string) error {
+	for _, id := range []string{mbid, asked} {
+		if existing, err := ArtistByMBID(ctx, db, id); err != nil {
+			return err
+		} else if existing != 0 {
+			return &ArtistAlreadyAddedError{TitleID: existing}
+		}
+	}
+	if on, err := ArtistOnNeverAdd(ctx, db, mbid); err != nil {
+		return err
+	} else if on {
+		return ErrArtistNeverAdd
+	}
+	return nil
 }
 
 func (s *Service) artists() (metadata.ArtistProvider, error) {
@@ -316,21 +338,22 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 	if err != nil {
 		return 0, 0, err
 	}
+	// Listing the Library folder can be slow, so it is done before taking
+	// the writer; which folders are taken is still checked inside the write.
+	adopts := opt.Adopt != nil && opt.Adopt.FolderName != ""
+	var onDisk ArtistFolderList
+	if !adopts {
+		if err := refuseArtist(ctx, db, a.MBID, mbid); err != nil {
+			return 0, 0, err
+		}
+		onDisk = listForArtist(ctx, lf.Path, mediafiles.ArtistFolder(ns, mediafiles.TrackFacts{Artist: a.Name}), a.Name, [2]string{a.MBID, mbid}, ns.MusicReadTags)
+	}
 	now := s.now()
 	var t mediafiles.Title
 	var sync ArtistSync
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		for _, id := range []string{a.MBID, mbid} {
-			if existing, err := ArtistByMBID(ctx, tx, id); err != nil {
-				return err
-			} else if existing != 0 {
-				return &ArtistAlreadyAddedError{TitleID: existing}
-			}
-		}
-		if on, err := ArtistOnNeverAdd(ctx, tx, a.MBID); err != nil {
+		if err := refuseArtist(ctx, tx, a.MBID, mbid); err != nil {
 			return err
-		} else if on {
-			return ErrArtistNeverAdd
 		}
 		prID := opt.PickRulesID
 		if prID != 0 {
@@ -371,9 +394,16 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 				return err
 			}
 		}
-		v := &mediafiles.Version{TitleID: t.ID, Label: "Main", PickRulesID: prID, LibraryFolderID: lf.ID, FolderName: mediafiles.ArtistFolder(ns, mediafiles.TrackFacts{Artist: t.Name}), KeepUpToDate: keep, IsMain: true}
-		if opt.Adopt != nil && opt.Adopt.FolderName != "" {
+		v := &mediafiles.Version{TitleID: t.ID, Label: "Main", PickRulesID: prID, LibraryFolderID: lf.ID, KeepUpToDate: keep, IsMain: true}
+		if adopts {
 			v.FolderName = opt.Adopt.FolderName
+		} else {
+			// A folder for this artist already on disk under a slightly different
+			// name is used as is, so the scan after the add finds its files.
+			var err error
+			if v.FolderName, err = onDisk.FindForArtist(ctx, tx, lf.ID, &t); err != nil {
+				return err
+			}
 		}
 		if old != 0 {
 			if err := reviveArtistTx(ctx, tx, old, &t, v, now, by); err != nil {
@@ -400,6 +430,9 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 		KindArtistPictures+":"+strconv.FormatInt(t.ID, 10), by); err != nil {
 		log.Printf("library: queue pictures for artist %d: %v", t.ID, err)
 	}
+	if opt.NoRefresh {
+		return t.ID, 0, nil
+	}
 	then := []any{KindScanTitle}
 	if opt.SearchAfter {
 		then = append(then, stepSearchWanted)
@@ -407,6 +440,21 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 	jobID, _, err := s.Queue.Enqueue(ctx, KindRefreshTitle, &domain.Subject{Type: "title", ID: t.ID},
 		map[string]any{"then": then, "new": true}, "refresh_title:"+strconv.FormatInt(t.ID, 10), by)
 	return t.ID, jobID, err
+}
+
+// refreshThenScan queues the refresh of an artist taken over and the scan of
+// its folder after it, whatever became of ctx. Files the takeover did not come
+// to are recorded and linked by that scan, which needs the refresh's tracks.
+// One that waits already is not queued twice, and a refresh without a scan that
+// waits does not take its place (the key). Title 0 has none.
+func (s *Service) refreshThenScan(ctx context.Context, titleID int64, by domain.Actor) {
+	if titleID == 0 {
+		return
+	}
+	if _, _, err := s.Queue.Enqueue(context.WithoutCancel(ctx), KindRefreshTitle, &domain.Subject{Type: "title", ID: titleID},
+		map[string]any{"then": []any{KindScanTitle}, "new": true}, "refresh_title:"+strconv.FormatInt(titleID, 10)+":adopted", by); err != nil {
+		log.Printf("library: queue the refresh and folder scan of artist %d: %v", titleID, err)
+	}
 }
 
 // wasHas is SQL true when a title's earlier MusicBrainz ids (kept
@@ -493,12 +541,13 @@ func reviveArtistTx(ctx context.Context, tx *sql.Tx, id int64, t *mediafiles.Tit
 // artistPicture finds an artist's picture and keeps it as the artist's
 // artwork. Nothing found, or the picture source down, changes nothing and
 // fails nothing.
-func (s *Service) artistPicture(ctx context.Context, titleID int64, mbid string, by domain.Actor) {
+func (s *Service) artistPicture(ctx context.Context, t mediafiles.Title, by domain.Actor) {
+	mbid := t.SourceIDs["musicbrainz"]
 	if s.Artwork == nil || !metadata.ValidMBID(mbid) {
 		return
 	}
-	if name := s.artistPoster(ctx, titleID, mbid); name != "" {
-		s.fillArt(ctx, titleID, name, by)
+	if name := s.artistPoster(ctx, t.ID, mbid); name != "" {
+		s.fillArt(ctx, t, mbid, name, by)
 	}
 }
 

@@ -325,17 +325,64 @@ func (a *Handlers) missingSubtitles(w http.ResponseWriter, r *http.Request) {
 	}
 	offset, _ := strconv.Atoi(q.Get("offset"))
 	ctx, db := r.Context(), a.store.Read()
+	if q.Get("ids_only") == "1" {
+		ids, err := MissingTitleIDs(ctx, db, MissingFilter{Language: lang, Kind: kind, TitleID: titleID})
+		if err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		webserver.WriteJSON(w, http.StatusOK, map[string]any{"title_ids": ids})
+		return
+	}
+	// titles_only=1 answers only the filter's title list; titles=0 leaves it
+	// out, so a page can read its rows without naming every title.
+	titlesOnly := q.Get("titles_only") == "1"
+	var titles []MissingTitle
+	if titlesOnly || q.Get("titles") != "0" {
+		var err error
+		if titles, err = a.missingTitleChoices(r, db); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+	}
+	if titlesOnly {
+		webserver.WriteJSON(w, http.StatusOK, map[string]any{"titles": titles})
+		return
+	}
 	rows, total, err := MissingList(ctx, db, MissingFilter{Language: lang, Kind: kind, TitleID: titleID}, limitOf(r, 100), max(offset, 0))
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	titles, err := MissingTitles(ctx, db)
-	if err != nil {
-		webserver.Internal(w, "api", err)
-		return
+	names := map[int64]string{}
+	if titles != nil {
+		for _, t := range titles {
+			names[t.ID] = t.Name
+		}
+	} else {
+		ids := make([]int64, 0, len(rows))
+		for _, row := range rows {
+			ids = append(ids, row.TitleID)
+		}
+		names = mediafiles.LocalNames(r, a.Metadata, db, ids)
 	}
-	// titles holds every title the rows can name.
+	for i := range rows {
+		rows[i].Title = cmp.Or(names[rows[i].TitleID], rows[i].Title)
+	}
+	out := map[string]any{"missing": rows, "total": total}
+	if titles != nil {
+		out["titles"] = titles
+	}
+	webserver.WriteJSON(w, http.StatusOK, out)
+}
+
+// missingTitleChoices lists every movie and show with a missing subtitle,
+// named in the page's language.
+func (a *Handlers) missingTitleChoices(r *http.Request, db database.Lister) ([]MissingTitle, error) {
+	titles, err := MissingTitles(r.Context(), db)
+	if err != nil {
+		return nil, err
+	}
 	ids := make([]int64, 0, len(titles))
 	for _, t := range titles {
 		ids = append(ids, t.ID)
@@ -344,10 +391,7 @@ func (a *Handlers) missingSubtitles(w http.ResponseWriter, r *http.Request) {
 	for i := range titles {
 		titles[i].Name = cmp.Or(names[titles[i].ID], titles[i].Name)
 	}
-	for i := range rows {
-		rows[i].Title = cmp.Or(names[rows[i].TitleID], rows[i].Title)
-	}
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"missing": rows, "total": total, "titles": titles})
+	return titles, nil
 }
 
 func (a *Handlers) searchMissingSubtitles(w http.ResponseWriter, r *http.Request) {

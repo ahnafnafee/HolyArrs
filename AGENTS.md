@@ -13,6 +13,7 @@ Read the [README](README.md) for the project's scope and the [contribution guide
 - Use the [architecture guide](docs/dev/architecture.md) and [module rules](docs/dev/modules.md) to find where the change belongs. Use a module's Go service or frontend `index.ts` across module boundaries. Keep SQL in the owning module's store files and route outside calls through `core/outbound`.
 - Keep user-facing wording as it is unless wording is the task. Update the relevant user docs when behavior changes.
 - Put new app text in the English message files under `app/frontend/src/lib/core/i18n/messages/en/`, not in the page itself.
+- Settings pages share one look from `app/frontend/src/routes/(frame)/settings-content.css`. Each section is a card, and its headings, labels, fields, help and buttons line up on the card's start edge. Change that file rather than adding a page override, use logical properties such as `margin-inline-start` and `text-align: start` so right-to-left languages mirror, and check Settings > Folders still looks the same.
 - Other languages live in HolyArrs/HolyArrs-Languages, not here. Its packs for a version must be published before the release.
 - Keep stored and sent names as they are: tables, columns, settings keys, JSON fields, job names and API paths. Add new ones, never rename old ones.
 - A database change is a new numbered SQL file in `app/backend/internal/core/database/migrations/main/` (or `events/` for history rows). Take the next free number and never edit a released one.
@@ -49,5 +50,6 @@ Read the [README](README.md) for the project's scope and the [contribution guide
   ```
 
 - Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Link the issue, explain the change, and list the commands and manual checks you actually ran. Call out anything you could not verify.
+- For a visual change, add before and after screenshots at desktop and phone width to the pull request.
 - Title commits and pull requests as `Area: what changes`, for example `Downloads: show the reason a grab failed`. Keep the body to plain sentences, without footers or trailers added by tools.
 - Have the contributor review the patch and own the submission. On the first pull request, the contributor should respond to the bot after reading the [CLA](.github/CLA.md). Maintainers review pull requests before merging.

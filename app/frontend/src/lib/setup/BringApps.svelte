@@ -87,7 +87,7 @@
 				<button class="app-hit" type="button" disabled={busy} onclick={() => bring.openImport(a.kind)} data-testid="welcome-import-{a.kind}" aria-label={did ? `${a.name}, ${t('welcome.choose.imported')}${look ? `, ${t('migrate.needsALook')}` : ''}` : look ? `${a.name}, ${t('migrate.needsALook')}` : a.name}></button>
 				<span class="app-tick" class:todo={!did && !look} aria-hidden="true">{#if did}<Icon name="check" size={14} stroke={2.5} />{:else if look}<Icon name="alert" size={14} stroke={2.5} />{/if}</span>
 				<span class="app-logos">{#each a.logos as l (l)}<img class="app-logo" src={bring.appLogo(l)} alt="" width="48" height="48" />{/each}</span>
-				<span class="app-name">{a.name}{#if did && bring.fromOf[a.kind]}<span class="from-tag" data-testid="welcome-import-{a.kind}-from">{t('downloads.hl.fromApp', { app: bring.fromOf[a.kind] })}</span>{/if}{#if w}<span class="app-count" data-testid="welcome-import-{a.kind}-count">{w}{#if look} · <button class="look-btn" type="button" disabled={busy} onclick={() => bring.openImport(a.kind)} data-testid="welcome-import-{a.kind}-look">{t('migrate.needsALook')}</button>{/if}</span>{:else if look}<span class="app-count" data-testid="welcome-import-{a.kind}-look">{t('migrate.needsALook')}</span>{:else if a.kind === 'seerr' && !did}<span class="app-hint" data-testid="welcome-import-seerr-hint">{t('welcome.choose.seerrFirst')}</span>{/if}</span>
+				<span class="app-name">{a.name}{#if did && bring.fromOf[a.kind]}<span class="from-tag" data-testid="welcome-import-{a.kind}-from">{t('downloads.hl.fromApp', { app: bring.fromOf[a.kind] })}</span>{/if}{#if w}<span class="app-count" data-testid="welcome-import-{a.kind}-count">{w}{#if look}{' · '}<button class="look-btn" type="button" disabled={busy} onclick={() => bring.openImport(a.kind)} data-testid="welcome-import-{a.kind}-look">{t('migrate.needsALook')}</button>{/if}</span>{:else if look}<span class="app-count" data-testid="welcome-import-{a.kind}-look">{t('migrate.needsALook')}</span>{:else if a.kind === 'seerr' && !did}<span class="app-hint" data-testid="welcome-import-seerr-hint">{t('welcome.choose.seerrFirst')}</span>{/if}</span>
 				{#if did}{@render rowActs(a.kind, k, a.name, w)}{/if}
 			</div>
 		{/each}
@@ -96,12 +96,12 @@
 	<!-- Sources and Downloads: one row per app in the same look; a ticked row says where an import brought it from. -->
 	<div class="apps" class:tiles={view === 'tiles'} role="group" data-testid="tool-rows">
 		{#each rows as r (r.key)}
-			<div class="app" class:on={r.done}>
-				<button class="app-hit" type="button" disabled={busy} onclick={r.open} data-testid="tool-{r.key}" aria-label={r.done ? `${r.name}, ${t('welcome.choose.imported')}` : r.name}></button>
-				<span class="app-tick" class:todo={!r.done} aria-hidden="true">{#if r.done}<Icon name="check" size={14} stroke={2.5} />{/if}</span>
+			<div class="app" class:on={r.done} class:look={r.look}>
+				<button class="app-hit" type="button" disabled={busy} onclick={r.open} data-testid="tool-{r.key}" aria-label={r.done ? `${r.name}, ${t('welcome.choose.imported')}` : r.look ? `${r.name}, ${t('settings.downloaders.state.paused')}` : r.name}></button>
+				<span class="app-tick" class:todo={!r.done && !r.look} aria-hidden="true">{#if r.done}<Icon name="check" size={14} stroke={2.5} />{:else if r.look}<Icon name="alert" size={14} stroke={2.5} />{/if}</span>
 				<span class="app-logos">{#if r.logo}<img class="app-logo" src={r.logo} alt="" width="48" height="48" />{:else}<span class="app-logo icon"><Icon name={r.icon ?? 'search'} size={26} /></span>{/if}</span>
-				<span class="app-name">{r.name}{#each r.from as f (f)}<span class="from-tag" data-testid="tool-{r.key}-from">{t('downloads.hl.fromApp', { app: f })}</span>{/each}{#if r.done && r.line}<span class="app-count">{r.line}</span>{/if}</span>
-				{#if r.done && r.manage && r.another}
+				<span class="app-name">{r.name}{#each r.from as f (f)}<span class="from-tag" data-testid="tool-{r.key}-from">{t('downloads.hl.fromApp', { app: f })}</span>{/each}{#if (r.done || r.look) && r.line}<span class="app-count">{r.line}</span>{/if}</span>
+				{#if (r.done || r.look) && r.manage && r.another}
 					<span class="acts pills">
 						<button class="pb" type="button" disabled={busy} onclick={r.manage} data-testid="tool-{r.key}-manage">{t('welcome.choose.manage')}</button>
 						<button class="pb" type="button" disabled={busy} onclick={r.another} data-testid="tool-{r.key}-another">{t('welcome.addAnother')}</button>
@@ -148,7 +148,7 @@
 	.copy-addr { font: 600 15px/1.3 var(--font-ui); color: var(--ink, var(--text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.copy .app-count { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	@media (max-width: 520px) { .copy { flex-wrap: wrap; } .copy-words { flex-basis: 100%; } }
-	.from-tag { display: inline-flex; align-items: center; margin-inline-start: 8px; padding: 1px 8px; border-radius: var(--r-pill); vertical-align: middle; font: 600 12px/1.4 var(--font-ui); color: rgb(var(--ink-rgb, 255 255 255) / 0.85); background: rgb(var(--ink-rgb, 255 255 255) / 0.12); }
+	.from-tag { display: inline-flex; align-items: center; margin-inline-start: 8px; vertical-align: middle; color: rgb(var(--ink-rgb, 255 255 255) / 0.85); background: rgb(var(--ink-rgb, 255 255 255) / 0.12); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.app-count { overflow-wrap: anywhere; display: block; margin-top: 2px; font: 400 13px/1.3 var(--font-ui); color: rgb(var(--ink-rgb, 255 255 255) / 0.72); }
 	@media (max-width: 1099px) { :global(.card.bring) .app-name { text-align: start; } }
 	@media (max-width: 520px) {
@@ -175,7 +175,7 @@
 	.app.look .app-count, .look-btn { color: rgb(255 179 64); font: 500 15px/1.3 var(--font-ui); }
 	.look-btn { position: relative; z-index: 2; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 	.look-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
-	:global(.light) .app.look .app-count, :global(.light) .look-btn { color: rgb(180 83 9); }
+	:global(.light) .app.look .app-count, :global(.light) .look-btn { color: var(--wait-text); }
 	.app-hint { display: block; margin-top: 2px; font: 400 13px/1.3 var(--font-ui); color: rgb(var(--ink-rgb, 255 255 255) / 0.72); overflow-wrap: anywhere; }
 	/* One size for the line under the name in every state; the state shows in its colour only. */
 	.app-count, .app-hint, .app.look .app-count { font: 400 15px/1.3 var(--font-ui); }
@@ -225,13 +225,17 @@
 		:global(.sheet.glass > .card.bring) > .apps { grid-template-columns: 1fr; gap: 10px; }
 		:global(.card.bring) .app { flex-wrap: nowrap; padding: 0 28px; gap: 24px; font-size: 20px; }
 		:global(.card.bring) .app-logo { width: 56px; height: 56px; }
+		/* Import, in a short window: the rows get smaller together, like the media servers'. Past that the list scrolls, so no row ever lies over Continue; it keeps room for one whole row. The 4 px keep the last row's focus ring whole. */
+		:global(.sheet.glass > .card.bring) > .apps[data-testid='welcome-import'] { min-height: 96px; overflow-y: auto; gap: clamp(4px, 1.1vh, 10px); margin-bottom: -4px !important; padding-bottom: 4px; }
+		:global(.card.bring) .apps[data-testid='welcome-import'] .app { min-height: 44px; font-size: clamp(16px, 2.3vh, 20px); }
+		:global(.card.bring) .apps[data-testid='welcome-import'] .app-logo { width: clamp(28px, 10vh - 36px, 56px); height: clamp(28px, 10vh - 36px, 56px); }
 	}
 	.acts button { min-height: 40px; }
 	.acts button:disabled, .pb:disabled { opacity: 0.5; cursor: not-allowed; }
 	@media (hover: hover) { .pb:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); } }
 	.pills { display: flex; gap: 6px; }
 	/* Sources and Downloads rows: the Parts row height, never stretched to fill the card (two apps stay two short rows). */
-	:global(.card.bring) > .apps[data-testid='tool-rows']:not(.tiles), :global(.sheet.glass > .card.bring) > .apps[data-testid='tool-rows']:not(.tiles) { flex: 0 0 auto; grid-auto-rows: 82px; align-content: start; }
+	:global(.card.bring) > .apps[data-testid='tool-rows']:not(.tiles), :global(.sheet.glass > .card.bring) > .apps[data-testid='tool-rows']:not(.tiles) { flex: 0 0 auto; grid-auto-rows: minmax(82px, auto); align-content: start; }
 	/* Manage and Add another: one fixed look on every step (Parts, Sources, Downloads), whatever size the row's own text is. */
 	.pills .pb, :global(.card.bring) .pills .pb { min-height: 40px; height: 40px; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid var(--g-line-hover, var(--line-strong)); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); letter-spacing: 0; white-space: nowrap; }
 	/* Tiles (Sources): the apps side by side like the media servers, logo and name centred, tick in the corner. */

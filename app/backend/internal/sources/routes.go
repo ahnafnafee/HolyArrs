@@ -13,6 +13,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources/cards"
 )
 
 // Handlers serves the Source, search and bridge routes.
@@ -38,8 +39,11 @@ type Handlers struct {
 
 	nsfwMu       sync.Mutex
 	nsfwSearches map[int64]nsfwSearch
+	// Cards fetches the signed list of site cards; nil keeps the list in use.
+	Cards *cards.Updater
 
 	handoff     handoffCodes
+	signIns     signInSteps
 	bridgeOnce  sync.Once
 	bridgeSvc   *BridgeService
 	bridgeLimit bridgeLimiter
@@ -81,6 +85,7 @@ func (h *Handlers) searchRoutes(m *webserver.Router) {
 	m.Handle("POST /api/v1/releases/check", webserver.PermManageLibrary, http.HandlerFunc(h.startCheck))
 	m.Handle("GET /api/v1/releases/check/{id}", webserver.PermManageLibrary, http.HandlerFunc(h.getCheck))
 	m.Handle("POST /api/v1/releases/check/{id}/pick", webserver.PermManageLibrary, http.HandlerFunc(h.pickCheck))
+	m.Handle("GET /api/v1/releases/check/{id}/files/{rid}", webserver.PermManageLibrary, http.HandlerFunc(h.checkFiles))
 	m.Handle("GET /api/v1/held", webserver.PermManageLibrary, h.listState("held"))
 	m.Handle("DELETE /api/v1/held", webserver.PermManageLibrary, h.removeFrom("held", false))
 	m.Handle("DELETE /api/v1/held/{id}", webserver.PermManageLibrary, h.removeFrom("held", true))

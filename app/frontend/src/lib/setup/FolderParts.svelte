@@ -33,6 +33,15 @@
 		void parts.length;
 		void load();
 	});
+	// A folder found after the boxes opened (the guess comes back after the first load) goes into its still-empty box, once per part.
+	const filled = new Set<string>();
+	$effect(() => {
+		for (const p of parts) {
+			if (!p.path || filled.has(p.kind) || saved.some((f) => f.kind === p.kind)) continue;
+			filled.add(p.kind);
+			if (!adding[p.kind]) adding = { ...adding, [p.kind]: p.path };
+		}
+	});
 
 	async function add(p: Part) {
 		const path = (adding[p.kind] ?? '').trim();
@@ -149,7 +158,7 @@
 	.saved { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; border-radius: var(--r-card); border: 1px solid var(--g-line, var(--line)); background: var(--g-bg, var(--surface-1)); min-width: 0; }
 	.path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font: 400 14px/1.3 var(--font-ui); }
 	.n { flex: none; font: 600 12px/1 var(--font-ui); color: var(--ok-text); white-space: nowrap; }
-	.n.bad { color: var(--bad-text, #ff6b6b); }
+	.n.bad { color: var(--fail-text); }
 	.q { flex: none; min-height: 36px; padding: 0 8px; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: var(--text-muted); font: 500 13px/1 var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; }
 	.q:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
 	.addf { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: var(--r-btn); border: 1px dashed var(--g-line-hover, var(--line-strong)); background: none; color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }

@@ -57,8 +57,8 @@ func TestOutputPath_DownloadFolder(t *testing.T) {
 }
 
 // A file carries what Bazarr reads: languages by name, the quality name it
-// splits on the dash, and the codecs. The parsed codec comes first, then
-// the one read from the file.
+// splits on the dash, and the codecs. The parsed video codec comes first, then
+// the one read from the file; the audio is the file's main track, as in its name.
 func TestFileShape_BazarrFields(t *testing.T) {
 	scene := "Lab.Show.S01E01.1080p.WEB-DL.H264-LAB"
 	f := mediafiles.File{RelativePath: "Lab Show/Season 01/e1.mkv", Size: 5 << 20, AddedAt: time.Now(), ReleaseName: &scene,
@@ -81,6 +81,10 @@ func TestFileShape_BazarrFields(t *testing.T) {
 	f.Quality.Codec, f.Quality.Audio, f.MediaInfo = "h265", "", map[string]any{}
 	if mf := mediaFileOf("sonarr", f, "/tv", "Lab Show"); mf.MediaInfo["videoCodec"] != "h265" || mf.MediaInfo["audioCodec"] != "" {
 		t.Errorf("parsed codec first: %v", mf.MediaInfo)
+	}
+	f.Quality.Audio, f.MediaInfo = "AAC", map[string]any{"audio_codec": "truehd", "audio_channels": "7.1"}
+	if mf := mediaFileOf("sonarr", f, "/tv", "Lab Show"); mf.MediaInfo["audioCodec"] != "truehd" || mf.MediaInfo["audioChannels"] != 7.1 {
+		t.Errorf("main audio track: %v", mf.MediaInfo)
 	}
 	for src, want := range map[string]string{"remux": "Bluray-1080p Remux", "disc_image": "BR-DISK-1080p", "tv": "HDTV-1080p", "odd": "odd-1080p"} {
 		f.Quality.Source = src

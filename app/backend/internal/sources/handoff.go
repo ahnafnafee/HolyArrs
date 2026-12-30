@@ -11,7 +11,6 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/sources/cards"
 )
 
 // A browser add-on hands a signed-in site's cookie to one Source. It holds no
@@ -114,11 +113,8 @@ func (h *Handlers) handoffRoutes(m *webserver.Router) {
 
 // takesCookie says a Source signs in to its site with a browser cookie.
 func takesCookie(site string) bool {
-	if site == "iptorrents" {
-		return true
-	}
-	card := cards.Current()[site]
-	return card != nil && card.SignIn.Type == "cookie"
+	card := siteCard(site)
+	return card != nil && card.Uses == "" && (card.SignIn.Type == "cookie" || card.SignIn.Type == "password")
 }
 
 func (h *Handlers) makeHandoff(w http.ResponseWriter, r *http.Request) {
@@ -160,7 +156,7 @@ func (h *Handlers) receiveHandoff(w http.ResponseWriter, r *http.Request) {
 	if !webserver.Decode(w, r, &in, "send code (made for the Source), cookie (the browser cookie), and optionally agent (the browser user agent) and site (the address the cookie came from)") {
 		return
 	}
-	cookie := iptCookie(in.Cookie)
+	cookie := siteCookie(in.Cookie)
 	if cookie == "" || len(cookie) > handoffMaxLen {
 		webserver.Fail(w, http.StatusBadRequest, "send the site's cookie as one line")
 		return
@@ -202,9 +198,9 @@ func (h *Handlers) receiveHandoff(w http.ResponseWriter, r *http.Request) {
 	login := "cookie"
 	agent := in.Agent
 	change := Input{Name: src.Name, APIKey: cookie, SiteAgent: &agent}
-	// IPTorrents also takes user id + passkey, so it is switched to its cookie;
-	// a cookie card signs in only one way.
-	if src.Extra[extraSiteKind] == "iptorrents" {
+	// A password site also takes its password, so it is switched to the
+	// cookie; a cookie card signs in only one way.
+	if passwordLogin(src) {
 		change.SiteLogin = &login
 	}
 	x, err := Change(r.Context(), h.Store, h.Vault, id, change, held.by)
@@ -215,5 +211,5 @@ func (h *Handlers) receiveHandoff(w http.ResponseWriter, r *http.Request) {
 	}
 	h.PublishSource(x)
 	// The Source is checked straight away, so the add-on can say whether searches work.
-	h.runTestWith(w, r, x, false, held.by, map[string]any{"name": x.Name})
+	h.runTestWith(w, r, x, false, held.by, map[string]any{"name": x.Name}, nil)
 }

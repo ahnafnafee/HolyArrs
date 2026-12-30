@@ -58,3 +58,44 @@ test('Movies jumps to an unloaded title and selects matches across pages', async
 	await expect(nearest).toBeVisible();
 	expect(full).toEqual([]);
 });
+
+test('Movies reuses facets across sort changes and refetches on folder filter', async ({ page }) => {
+	await signIn(page, owner());
+	const titles = [
+		{ id: 1, kind: 'movie', name: 'Amber Harbour', year: 2024, ids: {}, keep_up_to_date: true, why_added: 'by_hand', stage: 'released', gate_open: true, gate_reason: '', artwork: [], genres: [], versions: [{ id: 11, label: 'Main', main: true, library_folder_id: 10 }], slots: [] },
+		{ id: 2, kind: 'movie', name: 'Night Market', year: 2023, ids: {}, keep_up_to_date: true, why_added: 'by_hand', stage: 'released', gate_open: true, gate_reason: '', artwork: [], genres: [], versions: [{ id: 21, label: 'Main', main: true, library_folder_id: 20 }], slots: [] },
+		{ id: 3, kind: 'movie', name: 'Signal Hill', year: 2022, ids: {}, keep_up_to_date: true, why_added: 'by_hand', stage: 'released', gate_open: true, gate_reason: '', artwork: [], genres: [], versions: [{ id: 31, label: 'Main', main: true, library_folder_id: 10 }, { id: 32, label: 'Archive', main: false, library_folder_id: 20 }], slots: [] }
+	];
+	const reads: URL[] = [];
+	await page.route('**/api/v1/library-folders', route => route.fulfill({ json: { library_folders: [
+		{ id: 10, kind: 'movie', label: 'Movies', path: '/movies' },
+		{ id: 20, kind: 'movie', label: 'Archive', path: '/archive' }
+	] } }));
+	await page.route('**/api/v1/library/grid?**', route => {
+		const url = new URL(route.request().url());
+		reads.push(url);
+		return route.fulfill({ json: movieGridFixture(url, titles) });
+	});
+	const facetReads = () => reads.filter(url => url.searchParams.get('mode') === 'facets');
+	await page.goto('/library?kind=movie&sort=name');
+	await expect(page.locator('.library [data-title-id="1"]')).toBeVisible();
+	await expect.poll(() => facetReads().length).toBe(1);
+	expect(facetReads()[0].searchParams.has('sort')).toBe(false);
+	expect(facetReads()[0].searchParams.has('dir')).toBe(false);
+
+	await page.getByRole('button', { name: /Sort/ }).first().click();
+	const added = page.getByRole('region', { name: 'Sort' }).getByRole('button', { name: /^Added/ });
+	await added.click();
+	await expect(added).toHaveAttribute('aria-pressed', 'true');
+	await expect.poll(() => reads.some(url => url.searchParams.get('mode') !== 'facets' && url.searchParams.get('sort') === 'added')).toBe(true);
+	await expect(page.locator('.library [data-title-id="1"]')).toBeVisible();
+	expect(facetReads()).toHaveLength(1);
+
+	await page.keyboard.press('Escape');
+	await page.getByTestId('library-folder-row').getByRole('button', { name: /^Archive/ }).click();
+	await expect(page).toHaveURL(/folder=20/);
+	await expect.poll(() => facetReads().length).toBe(2);
+	expect(facetReads()[1].searchParams.get('folder')).toBe('20');
+	expect(facetReads()[1].searchParams.has('sort')).toBe(false);
+	await expect(page.locator('.library [data-title-id="2"]')).toBeVisible();
+});

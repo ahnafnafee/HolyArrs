@@ -221,9 +221,16 @@ func (d *TVDB) Show(ctx context.Context, id string) (Show, error) {
 		if err := json.Unmarshal(b, &res); err != nil {
 			return Show{}, ErrShowNotFound
 		}
+		tmdb := ""
+		if kind == "tmdb" {
+			tmdb = v
+		}
 		for _, r := range res.Data {
-			if r.Series != nil && r.Series.ID > 0 {
-				return d.Show(ctx, "tvdb:"+strconv.FormatInt(r.Series.ID, 10))
+			if r.Series == nil || r.Series.ID <= 0 {
+				continue
+			}
+			if sh, err := d.series(ctx, strconv.FormatInt(r.Series.ID, 10), tmdb); !errors.Is(err, ErrShowNotFound) {
+				return sh, err
 			}
 		}
 		return Show{}, ErrShowNotFound
@@ -231,6 +238,13 @@ func (d *TVDB) Show(ctx context.Context, id string) (Show, error) {
 	default:
 		return Show{}, ErrShowNotFound
 	}
+	return d.series(ctx, v, "")
+}
+
+// series reads the show with TVDB id v. With tmdb given it is a hit of the
+// remote id search, which finds a number whichever site it is from: the show
+// is taken only when tmdb is one of its TMDB ids, not its TVDB or TVmaze id.
+func (d *TVDB) series(ctx context.Context, v, tmdb string) (Show, error) {
 	if n, err := strconv.ParseInt(v, 10, 64); err != nil || n <= 0 {
 		return Show{}, ErrShowNotFound
 	}
@@ -290,10 +304,15 @@ func (d *TVDB) Show(ctx context.Context, id string) (Show, error) {
 		case "IMDB":
 			out.IDs["imdb"] = r.ID
 		case "TheMovieDB.com":
-			out.IDs["tmdb"] = r.ID
+			if tmdb == "" || out.IDs["tmdb"] != tmdb {
+				out.IDs["tmdb"] = r.ID
+			}
 		case "TV Maze":
 			out.IDs["tvmaze"] = r.ID
 		}
+	}
+	if tmdb != "" && (out.IDs["tmdb"] != tmdb || tmdb == out.IDs["tvdb"] || tmdb == out.IDs["tvmaze"]) {
+		return Show{}, ErrShowNotFound
 	}
 	var names, overviews []tvdbText
 	if sd.Texts != nil {

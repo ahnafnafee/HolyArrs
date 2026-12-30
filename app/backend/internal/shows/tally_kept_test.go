@@ -18,7 +18,8 @@ func TestTallyCountsKeptEpisodes(t *testing.T) {
 	ss.tally(at(now.Add(-time.Hour)), "", true, "in_library", true, now)
 	ss.tally(at(now.Add(-time.Hour)), "", false, "wanted", false, now)
 	ss.tally(at(now.Add(48*time.Hour)), "", true, "wanted", false, now)
-	if ss.Kept != 2 {
-		t.Fatalf("kept = %d, want 2", ss.Kept)
+	ss.tally(at(now.Add(-time.Hour)), "", false, "in_library", true, now)
+	if ss.Kept != 2 || ss.Off != 1 {
+		t.Fatalf("kept = %d, off without a file = %d, want 2 and 1", ss.Kept, ss.Off)
 	}
 }

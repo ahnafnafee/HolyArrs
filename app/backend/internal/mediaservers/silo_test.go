@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -88,7 +89,7 @@ func TestSiloTellKeepsGoingAfterARefusal(t *testing.T) {
 
 func TestSiloTestNamesSilo(t *testing.T) {
 	w := newWorld(t)
-	srv, _ := fakeServer(t, "silo", "")
+	srv, _ := fakeServer(t, "silo", "/data/movies")
 	l, m := addSilo(t, w, srv.URL, tok)
 	res, err := l.Test(context.Background(), m)
 	if err != nil || res != "Silo 0.9.0" {
@@ -253,5 +254,38 @@ func TestSiloHistoryTimeoutIsNotARejection(t *testing.T) {
 	d := events[0].Data
 	if d["http_status"] != nil || d["folder"] != nil || d["error"] != doctor.Line(doctor.Timeout) {
 		t.Fatalf("unexpected timeout details: %v", d)
+	}
+}
+
+func TestSiloScansTwoMappedLibraries(t *testing.T) {
+	w := newWorld(t)
+	srv, calls := fakeServer(t, "silo", "")
+	base := filepath.Dir(w.lib)
+	show, _ := addTitle(t, w, base, "tv-i", "show", "Copper Valley", "Copper Valley", "Copper Valley/Episode.mkv")
+	ctx := t.Context()
+	_, err := Add(ctx, w.s, w.v, Input{Name: "Silo", Kind: "silo", URL: srv.URL, Token: tok,
+		PathFrom: filepath.Join(base, "tv-i"), PathTo: "/mnt/media/i/data/tv",
+		ExtraPathMappings: []domain.MediaServerPath{{PathFrom: w.lib, PathTo: "/mnt/media/h/data/movies"}}}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v, Delay: time.Hour}
+	l.Watch(ctx)
+	w.emit(t, "import_done", nil)
+	if err := w.s.AddEvent(ctx, &domain.Event{Kind: "import_done", TitleID: &show, Summary: "import_done"}); err != nil {
+		t.Fatal(err)
+	}
+	waitPending(t, l, w.folder(), Created)
+	waitPending(t, l, filepath.Join(base, "tv-i", "Copper Valley"), Created)
+	l.Flush(ctx)
+	want := []string{"/mnt/media/h/data/movies/Arrival (2016)", "/mnt/media/i/data/tv/Copper Valley"}
+	if got := scanPaths(t, calls()); !reflect.DeepEqual(got, want) {
+		t.Fatalf("import scans %v", got)
+	}
+	w.emit(t, domain.EventTitleRemoved, map[string]any{"delete_files": true})
+	waitPending(t, l, w.folder(), Deleted)
+	l.Flush(ctx)
+	if got := scanPaths(t, calls()); !reflect.DeepEqual(got, append(want, "/mnt/media/h/data/movies")) {
+		t.Fatalf("delete scans %v", got)
 	}
 }

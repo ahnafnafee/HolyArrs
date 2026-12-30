@@ -441,7 +441,7 @@
 	.meta { margin: 2px 0 0; color: var(--al-soft); font: 600 13px/1.4 var(--font-ui); text-transform: uppercase; letter-spacing: .04em; }
 	.blurb { margin: 6px 0 0; max-width: 62ch; color: var(--al-soft); font: var(--t-subhead); }
 	.actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-	.pill { margin-top: 6px; padding: 6px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / 10%); color: #fff; font: var(--t-footnote); font-weight: 600; font-variant-numeric: tabular-nums; }
+	.pill { display: inline-flex; align-items: center; margin-top: 6px; background: rgb(255 255 255 / 10%); color: #fff;  height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); font-variant-numeric: tabular-nums; }
 	.e { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-left: 8px; border-radius: calc(3px * var(--radius-scale, 1)); background: var(--al-soft); color: var(--al-bg); font: 700 10px/1 var(--font-ui); vertical-align: 2px; }
 	.e.big { width: 24px; height: 24px; font-size: 14px; border-radius: calc(5px * var(--radius-scale, 1)); vertical-align: 5px; margin-left: 10px; }
 	.block { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -477,7 +477,7 @@
 	.album.minimal .tracks li + li::before { background: var(--line); }
 	.album.minimal .tracks li:hover, .album.minimal .tracks li:focus-within { background: var(--surface-2); }
 	.album.minimal .band { border-top-color: var(--line); }
-	:global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); backdrop-filter: none; -webkit-backdrop-filter: none; }
+	:global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); -webkit-backdrop-filter: none; backdrop-filter: none; }
 	:global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act.primary), :global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act[aria-pressed='true']) { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; }
 	:global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act:focus-visible) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
 	@media (max-width: 767px) {

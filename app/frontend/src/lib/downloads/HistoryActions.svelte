@@ -28,8 +28,10 @@
 	let busy = $state(false);
 	let box = $state<HTMLDivElement>();
 	let opener = $state<HTMLDivElement>();
+	// A live update hands over the same row as a new object: only another key counts.
+	const rowKey = $derived(row.key);
 	$effect(() => {
-		void row.key;
+		void rowKey;
 		asking = false;
 		settled = false;
 	});
@@ -131,7 +133,7 @@
 	/* The main action is the plain light button, never the red one. */
 	.da :global(.ui-btn.primary), .ask :global(.ui-btn.primary) { background: var(--text); color: var(--bg); }
 	.da :global(.ui-btn.primary:hover:not(:disabled)), .ask :global(.ui-btn.primary:hover:not(:disabled)) { background: color-mix(in srgb, var(--text) 85%, var(--bg)); }
-	.da > :global(.ui-btn span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.da > :global(.ui-btn span) { min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 	.ask { flex: 1 0 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card); background: var(--well, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--line); }
 	.ask p { margin: 0; font: var(--t-subhead); color: var(--text); overflow-wrap: anywhere; }

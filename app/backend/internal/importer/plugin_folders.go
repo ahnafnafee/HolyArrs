@@ -32,10 +32,7 @@ func insideFolders(p string, roots []string) bool {
 	if !filepath.IsAbs(p) {
 		return false
 	}
-	if real, err := filepath.EvalSymlinks(p); err == nil {
-		p = real
-	}
-	p = filepath.Clean(p)
+	p = realPath(p)
 	for _, r := range roots {
 		if real, err := filepath.EvalSymlinks(r); err == nil {
 			r = real

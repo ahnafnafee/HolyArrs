@@ -193,7 +193,7 @@ func (e *Explore) OnEvent(ev domain.Event) {
 		if ev.Actor.Kind == "user" && ev.Actor.ID > 0 {
 			go e.firstFill(ev.Actor.ID)
 		}
-	case domain.EventTitleAdded:
+	case domain.EventTitleAdded, domain.EventMatchChanged:
 		kind := ""
 		if ev.TitleID != nil {
 			_ = e.Store().Read().QueryRow("SELECT kind FROM titles WHERE id = ?", *ev.TitleID).Scan(&kind)

@@ -35,10 +35,14 @@
 	}
 
 	const empty: ReleasePage = { releases: [], total: 0, limit: 0, offset: 0, running_job_ids: [] };
+	// Each row keeps the id of the check that listed it: after Search again the old rows stay until the new check's list is shown, and their numbers are still the old check's.
+	type Listed = ReleaseView & { checkId: number };
+	const checkOf = (r: ReleaseView) => (r as Listed).checkId;
+	const listedBy = (id: number, p: ReleasePage): ReleasePage => ({ ...p, releases: p.releases.map((r): Listed => ({ ...r, checkId: id })) });
 	async function listNow(): Promise<ReleasePage> {
 		const id = checkId;
 		if (!id) return empty;
-		const p = await api.get<ReleasePage>(`/releases/check/${id}`);
+		const p = listedBy(id, await api.get<ReleasePage>(`/releases/check/${id}`));
 		return id === checkId ? p : listNow();
 	}
 	const check: ReleaseCheck = {
@@ -61,8 +65,9 @@
 			return r.job_ids;
 		},
 		async pick(r) {
-			onpick(r, rulesId, checkId);
-		}
+			onpick(r, rulesId, checkOf(r));
+		},
+		filesPath: (r) => `/releases/check/${checkOf(r)}/files/${r.id}`
 	};
 </script>
 

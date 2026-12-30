@@ -66,9 +66,13 @@ func TestTitlesGridKeepsWhatTheLibraryReads(t *testing.T) {
 		err := s.Write(context.Background(), func(tx *sql.Tx) error {
 			for i, res := range []int{1080, 2160, 1080} {
 				name := fmt.Sprintf("Show.S01E0%d.mkv", i+1)
-				_, err := database.Insert(tx, "files", &mediafiles.File{SlotIDs: []int64{}, VersionID: add.Title.Versions[i%2].ID, RelativePath: name, Size: 1 << 30, AddedAt: time.Now().UTC(),
+				fid, err := database.Insert(tx, "files", &mediafiles.File{SlotIDs: []int64{}, VersionID: add.Title.Versions[i%2].ID, RelativePath: name, Size: 1 << 30, AddedAt: time.Now().UTC(),
 					Languages: []string{"en"}, MediaInfo: map[string]any{}, ReleaseName: &name, Quality: mediafiles.Quality{Resolution: res}, Origin: "imported", PlacedBy: "hardlink", Role: "main", State: "present"}, domain.System)
 				if err != nil {
+					return err
+				}
+				// Each file sits in an episode Slot of its Version (#2358).
+				if _, err = tx.Exec(`UPDATE slots SET file_id = ?, state = 'in_library' WHERE id = (SELECT min(id) FROM slots WHERE version_id = ? AND file_id IS NULL)`, fid, add.Title.Versions[i%2].ID); err != nil {
 					return err
 				}
 			}
@@ -78,6 +82,19 @@ func TestTitlesGridKeepsWhatTheLibraryReads(t *testing.T) {
 			t.Fatal(err)
 		}
 		checkGrid(t, srv, 1)
+		// The grid says in how many Versions the show has files, for "More than one copy" (#2358).
+		var got struct {
+			Titles []TitleView `json:"titles"`
+		}
+		var copies struct {
+			Titles []struct {
+				FileVersions int `json:"file_versions"`
+			} `json:"titles"`
+		}
+		_ = json.Unmarshal(do(t, "GET", srv.URL+"/api/v1/titles?grid=1", "", 200), &copies)
+		if got := copies.Titles[0].FileVersions; got != 2 {
+			t.Fatalf("grid file_versions = %d; want 2", got)
+		}
 		// The grid carries the show's episode file resolutions for the Resolution filter; the full list does not.
 		var grid, full struct {
 			Titles []struct {
@@ -91,6 +108,17 @@ func TestTitlesGridKeepsWhatTheLibraryReads(t *testing.T) {
 		}
 		if full.Titles[0].Resolutions != nil {
 			t.Fatalf("full list carries resolutions %v", full.Titles[0].Resolutions)
+		}
+		// A file the disk check found gone is counted, for the Library's "Missing file".
+		if err := s.Write(context.Background(), func(tx *sql.Tx) error {
+			_, err := tx.Exec("UPDATE files SET state = 'missing' WHERE id = (SELECT max(file_id) FROM slots WHERE version_id = ?)", add.Title.Versions[0].ID)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		_ = json.Unmarshal(do(t, "GET", srv.URL+"/api/v1/titles?grid=1", "", 200), &got)
+		if sh := got.Titles[0].Show; sh == nil || sh.FileMissing != 1 {
+			t.Fatalf("grid: want one missing file, got %+v", sh)
 		}
 	})
 }

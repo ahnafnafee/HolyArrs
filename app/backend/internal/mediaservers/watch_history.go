@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -71,11 +72,18 @@ func (p *watchPass) list() []watchRow {
 // or too-big page keeps the rows of its last whole pass.
 func (l *Linker) ReadWatchHistory(ctx context.Context) error {
 	ctx = background(ctx)
-	l.reading.Lock()
+	for !l.reading.TryLock() { // another read is going
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
 	defer l.reading.Unlock()
 	if !WatchHistoryOn(ctx, l.Store.Read()) {
 		return nil
 	}
+	ctx = withMatchGen(ctx, l.Store.Read())
 	ms, err := enabledServers(ctx, l.Store.Read())
 	if err != nil {
 		return err
@@ -190,9 +198,32 @@ func (l *Linker) ReadWatchHistorySoon() {
 	}()
 }
 
+// readWatchFirst reads the watch history before a run of rules that use it,
+// when the last read is not from just now: this app or a server was off, and
+// the next scheduled read may come after the run. When a server cannot be
+// read, its old rows count until they are watchStale.
+func (c *Cleanup) readWatchFirst(ctx context.Context) {
+	l, q := c.linker.Load(), c.Store.Read()
+	if l == nil || !WatchHistoryOn(ctx, q) {
+		return
+	}
+	rules, err := listCleanupRules(ctx, q)
+	if err != nil || !slices.ContainsFunc(rules, func(r CleanupRule) bool { return r.State == "on" && readsWatch(r) }) {
+		return
+	}
+	if why, err := watchHistoryOld(ctx, q, c.now(), keptFresh); err == nil && why == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute) // imports wait behind this Job
+	defer cancel()
+	if err := l.ReadWatchHistory(ctx); err != nil {
+		log.Printf("clean-up rules: watch history: %v", err)
+	}
+}
+
 // Watched sums what each account watched, most plays first. An account
-// linked to a person here carries that person; any other keeps only its
-// media-server name.
+// linked to a person here carries that person and their picture; any other
+// keeps only its media-server name.
 func Watched(ctx context.Context, q watchReader) (WatchedSummary, error) {
 	out, err := watchedRows(ctx, q)
 	if err != nil {
@@ -226,6 +257,18 @@ func Watched(ctx context.Context, q watchReader) (WatchedSummary, error) {
 		}
 		if ok {
 			p.Linked, p.UserID, p.UserName = true, &lp.ID, lp.Name
+		}
+	}
+	pictures, err := accounts.AvatarURLs(ctx, q)
+	if err != nil {
+		return out, err
+	}
+	for i := range out.People {
+		if p := &out.People[i]; p.UserID != nil {
+			p.Avatar = pictures[*p.UserID]
+		}
+		if p := &out.People[i]; p.Avatar == nil && hasPictures(p.ServerKind) {
+			p.Avatar = serverPicture(p.server, p.account)
 		}
 	}
 	return out, nil
@@ -276,15 +319,13 @@ type jellyItem struct {
 // jellyWatchPass reads a Jellyfin or Emby server's series, its users and
 // each user's played movies and episodes, a page at a time.
 func (l *Linker) jellyWatchPass(ctx context.Context, m domain.MediaServer, keys map[string]int64) (*watchPass, error) {
-	series, err := l.jellyItems(ctx, m, "Series")
-	if err != nil {
-		return nil, err
-	}
+	// Every copy counts: a show in two libraries is two series here, each
+	// with its own episodes.
 	seriesTitle := map[string]int64{}
-	for id, sid := range series {
-		if t := keys["show|"+id]; t != 0 {
-			seriesTitle[sid] = t
-		}
+	if err := l.jellyWalk(ctx, m, "", "Series", func(item string, ids []string) {
+		seriesTitle[item] = titleOfIDs("show", ids, keys)
+	}); err != nil {
+		return nil, err
 	}
 	b, err := l.do(ctx, m, http.MethodGet, "/Users", nil)
 	if err != nil {
@@ -318,11 +359,8 @@ func (l *Linker) jellyWatchPass(ctx context.Context, m domain.MediaServer, keys 
 				}
 				switch it.Type {
 				case "Movie":
-					for k, v := range it.ProviderIDs {
-						if id := keys["movie|"+strings.ToLower(k)+":"+v]; id != 0 && v != "" {
-							p.add(u.ID, id, 0, 0, it.UserData.PlayCount, at)
-							break
-						}
+					if id := titleOfIDs("movie", jellyIDs(it.ProviderIDs), keys); id != 0 {
+						p.add(u.ID, id, 0, 0, it.UserData.PlayCount, at)
 					}
 				case "Episode":
 					if id := seriesTitle[it.SeriesID]; id != 0 && it.ParentIndexNumber != nil && it.IndexNumber != nil && *it.IndexNumber > 0 {

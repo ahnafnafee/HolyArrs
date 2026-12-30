@@ -38,6 +38,11 @@ func TestRequestsViewsBatchQueryPlans(t *testing.T) {
 	if !strings.Contains(titlePlan, "SEARCH titles USING INTEGER PRIMARY KEY") || strings.Contains(titlePlan, "SCAN titles") {
 		t.Errorf("viewsTitleStatesBatchSQL should PK-search titles, got: %s", titlePlan)
 	}
+	// Each person's whole Plex watchlist was read again for every request they
+	// made: seconds on a page with many requests and long watchlists.
+	if p := explainRequestsPlan(t, db, viewsPeopleBatchSQL, "[1,2,3]"); strings.Contains(p, "CORRELATED") {
+		t.Errorf("viewsPeopleBatchSQL should read the watchlists once, got: %s", p)
+	}
 }
 
 func TestAddAlsoDeclinedBatchNoTurnedDownFastPath(t *testing.T) {

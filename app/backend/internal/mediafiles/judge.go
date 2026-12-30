@@ -53,15 +53,15 @@ type TitleRef struct {
 	Runtime          int    // minutes
 	Kind             string // "show" for a show, "artist" for an artist; "" or "movie" for a movie
 	// Tags are the title's, with those of its copies' Library folders that ask only tagged Sources; a feed matches a tagged Source's releases only to titles sharing one.
-	Tags []string
-	// TagsOnly says an untagged Source serves no copy of the title (already checked against the Sources there are).
-	TagsOnly bool
+	Tags     []string
+	TagsOnly bool // an untagged Source serves no copy of the title (already checked against the Sources there are)
+	Ended    bool // the show is over: its list of episodes is whole
 	// RuleTags are the tags of the Pick rules its looking Slots use; a tagged Source sharing one also serves the title.
-	RuleTags []string
-	// SeasonNames are the names of the show's seasons that are real names
-	// ("Rising"), by season number; "Season 2" and "Specials" are left out.
-	// Releases may name a season this way instead of "S02".
+	RuleTags  []string
+	SourceIDs map[string]string // as in Title
+	// SeasonNames are the seasons' real names ("Rising", not "Season 2"), by number, that Releases may use for "S02"; SeasonWords those a person gave.
 	SeasonNames map[int]string
+	SeasonWords map[int][]SeasonWord
 }
 
 // Match is the result of matching a parse to the library.
@@ -78,12 +78,14 @@ type Current struct {
 	Group      string
 	Fix        int
 	ImportedAt time.Time
-	// Download is the name of the download the file came from ("": not
-	// known); a Release of the same name is never better (sameRelease).
-	Download string
+	// Download names the download the file came from, Release the file itself
+	// ("": not known); a Release of either name is never better (sameRelease).
+	Download, Release string
 	// Protocol is the protocol the file was downloaded on ("": not known,
 	// such as files from before it was stored or added by hand).
 	Protocol string
+	// Edition is the cut of the existing file ("": not known, see CopyCut).
+	Edition string
 	// parse is the file's name as read, kept so Judge can score it again
 	// once it knows the title (its original language and year).
 	parse *releasename.Result
@@ -99,7 +101,7 @@ type SlotSet struct {
 	Out           bool // the ReleaseFacts gate is open (movies) or the air date passed
 	MinSeeders    *int
 	FreeleechOnly bool
-	TurnedDown    []string // names or info hashes turned down for these Slots
+	TurnedDown    []string // what was turned down for these Slots, from TurnedDownKeys
 	Current       *Current
 	HandSearch    bool // a person started a single-Item search
 	Listing       bool // the search only lists Releases; a person picks one, nothing is chosen on its own
@@ -120,6 +122,7 @@ type SlotSet struct {
 	// their lengths is known (RuntimeMinutes 0): the fake-size floor then
 	// counts Checks.EpisodeMinutes for each.
 	FloorEpisodes int
+	OtherCopy     int // what another copy of the Item takes (see OtherCopies)
 	// Checks are the early and fake-size checks (4.3.5); the zero value
 	// checks nothing.
 	Checks Checks
@@ -137,6 +140,10 @@ type Checks struct {
 	// EpisodeMinutes is the length taken for an episode of unknown length
 	// by the fake-size floor (default 20).
 	EpisodeMinutes int
+	// NameShowsAudio refuses a Release whose name does not clearly show the
+	// audio language the Version needs (DUAL or MULTI with no language read),
+	// instead of leaving it to the inspected file at import.
+	NameShowsAudio bool
 }
 
 // Reason is one line of a Verdict.
@@ -176,6 +183,10 @@ type Verdict struct {
 	// PolicyBatch is the provider whose answer to the same batch could have shaped this verdict's rank or rivals, even with no advice on it. Never stored; settlement checks it.
 	PolicyBatch string `json:"-"`
 
+	// AudioUnsure: the name does not prove an audio language the Version
+	// needs (MULTI, DUAL or no language word); ranking puts names that prove it first.
+	AudioUnsure bool `json:"-"`
+
 	sizeOff int64 // distance from the middle of the size band, for ranking
 	// originalOnly: the language step passed only on the original language
 	// while other languages are wanted (the language wait applies).
@@ -200,31 +211,7 @@ func MatchTitle(p releasename.Result, lib []TitleRef) Match {
 	if p.IsMusic() {
 		return matchArtist(p, lib)
 	}
-	name := releasename.CleanName(p.Title.Value)
-	// "Local title / Original title" (RuTracker): either side may be the name.
-	var sides []string
-	if strings.Contains(p.Title.Value, " / ") {
-		for _, part := range strings.Split(p.Title.Value, " / ") {
-			if c := releasename.CleanName(part); c != "" {
-				sides = append(sides, c)
-			}
-		}
-	}
-	// The title with its kana spelled out is a second name to try.
-	if p.KanaTitle != "" {
-		sides = append(sides, releasename.CleanName(p.KanaTitle))
-	}
-	if w := releasename.AmpReading(name); w != "" {
-		sides = append(sides, w)
-	}
-	// "[Group] Title (2005)": an anime movie name puts its group first. The
-	// parse keeps that bracket in the title, as a title may be bracketed
-	// itself ("[REC]"), so the name without the group is a second name to try.
-	if g := releasename.CleanName(p.Group.Value); g != "" {
-		if rest, ok := strings.CutPrefix(name, g+" "); ok {
-			sides = append(sides, rest)
-		}
-	}
+	names := titleReadings(p)
 	var cands []*TitleRef
 	for i := range lib {
 		t := &lib[i]
@@ -234,19 +221,17 @@ func MatchTitle(p releasename.Result, lib []TitleRef) Match {
 		if yearInName(p, t) {
 			return Match{Title: t, Conf: releasename.Sure, Detail: t.Name + " by clean name"}
 		}
-		if nameMatch(t, name) || slices.ContainsFunc(sides, func(n string) bool { return nameMatch(t, n) }) {
+		if goesBy(t, names) {
 			cands = append(cands, t)
 		}
 	}
-	if p.IsShow() {
-		cands = withTaggedShows(p, name, lib, cands)
+	if cands = spelledFirst(p, names, cands); p.IsShow() {
+		cands = withTaggedShows(p, names[0], lib, cands)
 	}
 	if len(cands) == 0 && !p.IsShow() {
-		r, bracketed := readAgain(p.Original)
-		native := strings.IndexFunc(p.Original, func(c rune) bool { return c > unicode.MaxLatin1 && unicode.IsLetter(c) }) >= 0
+		again := secondReading(p)
 		for i := range lib {
-			t := &lib[i]
-			if t.Kind != "show" && t.Kind != "artist" && (bracketed && r.names(t) || native && nativeThenSubtitle(t, p.Original)) {
+			if t := &lib[i]; again(t) {
 				cands = append(cands, t)
 			}
 		}
@@ -408,9 +393,8 @@ func traitMatches(trait string, p releasename.Result) (bool, string) {
 		return strings.HasPrefix(p.Audio.Format, "dts"), "audio is DTS"
 	case "truehd_audio":
 		return p.Audio.Format == "truehd", "audio is TrueHD"
-	case "sdr_4k":
-		// 2160p with no HDR word in the name: often worse than a good 1080p.
-		return p.Resolution.Value >= 2160 && len(p.HDR.Value) == 0, "is 4K without HDR (SDR)"
+	case "sdr_4k", "h264_4k":
+		return fourKTrait(trait, p)
 	case "dv_no_fallback":
 		// Dolby Vision with no HDR10 layer named: players without Dolby
 		// Vision show wrong colours.
@@ -573,6 +557,7 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 	}
 
 	// 1. Match.
+	v.Reasons = append(v.Reasons, set.MatchReasons...)
 	switch {
 	case set.Match.Title == nil:
 		v.add("match", "none", "fail", set.Match.Detail, 0)
@@ -585,7 +570,6 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 	default:
 		v.add("match", "title", "pass", set.Match.Detail, 0)
 	}
-	v.Reasons = append(v.Reasons, set.MatchReasons...)
 	if v.failed() {
 		return v.refuse()
 	}
@@ -666,7 +650,7 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 	default:
 		v.add("hard", "gate", "fail", "the Title is not out yet", 0)
 	}
-	if slices.Contains(set.TurnedDown, rel.Name) || (rel.InfoHash != "" && slices.Contains(set.TurnedDown, rel.InfoHash)) {
+	if rel.TurnedDownIn(set.TurnedDown) {
 		v.add("hard", "turned_down", "fail", "this Release was turned down for this Slot before", 0)
 	} else {
 		v.add("hard", "turned_down", "pass", "not turned down before", 0)
@@ -691,6 +675,7 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 		v.Step = &StepRef{Index: idx, Name: step}
 		v.add("step", "allowed", "pass", StepWord(step)+" is allowed", 0)
 	}
+	v.leaveToOtherCopy(rel, rules, set.OtherCopy)
 
 	// 4. Better than what we have.
 	if set.Current != nil && v.Step != nil {

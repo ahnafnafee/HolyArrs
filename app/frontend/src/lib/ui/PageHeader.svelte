@@ -60,7 +60,7 @@
 		.mini {
 			display: block; position: fixed; z-index: 25; inset: 0 0 auto; height: calc(44px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 56px 0;
 			line-height: 44px; text-align: center; font: var(--t-headline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-			background: var(--sidebar-bg); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+			background: var(--sidebar-bg); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
 			color: var(--text); border-bottom: 1px solid var(--line); opacity: 0; visibility: hidden; translate: 0 -6px; pointer-events: none;
 			transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
 		}

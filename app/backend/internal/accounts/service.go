@@ -83,12 +83,14 @@ const userCols = "u.id, u.name, u.role, u.perms, u.totp_secret_id IS NOT NULL, u
 
 // Auth guards every route.
 type Auth struct {
+	keyLimit        int
 	s               *database.Store
 	now             func() time.Time
 	hash            hashParams
 	skipLocal       atomic.Bool
 	setupCardHidden atomic.Bool // the owner hid the Finish setup card; never saved, so a restart shows it again
 	localNets       atomic.Pointer[localNets]
+	sharedLogged    atomic.Bool  // the shared-address line is logged once
 	localPerson     atomic.Int64 // who local visitors become; 0 is the owner (local_person.go)
 	dummy           string
 	hosts           map[string]bool          // localhost and names from Options and the environment; fixed
@@ -110,6 +112,7 @@ type Auth struct {
 	safeMode        bool
 	configUnmapped  bool
 	discreetSignin  func(context.Context) bool
+	emails          Emails
 	pluginThemeList atomic.Pointer[func() []PluginTheme] // the plugin engine's themes (routes_theme.go)
 	packThemeList   atomic.Pointer[func() []PackTheme]   // the installed theme packs (routes_theme.go)
 	sso             atomic.Pointer[ssoState]             // swapped whole when single sign-on settings change; read with ssoNow
@@ -179,8 +182,22 @@ type Options struct {
 	ConfigUnmapped bool
 	// DiscreetSignin suppresses decoration on the sign-in page.
 	DiscreetSignin func(context.Context) bool
+	Emails         Emails
 	fastHash       bool
 }
+
+// Emails reads and saves the email people get messages at. It belongs to
+// Requests, which has the one check of it.
+type Emails struct {
+	All  func(context.Context) (map[int64]string, error)
+	Save func(tx *sql.Tx, userID int64, email string) (changed bool, err error)
+	// Fill keeps the one a sign-in provider sent, for a person who has none
+	// and never took theirs out.
+	Fill func(ctx context.Context, userID int64, email string) error
+}
+
+// ErrEmail is an address Emails.Save refuses.
+var ErrEmail = errors.New("that email address does not look right")
 
 type failure struct {
 	n    int
@@ -195,7 +212,8 @@ func New(s *database.Store, opt Options) *Auth {
 		a.now = time.Now
 	}
 	a.vault, a.http, a.plexURL, a.plexApp, a.safeMode, a.configUnmapped = opt.Vault, opt.HTTP, opt.PlexURL, opt.PlexAppURL, opt.SafeMode, opt.ConfigUnmapped
-	a.discreetSignin = opt.DiscreetSignin
+	a.keyLimit = apiKeyLimit(os.Getenv(EnvAPIKeyLimit))
+	a.discreetSignin, a.emails = opt.DiscreetSignin, opt.Emails
 	a.tester = testClient()
 	if a.http == nil {
 		a.http = &http.Client{Timeout: 15 * time.Second}

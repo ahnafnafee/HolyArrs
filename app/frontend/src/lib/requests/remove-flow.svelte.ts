@@ -1,5 +1,6 @@
 // Removing requests (people who approve): one request, or all the failed or all the finished ones, behind one confirm sheet.
 import { api, message } from '#lib/core/api.ts';
+import { refreshInbox } from '#lib/core/inbox.svelte.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { toasts } from '#lib/core/toasts.svelte.ts';
 import type { Ask } from '#lib/core/types.ts';
@@ -42,9 +43,12 @@ export function createRemoveFlow(ctx: { load: (quiet?: boolean) => Promise<void>
 	let what = $state<RemoveWhat | null>(null);
 	let error = $state('');
 	let busy = $state(false);
+	// The cards the sheet counted: more can load while it is open, and those were not agreed to.
+	let counted = new Set<number>();
 
 	function ask(w: RemoveWhat) {
 		what = w;
+		counted = new Set('all' in w ? w.current?.().map((a) => a.id) : []);
 		error = '';
 		open = true;
 	}
@@ -58,7 +62,7 @@ export function createRemoveFlow(ctx: { load: (quiet?: boolean) => Promise<void>
 			let w = what;
 			let none = false;
 			if ('all' in w && w.current) {
-				const now = w.current();
+				const now = w.current().filter((a) => counted.has(a.id));
 				// A filter is on and nothing it shows is left: sending no ids would mean everything.
 				none = !!w.filtered && !now.length;
 				w = { ...w, ...clearParts(w.all, now, !!w.filtered) };
@@ -68,6 +72,7 @@ export function createRemoveFlow(ctx: { load: (quiet?: boolean) => Promise<void>
 			// Closed as soon as the server has answered; the list reads again in the background.
 			open = false;
 			void ctx.load();
+			void refreshInbox();
 		} catch (err) {
 			error = message(err);
 		} finally {

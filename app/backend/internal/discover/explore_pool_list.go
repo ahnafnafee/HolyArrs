@@ -189,6 +189,16 @@ func (e *Explore) LoadMember(ctx context.Context, id int64) (ExploreMember, erro
 	return m, nil
 }
 
+var exploreInputTitlesSQL = `SELECT id, kind, ` + mediafiles.CardID("") + `, name, COALESCE(year, 0), genres, people, rating, created_at
+		FROM titles WHERE kind IN ('movie', 'show') AND state != 'removed' AND json_extract(source_ids, '$.tmdb') IS NOT NULL
+		ORDER BY created_at DESC, id DESC`
+
+const (
+	// Only the up-to-readyPool Ready to watch titles need artwork and backdrop,
+	// so fetch them separately instead of scanning those columns across every title.
+	exploreReadyMediaSQL = `SELECT id, artwork, backdrop FROM titles WHERE id IN (SELECT value FROM json_each(?))`
+)
+
 // exploreInput reads the member's signals from the Library and the asks.
 func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now time.Time) (engine.Input, error) {
 	in := engine.Input{Member: m.ID, Kid: m.Kid, Switch: sw, Now: now, Owned: map[string]bool{},
@@ -205,25 +215,24 @@ func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now tim
 		}
 		in.Watched = map[string]bool{}
 	}
-	rows, err := db.QueryContext(ctx, `SELECT id, kind, json_extract(source_ids, '$.tmdb'), name, COALESCE(year, 0), genres, people, rating, created_at, artwork, backdrop
-		FROM titles WHERE kind IN ('movie', 'show') AND state != 'removed' AND json_extract(source_ids, '$.tmdb') IS NOT NULL
-		ORDER BY created_at DESC, id DESC`)
+	rows, err := db.QueryContext(ctx, exploreInputTitlesSQL)
 	if err != nil {
 		return in, err
 	}
 	var lib []engine.LibTitle
+	var readyIDs []int64
 	for rows.Next() {
 		var t engine.LibTitle
-		var genres, people, added, artwork string
+		var genres, people, added string
 		var id int64
-		var backdrop string
-		if err := rows.Scan(&id, &t.Kind, &t.TMDBID, &t.Name, &t.Year, &genres, &people, &t.Rating, &added, &artwork, &backdrop); err != nil {
+		if err := rows.Scan(&id, &t.Kind, &t.TMDBID, &t.Name, &t.Year, &genres, &people, &t.Rating, &added); err != nil {
 			rows.Close()
 			return in, err
 		}
 		_ = json.Unmarshal([]byte(genres), &t.Genres)
 		_ = json.Unmarshal([]byte(people), &t.People)
 		t.Added, _ = time.Parse(database.TimeLayout, added)
+		t.NoSimilar = !metadata.OnTMDB(t.Kind, t.TMDBID)
 		key := t.Kind + ":" + t.TMDBID
 		in.Owned[key] = true
 		if m.Kid && !metadata.RatingAllows(m.MaxRating, t.Kind, t.Rating) {
@@ -236,16 +245,12 @@ func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now tim
 			t.Watched = when
 			in.Watched[key] = true
 		} else if in.Watching && len(in.Ready) < readyPool {
-			it := engine.Item{TMDBID: t.TMDBID, Kind: t.Kind, Name: t.Name, Year: t.Year, Genres: t.Genres, People: t.People, Backdrop: backdrop, Owned: true}
-			var art []string
-			_ = json.Unmarshal([]byte(artwork), &art)
-			if links := ArtworkLinks(art); len(links) > 0 {
-				it.Poster = links[0]
-			}
+			it := engine.Item{TMDBID: t.TMDBID, Kind: t.Kind, Name: t.Name, Year: t.Year, Genres: t.Genres, People: t.People, Owned: true}
 			if d, err := time.Parse("2006", strconv.Itoa(t.Year)); err == nil && t.Year > 0 {
 				it.Released = d.Format("2006-01-02")
 			}
 			in.Ready = append(in.Ready, it)
+			readyIDs = append(readyIDs, id)
 		}
 		lib = append(lib, t)
 		for _, p := range t.People[:min(4, len(t.People))] {
@@ -260,6 +265,11 @@ func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now tim
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return in, err
+	}
+	if len(readyIDs) > 0 {
+		if err := fillExploreReadyMedia(ctx, db, in.Ready, readyIDs); err != nil {
+			return in, err
+		}
 	}
 	rows, err = db.QueryContext(ctx, `SELECT a.kind, a.tmdb_id, a.name, COALESCE(a.year, 0), a.poster, p.user_id, p.asked_at, u.role = 'member' AND u.max_rating != '',
 		a.state IN ('asked', 'approved')
@@ -327,10 +337,50 @@ func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now tim
 	return in, nil
 }
 
+func fillExploreReadyMedia(ctx context.Context, db *sql.DB, ready []engine.Item, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return err
+	}
+	rows, err := db.QueryContext(ctx, exploreReadyMediaSQL, string(raw))
+	if err != nil {
+		return err
+	}
+	idxByID := make(map[int64]int, len(ids))
+	for i, id := range ids {
+		idxByID[id] = i
+	}
+	for rows.Next() {
+		var id int64
+		var artwork, backdrop string
+		if err := rows.Scan(&id, &artwork, &backdrop); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		i, ok := idxByID[id]
+		if !ok || i >= len(ready) {
+			continue
+		}
+		ready[i].Backdrop = backdrop
+		var art []string
+		_ = json.Unmarshal([]byte(artwork), &art)
+		if links := ArtworkLinks(art); len(links) > 0 {
+			ready[i].Poster = links[0]
+		}
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	return rows.Err()
+}
+
 // ExploreReturning are the Library shows whose next episode airs in 7 to
 // 60 days, soonest first (local data only).
 func ExploreReturning(ctx context.Context, db *sql.DB, now time.Time) ([]engine.Item, error) {
-	rows, err := db.QueryContext(ctx, `SELECT json_extract(t.source_ids, '$.tmdb'), t.name, COALESCE(t.year, 0), t.genres, t.artwork, t.backdrop, MIN(i.air_date) AS next
+	rows, err := db.QueryContext(ctx, `SELECT `+mediafiles.CardID("t.")+`, t.name, COALESCE(t.year, 0), t.genres, t.artwork, t.backdrop, MIN(i.air_date) AS next
 		FROM titles t JOIN items i ON i.title_id = t.id AND i.kind = 'episode' AND i.dropped_at IS NULL AND i.air_date > ?
 		WHERE t.kind = 'show' AND t.state != 'removed' AND json_extract(t.source_ids, '$.tmdb') IS NOT NULL
 		GROUP BY t.id HAVING next >= ? AND next <= ? ORDER BY next, t.id LIMIT 40`,
@@ -392,7 +442,7 @@ func (e *Explore) KidAllow(ctx context.Context, max string) func(engine.Item) bo
 	return func(it engine.Item) bool {
 		ref := mediafiles.RatingRef{Kind: it.Kind, TMDBID: it.TMDBID}
 		r, ok := e.KnownRating(ctx, ref)
-		if !ok && left > 0 {
+		if !ok && left > 0 && metadata.OnTMDB(it.Kind, it.TMDBID) {
 			left--
 			r, ok = e.LookupRating(ctx, ref)
 		}

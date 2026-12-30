@@ -161,7 +161,7 @@ func (a *Auth) makeInvite(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if body.Role == webserver.RoleAdmin && !mayMakeAdmin(w, by) {
+	if body.Role == webserver.RoleAdmin && !MayMakeAdmin(w, by) {
 		return
 	}
 	if err := mayGrant(by, body.Role, perms); err != nil {

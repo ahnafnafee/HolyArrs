@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -57,6 +59,92 @@ func TestShowSearchSendsAnnouncedIDs(t *testing.T) {
 	v, ids, err := searchValues(Query{Title: "Lab Show", TV: true, IMDb: "tt0333"}, all, true)
 	if err != nil || !ids || v.Get("imdbid") != "0333" || v.Has("q") {
 		t.Fatalf("imdb only: %v %v %v", v.Encode(), ids, err)
+	}
+}
+
+// The TMDB id decides only for a show with no TVDB or IMDb id, and never when
+// the stored one is a copied TVmaze id.
+func TestShowSetSameID_TMDBFallback(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		ids  map[string]string
+		it   Item
+		want bool
+	}{
+		{"only TMDB known", map[string]string{"tmdb": "44"}, Item{TMDb: 44}, true},
+		{"another TMDB id", map[string]string{"tmdb": "44"}, Item{TMDb: 99}, false},
+		{"release without ids", map[string]string{"tmdb": "44"}, Item{}, false},
+		{"show without ids", nil, Item{TMDb: 44}, false},
+		{"TVDB show, release carries only TMDB", map[string]string{"tvdb": "11", "tmdb": "44"}, Item{TMDb: 44}, false},
+		{"IMDb show, release carries only TMDB", map[string]string{"imdb": "tt0333", "tmdb": "44"}, Item{TMDb: 44}, false},
+		{"TVDB agrees, TMDB does not", map[string]string{"tvdb": "11", "tmdb": "44"}, Item{TVDB: 11, TMDb: 99}, true},
+		{"IMDb agrees, TVDB does not", map[string]string{"tvdb": "11", "imdb": "tt0333", "tmdb": "44"}, Item{TVDB: 12, IMDb: "333"}, true},
+		{"TVDB names another show", map[string]string{"tvdb": "11", "tmdb": "44"}, Item{TVDB: 12, TMDb: 44}, false},
+		{"IMDb names another show", map[string]string{"imdb": "tt0333", "tmdb": "44"}, Item{IMDb: "334", TMDb: 44}, false},
+		{"show has no TVDB id to compare", map[string]string{"tmdb": "44"}, Item{TVDB: 12, TMDb: 44}, true},
+		{"copied TVDB id", map[string]string{"tvdb": "5000", "tmdb": "5000"}, Item{TMDb: 5000}, false},
+		{"copied TVmaze id", map[string]string{"tvmaze": "70", "tmdb": "70"}, Item{TMDb: 70}, false},
+		{"copied id, TVDB agrees", map[string]string{"tvdb": "5000", "tmdb": "5000"}, Item{TVDB: 5000, TMDb: 5000}, true},
+	} {
+		set := showSet{ti: mediafiles.Title{Kind: "show", SourceIDs: c.ids}}
+		if got := set.sameID(c.it); got != c.want {
+			t.Errorf("%s: sameID = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// A TMDB id that is a copied TVDB or TVmaze id names another show on TMDB, so
+// a Source is not asked for it; the show's real ids still are.
+func TestShowQueryLeavesOutCopiedTMDB(t *testing.T) {
+	caps := Caps{TVSearch: true, Params: map[string][]string{"tv": {"q", "season", "ep", "tvdbid", "tmdbid"}}}
+	for _, c := range []struct {
+		name, tvdb, tmdb, want string
+	}{
+		{"copied", "5000", "5000", ""},
+		{"real", "5000", "44", "44"},
+	} {
+		ti := mediafiles.Title{Kind: "show", Name: "Lab Show", SourceIDs: map[string]string{"tvdb": c.tvdb, "tmdb": c.tmdb}}
+		v, ids, err := searchValues(showQuery(ti, 1, nil), caps, true)
+		if err != nil || !ids || v.Get("tvdbid") != c.tvdb || v.Get("tmdbid") != c.want {
+			t.Errorf("%s: asked %v, %v, %v", c.name, v.Encode(), ids, err)
+		}
+	}
+}
+
+// A release under a name the show does not have is taken for the show's by
+// its TMDB id alone, and not when that number is another show's.
+func TestJudgeShow_ByTMDBID(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range []struct {
+		name string
+		ids  map[string]string
+		it   Item
+		want bool
+	}{
+		{"TMDB id", map[string]string{"tmdb": "44"}, Item{TMDb: 44}, true},
+		{"no id", map[string]string{"tmdb": "44"}, Item{}, false},
+		{"another TMDB id", map[string]string{"tmdb": "44"}, Item{TMDb: 45}, false},
+		{"copied TVDB id", map[string]string{"tvdb": "44", "tmdb": "44"}, Item{TMDb: 44}, false},
+		{"a sequel under the same TMDB id", map[string]string{"tvdb": "11", "tmdb": "44"}, Item{TMDb: 44}, false},
+		{"another show's TVDB id", map[string]string{"tvdb": "11", "tmdb": "44"}, Item{TVDB: 12, TMDb: 44}, false},
+	} {
+		f := seedShow(t, "http://127.0.0.1:1/api", nil)
+		sr := &Searcher{Store: f.s}
+		ti := mustTitle(t, f)
+		ti.SourceIDs = c.ids
+		set, err := sr.loadShow(ctx, ti, mustVersion(t, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		set.target[f.slots["S01E01"]] = true
+		c.it.Title, c.it.Size, c.it.Protocol, c.it.Published = "Kupfertal.S01E01.1080p.WEB.H264-OXBOW", 900<<20, "torrent", time.Now().Add(-time.Hour)
+		_, vs, err := sr.judgeShow(ctx, set, []found{{src: domain.Source{ID: f.srcID}, item: c.it}}, true, true, sr.showRules(ctx))
+		if err != nil || len(vs) != 1 {
+			t.Fatal(vs, err)
+		}
+		if vs[0].Passed != c.want {
+			t.Errorf("%s: passed %v, want %v: %+v", c.name, vs[0].Passed, c.want, vs[0].Reasons)
+		}
 	}
 }
 

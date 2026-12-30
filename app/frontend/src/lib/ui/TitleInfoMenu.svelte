@@ -21,16 +21,22 @@
 	let busy = $state(false);
 	const canKeep = $derived(session.can('users'));
 
+	// A live update asks again for the same title: what shows stays until the answer is in.
+	let keepFor = 0;
+	let outcomeFor = 0;
+	// Only the newest Keep answer counts: not one asked for before another read or before the switch was saved.
+	let turn = 0;
 	$effect(() => {
 		const id = titleId;
-		let live = true;
-		info = null;
-		void api.get<Keep>(`/titles/${id}/keep`).then((r) => live && (info = r), () => {});
-		return () => (live = false);
+		const mine = ++turn;
+		if (id !== keepFor) info = null;
+		keepFor = id;
+		void api.get<Keep>(`/titles/${id}/keep`).then((r) => mine === turn && (info = r), () => {});
 	});
 	$effect(() => {
 		const id = titleId;
-		o = null;
+		if (!search || id !== outcomeFor) o = null;
+		outcomeFor = id;
 		if (!search || !id) return;
 		let live = true;
 		api.get<SearchOutcome>(`/titles/${id}/search-outcome`).then((r) => live && (o = r), () => {});
@@ -40,10 +46,14 @@
 	async function flip() {
 		if (!info || busy) return;
 		const keep = !info.keep;
+		const id = titleId;
 		busy = true;
 		try {
-			await api.put(`/titles/${titleId}/keep`, { keep });
-			info = { keep, leaves_at: keep ? null : info.leaves_at };
+			await api.put(`/titles/${id}/keep`, { keep });
+			if (id === titleId) {
+				turn++;
+				info = { keep, leaves_at: keep ? null : (info?.leaves_at ?? null) };
+			}
 			toasts.push(t(keep ? 'mediafiles.cleanup.kept' : 'mediafiles.cleanup.unkept'), 'ok');
 		} catch (e) {
 			toasts.push(t('mediafiles.cleanup.saveFailed'), 'fail', { body: message(e) });

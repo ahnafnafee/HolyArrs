@@ -24,7 +24,7 @@ const groupTier: Record<string, Tier> = {
 /** Kinds no filter group names; a tier still finds them. */
 const looseKinds: Record<string, Tier> = {
 	albums_changed: 'routine', album_changed: 'routine',
-	gate_opened: 'changes', season_changed: 'changes', title_edited: 'changes', secrets_imported: 'changes'
+	gate_opened: 'changes', season_changed: 'changes', title_edited: 'changes', match_changed: 'changes', secrets_imported: 'changes'
 };
 
 /** An upgrade is filed under Imported but is a change, not a result to look at. */
@@ -71,6 +71,7 @@ export function verbOf(kind: string): Verb {
 		case 'albums_changed':
 		case 'album_changed': return { get word() { return say('downloads.hk.albumsChanged'); }, icon: 'music', tone: 'idle' };
 		case 'gate_opened': return { get word() { return say('downloads.hk.outNow'); }, icon: 'calendarDay', tone: 'info' };
+		case 'match_changed':
 		case 'title_edited':
 		case 'season_changed': return { get word() { return say('downloads.hk.changed'); }, icon: 'settings', tone: 'idle' };
 		case 'secrets_imported': return { get word() { return say('downloads.hk.settingsImported'); }, icon: 'key', tone: 'idle' };

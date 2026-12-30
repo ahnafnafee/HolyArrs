@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -97,53 +99,174 @@ func kodiContent(kind string) string {
 	return "movies"
 }
 
-// kodiTell scans each new or renamed folder and cleans each renamed or
-// removed one, so its old entries leave the library. Before a scan it has Kodi
-// list the parent folder again. A show is cleaned from the folder above it:
-// Kodi counts a show's own folder as seasons or episodes, which "tvshows" does
-// not match. Music stays out: Kodi scans music only as a whole library.
+// kodiTell cleans each renamed or removed folder, so its old entries leave the
+// library, then sends one scan for the new or renamed ones.
+//
+// Kodi takes one library job at a time and drops the rest without a word: a
+// scan asked for while it scans or cleans stops that job instead, and a clean
+// asked for then is skipped. So each call waits until Kodi is idle, and the
+// batch ends with a single scan: of the folder when only one is new, else of
+// the whole video library (Kodi skips folders that did not change).
+//
+// Kodi also answers OK to a scan or clean of a folder outside its sources and
+// does nothing, as when HolyArrs and a CoreELEC box see the share under
+// different paths and no path map is set. A folder outside Kodi's sources
+// counts toward the whole-library scan, and its clean becomes a clean of all
+// films or shows, as Sonarr and Radarr do for a title they cannot place.
+//
+// A show is cleaned from the folder above it: Kodi counts a show's own folder
+// as seasons or episodes, which "tvshows" does not match. Music stays out:
+// Kodi scans music only as a whole library.
 func (l *Linker) kodiTell(ctx context.Context, m domain.MediaServer, us []Update) error {
-	listed := map[string]bool{}
-	// cleaned keeps one clean per folder and content in a batch: several shows
-	// under one folder would otherwise each clean that whole folder.
-	cleaned := map[string]bool{}
+	var video []Update
 	for _, u := range us {
-		if u.Kind == "artist" {
-			continue
+		if u.Kind != "artist" {
+			video = append(video, u)
 		}
+	}
+	if len(video) == 0 {
+		return nil
+	}
+	// One batch at a time: two at once would both find Kodi idle and the
+	// second scan would stop the first.
+	l.kodiMu.Lock()
+	defer l.kodiMu.Unlock()
+	sources, known := l.kodiSources(ctx, m)
+	type clean struct{ dir, content string }
+	var cleans []clean
+	cleaned := map[clean]bool{}
+	var scans []string
+	scanAll := false
+	for _, u := range video {
 		dir := kodiDir(u.Path)
-		var methods []string
-		switch u.Change {
-		case Created:
-			methods = []string{"VideoLibrary.Scan"}
-		case Deleted:
-			methods = []string{"VideoLibrary.Clean"}
-		default:
-			methods = []string{"VideoLibrary.Scan", "VideoLibrary.Clean"}
-		}
-		for _, method := range methods {
-			params := map[string]any{"directory": dir, "showdialogs": false}
-			parent := kodiParent(dir)
-			if method == "VideoLibrary.Clean" {
-				params["content"] = kodiContent(u.Kind)
-				if u.Kind == "show" && parent != "" {
-					params["directory"] = parent
+		inside := !known || kodiInSources(dir, sources)
+		if u.Change != Created {
+			c := clean{content: kodiContent(u.Kind)}
+			if inside {
+				c.dir = dir
+				if parent := kodiParent(dir); u.Kind == "show" && parent != "" {
+					c.dir = parent
 				}
-				key := params["directory"].(string) + "|" + params["content"].(string)
-				if cleaned[key] {
-					continue
-				}
-				cleaned[key] = true
-			} else if parent != "" && !listed[parent] {
-				listed[parent] = true
-				l.kodiRefreshListing(ctx, m, parent)
 			}
-			if _, err := l.kodiCall(ctx, m, method, params); err != nil {
-				return err
+			if !cleaned[c] {
+				cleaned[c] = true
+				cleans = append(cleans, c)
+			}
+		}
+		if u.Change != Deleted {
+			if inside {
+				scans = append(scans, dir)
+			} else {
+				scanAll = true
 			}
 		}
 	}
-	return nil
+	for _, c := range cleans {
+		if err := l.kodiWaitIdle(ctx, m); err != nil {
+			return err
+		}
+		params := map[string]any{"showdialogs": false, "content": c.content}
+		if c.dir != "" {
+			params["directory"] = c.dir
+		}
+		if _, err := l.kodiCall(ctx, m, "VideoLibrary.Clean", params); err != nil {
+			return err
+		}
+	}
+	if len(scans) == 0 && !scanAll {
+		return nil
+	}
+	if err := l.kodiWaitIdle(ctx, m); err != nil {
+		return err
+	}
+	params := map[string]any{"showdialogs": false}
+	if len(scans) == 1 && !scanAll {
+		if parent := kodiParent(scans[0]); parent != "" {
+			l.kodiRefreshListing(ctx, m, parent)
+		}
+		params["directory"] = scans[0]
+	}
+	_, err := l.kodiCall(ctx, m, "VideoLibrary.Scan", params)
+	return err
+}
+
+// kodiIdleWait is how long kodiWaitIdle waits for Kodi to finish a library
+// job, and kodiIdlePoll how often it asks.
+var kodiIdleWait, kodiIdlePoll = 10 * time.Minute, 2 * time.Second
+
+// errKodiBusy: Kodi kept scanning or cleaning its library the whole wait.
+var errKodiBusy = errors.New("Kodi was still scanning or cleaning its library after 10 minutes, so HolyArrs did not ask again; the next change will")
+
+// kodiWaitIdle waits until Kodi scans and cleans nothing. A Kodi that does not
+// answer the question is not waited for.
+func (l *Linker) kodiWaitIdle(ctx context.Context, m domain.MediaServer) error {
+	deadline := time.Now().Add(kodiIdleWait)
+	for {
+		r, err := l.kodiCall(ctx, m, "XBMC.GetInfoBooleans", map[string]any{"booleans": []string{"Library.IsScanningVideo"}})
+		if err != nil {
+			return nil
+		}
+		var a map[string]bool
+		if json.Unmarshal(r, &a) != nil || !a["Library.IsScanningVideo"] {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return errKodiBusy
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(kodiIdlePoll):
+		}
+	}
+}
+
+// kodiSources lists the folders of Kodi's video sources, each with its
+// closing separator; a multipath source gives each of its folders. ok is
+// false when Kodi did not answer the list, so the caller keeps to the
+// folders it was given.
+func (l *Linker) kodiSources(ctx context.Context, m domain.MediaServer) (dirs []string, ok bool) {
+	r, err := l.kodiCall(ctx, m, "Files.GetSources", map[string]any{"media": "video"})
+	if err != nil {
+		return nil, false
+	}
+	var a struct {
+		Sources []struct {
+			File string `json:"file"`
+		} `json:"sources"`
+	}
+	if json.Unmarshal(r, &a) != nil {
+		return nil, false
+	}
+	for _, s := range a.Sources {
+		if rest, isMulti := strings.CutPrefix(s.File, "multipath://"); isMulti {
+			for _, part := range strings.Split(rest, "/") {
+				if p, err := url.PathUnescape(part); err == nil && p != "" {
+					dirs = append(dirs, kodiDir(p))
+				}
+			}
+			continue
+		}
+		if s.File != "" {
+			dirs = append(dirs, kodiDir(s.File))
+		}
+	}
+	return dirs, true
+}
+
+// kodiInSources says whether dir sits in one of Kodi's source folders.
+// SMB shares and Windows paths compare without case, as their servers do.
+func kodiInSources(dir string, sources []string) bool {
+	for _, s := range sources {
+		d, p := dir, s
+		if strings.HasPrefix(strings.ToLower(s), "smb://") || strings.Contains(s, `\`) {
+			d, p = strings.ToLower(d), strings.ToLower(p)
+		}
+		if strings.HasPrefix(d, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // kodiTest reads Kodi's name and version, which also checks the sign-in.

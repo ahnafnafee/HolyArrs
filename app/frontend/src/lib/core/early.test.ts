@@ -7,7 +7,7 @@ import { fetchMusicExplore } from '../music/music-trending.ts';
 import { musicPrefetchURLs } from '../music/music-prefetch.ts';
 import { firstPageURL } from '../discover/person-prefetch.ts';
 import { loadDetails } from '../metadata/title-details.ts';
-import { browserLocale, LOCALES } from './i18n/i18n.svelte.ts';
+import { browserLocale, lang, LOCALES, ltr } from './i18n/i18n.svelte.ts';
 
 const html = readFileSync(new URL('../../app.html', import.meta.url), 'utf8');
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('holyarrs-early'));
@@ -111,12 +111,20 @@ describe('app.html boot requests', () => {
 	});
 
 	it('with no saved language, sends the one the app shows (a browser language the app lacks shows English)', () => {
-		for (const langs of [['hu-HU'], ['hu-HU', 'de'], ['de-AT'], ['pt-PT'], ['zh-TW'], ['ar'], ['en-GB'], [], ['fil-PH'], ['es-ES'], ['es-MX'], ['eu-ES'], ...LOCALES.map((l) => [l.code])]) {
+		for (const langs of [['hu-HU'], ['hu-HU', 'de'], ['de-AT'], ['pt-PT'], ['zh-TW'], ['ar'], ['en-GB'], [], ['fil-PH'], ['es-ES'], ['es-MX'], ['eu-ES'], ['kmr'], ['ku-Arab-IQ', 'ar'], ['ku-IQ', 'ar'], ['ku-IR', 'fa'], ['ku-TR'], ['tg-Cyrl-TJ', 'ru'], ['jw'], ['ceb-PH', 'fil'], ['su-Latn-ID'], ['ckb-IQ'], ['sd-Arab-PK', 'ur'], ...LOCALES.map((l) => [l.code])]) {
 			expect(boot({ url: '/title/movie/693134', langs }).init, langs.join()).toEqual({
 				headers: { Accept: 'application/json', 'X-HolyArrs-Language': browserLocale(langs) },
 				credentials: 'same-origin'
 			});
 		}
+	});
+
+	it('asks for titles in the language the app shows while the first one has no pack', () => {
+		const sent = (stored: Record<string, string>) => (boot({ url: '/', langs: ['ky-KG', 'ru'], stored }).init!.headers as Record<string, string>)['X-HolyArrs-Language'];
+		expect(sent({})).toBe('ky');
+		expect(sent({ 'holyarrs-lang-stand-in': 'ru' })).toBe('ru');
+		expect(sent({ 'holyarrs-lang-stand-in': '"><x' })).toBe('ky');
+		expect(sent({ 'holyarrs-lang-stand-in': 'ru', 'holyarrs-lang': 'ky' })).toBe('ky');
 	});
 
 	it('asks a title page exactly as loadDetails does', async () => {
@@ -154,6 +162,17 @@ function withEarly(asks: Record<string, unknown>, at = Date.now()) {
 	const f = vi.fn(async (_u: string, _o?: RequestInit) => reply(200, { from: 'network' }));
 	return { early, f, c: createClient(f, () => early) };
 }
+
+describe('app.html text direction', () => {
+	it('knows the same right-to-left languages on the first frame as the app does', () => {
+		const list = html.match(/\.dir = \/\^\(([a-z|]+)\)\$\//)?.[1].split('|') ?? [];
+		for (const { code } of LOCALES) {
+			lang.value = code;
+			expect(list.includes(code), code).toBe(ltr('a') !== 'a');
+		}
+		lang.value = 'en';
+	});
+});
 
 describe('api client takes boot requests', () => {
 	it('uses a boot answer once, for the same address', async () => {

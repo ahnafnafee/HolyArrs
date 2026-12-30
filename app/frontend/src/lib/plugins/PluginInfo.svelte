@@ -130,8 +130,8 @@
 		</ul>
 	{:else if devs.length}
 		<a class="dev" href={devLink(devs[0])} target="_blank" rel="noopener noreferrer"><Avatar name={devs[0]} src={devPicture(devs[0])} bare={isProject(devs[0])} size={20} />{devs[0]}</a>
-	{:else}
-		{#if (p.author || 'HolyArrs').toLowerCase() === 'holyarrs'}<a class="dev" href={devLink('HolyArrs')} target="_blank" rel="noopener noreferrer"><Avatar name="HolyArrs" src={devPicture('HolyArrs')} bare size={20} />HolyArrs</a>{:else}<span class="dev"><Avatar name={p.author ?? ''} src={devPicture(p.author ?? '')} bare={isProject(p.author ?? '')} size={20} />{p.author}</span>{/if}
+	{:else if p.author}
+		{#if isProject(p.author)}<a class="dev" href={devLink('HolyArrs')} target="_blank" rel="noopener noreferrer"><Avatar name="HolyArrs" src={devPicture('HolyArrs')} bare size={20} />HolyArrs</a>{:else}<span class="dev"><Avatar name={p.author} src={devPicture(p.author)} size={20} />{p.author}</span>{/if}
 	{/if}
 {/snippet}
 
@@ -219,8 +219,7 @@
 	.pills :global(.ui-btn:not(.primary)) { background: var(--surface-1); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 10%, transparent); }
 	.pills :global(.ui-btn:not(.primary):hover:not(:disabled)) { background: var(--surface-2); }
 	/* Why a plugin is off: a small chip, not loose text. */
-	.schip { align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px 0 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--wait) 14%, var(--surface-1)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 32%, var(--line)); color: var(--text); font-size: 12px; font-weight: 600; }
-	.meta .schip { min-height: 22px; padding: 0 8px 0 7px; font-size: 11px; }
+	.schip { align-self: center; display: inline-flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--wait) 14%, var(--surface-1)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 32%, var(--line)); color: var(--text); min-height: var(--pill-h); padding: 4px 10px; box-sizing: border-box; border-radius: 12px; font: var(--pill-font); line-height: 1.3; }
 	.schip > span { display: inline-block; }
 	.schip > span::first-letter { text-transform: uppercase; }
 	.schip :global(svg) { flex: none; color: var(--wait); }
@@ -295,13 +294,13 @@
 	.clean.tabbed { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hd' 'bd' 'ex'; }
 	.tabbed .dhead { padding-inline-end: 48px; }
 	.a-body { grid-area: bd; display: grid; gap: var(--s-4); min-width: 0; align-content: start; }
-	.cnt { margin-inline-start: 4px; padding: 0 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-muted); font-size: 12px; font-weight: 600; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.cnt { display: inline-flex; align-items: center; justify-content: center; margin-inline-start: 4px; background: var(--surface-2); color: var(--text-muted);  white-space: nowrap; min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); font-variant-numeric: tabular-nums; }
 	.evi details > summary { list-style: none; display: flex; gap: var(--s-2); align-items: center; cursor: pointer; min-height: 24px; }
 	.evi details > summary::-webkit-details-marker { display: none; }
 	.evi details > summary > :global(svg:last-child) { color: var(--text-muted); transition: rotate 150ms ease-out; flex: none; }
 	.evi details[open] > summary > :global(svg:last-child) { rotate: 180deg; }
 	.evs { list-style: none; margin: 8px 0 0; padding: 0 0 0 23px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
-	.evs li { padding: 1px 8px; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); font-size: 12px; white-space: nowrap; }
+	.evs li { display: inline-flex; align-items: center; background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.can li.chg > :global(svg), .priv > :global(svg) { color: var(--wait) !important; }
 	.ptag { flex: none; margin-inline-start: auto; padding-inline-start: 8px; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 	.also { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
@@ -326,10 +325,13 @@
 	.foot { padding-bottom: 0; }
 	/* Install: top right, beside close. On phones it takes its own full-width row under the name. */
 	.tabbed .acts { grid-area: auto; margin: 0; justify-self: auto; align-self: auto; }
-	.dhead > .acts { margin-inline-start: auto; align-self: flex-start; flex: none; }
+	.dhead { flex-wrap: wrap; }
+	.dhead > .acts { margin-inline-start: auto; align-self: flex-start; flex: 0 1 auto; min-width: 0; justify-content: flex-end; }
+	/* The name keeps room for a few words; actions that would squeeze it below that move to their own row. */
+	@media (min-width: 768px) { .who { flex: 1 1 14rem; } }
 	@media (max-width: 767px) {
-		.dhead { flex-wrap: wrap; }
 		.dhead > .acts { margin-inline: 0 -48px; flex: 1 1 100%; }
-		.dhead > .acts :global(.ui-btn) { flex: 1; height: 40px; min-height: 40px; }
+		/* Each button keeps its whole label: rows fill edge to edge and wrap, never squeeze a label to "S…". */
+		.dhead > .acts :global(.ui-btn) { flex: 1 1 auto; height: 40px; min-height: 40px; }
 	}
 </style>

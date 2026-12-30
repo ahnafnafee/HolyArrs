@@ -1,4 +1,4 @@
-// The Needs a decision badge on Downloads: how many movies wait for a person. Read again on page changes, on Slot news and every minute.
+// The Needs a decision badge on Downloads: how many movies wait for a person. Read again on Slot and title news and every minute.
 
 import { api } from '../core/api.ts';
 import type { Decision } from '../core/types.ts';

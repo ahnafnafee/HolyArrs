@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -107,6 +108,12 @@ type dlOwn struct {
 	users map[string]map[int64]bool // key -> people whose asks it serves
 }
 
+// ownPeopleSQL selects external_id as stored: with lower() SQLite takes the
+// lower(external_id) index and reads every Download of the Downloader.
+const ownPeopleSQL = `SELECT DISTINCT d.external_id, p.user_id FROM downloads d, json_each(d.slot_ids) j
+	JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id JOIN asks a ON a.title_id = i.title_id JOIN ask_people p ON p.ask_id = a.id
+	WHERE d.downloader_id = ? AND d.external_id IN (SELECT value FROM json_each(?))`
+
 // ownRows reads which keys of client id are HolyArrs' own rows on the page
 // and, when anyone but a manager watches, whose asks each serves.
 func (a *Web) ownRows(ctx context.Context, id int64, ids []string, people bool) dlOwn {
@@ -123,9 +130,7 @@ func (a *Web) ownRows(ctx context.Context, id int64, ids []string, people bool) 
 	if !people || len(ids) == 0 {
 		return o
 	}
-	rs, err := db.QueryContext(ctx, `SELECT DISTINCT lower(d.external_id), p.user_id FROM downloads d, json_each(d.slot_ids) j
-		JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id JOIN asks a ON a.title_id = i.title_id JOIN ask_people p ON p.ask_id = a.id
-		WHERE d.downloader_id = ? AND d.external_id IN (SELECT value FROM json_each(?))`, id, idForms(ids))
+	rs, err := db.QueryContext(ctx, ownPeopleSQL, id, idForms(ids))
 	if err != nil {
 		return o
 	}
@@ -212,6 +217,10 @@ func (a *Web) PublishDL(ctx context.Context, id int64, fromRev, toRev uint64, pr
 		}
 	}
 	if len(added) > 0 {
+		hidden := hiddenKeys(ctx, a.read())
+		added = slices.DeleteFunc(added, func(r DownloadRow) bool { return hidden[clientKey{id, strings.ToLower(r.Hash)}] })
+	}
+	if len(added) > 0 {
 		added = goneRows(added, a.knownTitles(ctx, id, added))
 		a.linkedTitles(ctx, id, added)
 		a.rowOwners(ctx, added)
@@ -287,6 +296,12 @@ func (a *Web) PublishDLHealth(ctx context.Context) {
 	if a.Live == nil || !a.syncOn() {
 		return
 	}
+	if !a.Live.HasManagers() {
+		a.dlHealth.mu.Lock()
+		a.dlHealth.last = nil
+		a.dlHealth.mu.Unlock()
+		return
+	}
 	boot := a.Live.Boot()
 	sab := a.DLSync.SABOutside(ctx)
 	a.dlHealth.mu.Lock()
@@ -295,7 +310,11 @@ func (a *Web) PublishDLHealth(ctx context.Context) {
 		a.dlHealth.last = map[int64]string{}
 	}
 	for _, d := range a.downloaderNames(ctx) {
-		if d.Removed || !(d.Protocol == "torrent" || sab && d.Protocol == "usenet") {
+		if d.Removed {
+			delete(a.dlHealth.last, d.ID)
+			continue
+		}
+		if !(d.Protocol == "torrent" || sab && d.Protocol == "usenet") {
 			continue
 		}
 		h := syncHealth(d, a.DLSync.Store.Meta(d.ID))

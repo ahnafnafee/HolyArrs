@@ -30,8 +30,13 @@ export function forgetPlaybackSources() {
 export async function refreshPlaybackSources() {
 	const id = ++request;
 	try {
-		const { media_servers } = await api.get<{ media_servers: MediaServerView[] }>('/media-servers');
-		if (id === request) setPlaybackSources(media_servers);
+		// The server sends only the connections with playback on, as id, name and kind.
+		const { media_servers } = await api.get<{ media_servers: Pick<MediaServerView, 'id' | 'name' | 'kind'>[] }>('/media-servers/playback-sources');
+		if (id === request) {
+			playbackSources.servers = media_servers.map(({ id, name }) => ({ id, name }));
+			playbackSources.loaded = true;
+			playbackSources.error = '';
+		}
 	} catch (err) {
 		if (id === request) {
 			playbackSources.error = plainMessage(err);

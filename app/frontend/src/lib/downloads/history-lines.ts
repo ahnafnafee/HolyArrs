@@ -6,7 +6,7 @@ import { serverWords } from '#lib/core/i18n/server-words.ts';
 import type { IconName } from '#lib/ui/Icon.svelte';
 import { dayKey } from './history-kinds.ts';
 import type { HistoryRow } from './history.ts';
-import { bytes } from '../core/format.ts';
+import { bytes, folderHealth } from '../core/format.ts';
 import { cleanupHold } from './imports.ts';
 import type { EventRecord, TitleView } from '../core/types.ts';
 
@@ -75,8 +75,8 @@ const join = (...parts: (string | false | null | undefined)[]) => parts.filter(B
 /** Capitalises the first letter but leaves names like "qBittorrent" and "iPhone" alone. */
 export const cap = (s: string) => (s && !/^[a-z][A-Z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** A health check's message. A newer release's drops "(this is 1.3.23)": the row's name already says this version, and phones cut the line before the news (#1554). */
-export const checkMessage = (d: Record<string, unknown>) => (d.check === 'update' ? str(d.message).replace(/\s*\([^)]*\)$/, '') : str(d.message));
+/** A health check's message, without the "Source Nyaa: " in front: the row's name says it. A newer release's drops "(this is 1.3.23)": the row's name already says this version, and phones cut the line before the news (#1554). */
+export const checkMessage = (d: Record<string, unknown>) => (d.check === 'update' ? str(d.message).replace(/\s*\([^)]*\)$/, '') : str(d.message).replace(`Source ${str(d.subject)}: `, ''));
 
 const problemWords: Record<string, string> = {
 	get picture() { return say('downloads.hl.problem.picture'); },
@@ -130,17 +130,23 @@ export function resolutionOf(release: string): string {
 	return r === '2160p' || r === '4k' || r === 'uhd' ? '4K' : r;
 }
 
-/** A remove from the Downloader: whether its files went, or why they stayed, and a retry that worked later. */
+/** A remove from the Downloader: that it was left there, or whether its files went, or why they stayed, and a retry that worked later. */
 export function removedLine(d: Record<string, unknown>): string {
+	if (d.left === true) return say('downloads.hl.leftThere');
 	const kept = typeof d.kept === 'string' && d.kept ? say('downloads.hl.filesKeptWhy', { why: plainWhy(d.kept) }) : '';
 	return join(say(d.retried === true ? 'downloads.hl.removedLater' : 'downloads.hl.removedDl'), kept || (d.delete_files === true && say('downloads.hp.filesDeletedLow')));
 }
+// A file refused for a smaller picture than its name said (importer smallerWhy and notAllowedAs): shown as sent,
+// so its Release and Pick rules words and the quoted name of the person's Pick rules are not reworded.
+const smallerPicture = /^[Ff]ile is \d+p \(\d+x\d+(?:, shown as \d+x\d+)?\), (?:the Release name|its file name) said \d+p(?:; as .+? it is not allowed by the Pick rules ".*")?$/s;
+
 export function plainWhy(reason: string): string {
 	const whole = serverWords(reason.trim());
 	if (whole !== reason.trim()) return whole;
 	let s = reason.trim().replace(/[.;]\s*$/, '');
 	const known = serverWords(s);
 	if (known !== s) return known;
+	if (smallerPicture.test(s)) return s;
 	const dl = /^the downloader says (.+)$/i.exec(s);
 	if (dl) s = dl[1].toLowerCase() === 'error' ? say('downloads.hl.dlError') : say('downloads.hl.dlSays', { says: dl[1] });
 	s = s.replace(/[;,]?\s*(look at the import plan|match the files by hand)$/i, '');
@@ -186,16 +192,21 @@ const connectionErrors = new Set([
 	serverLines['server.mediaservers.the-server-is-on-the-local'],
 	serverLines['server.migrate.the-address-is-a-cloud-metadata']
 ]);
-const mediaErrors = new Set(Object.entries(serverLines)
-	.filter(([key, line]) => /^server\.(core|mediaservers)\./.test(key) && !line.includes('{'))
-	.map(([, line]) => line));
+let mediaErrors: Set<string> | null = null;
+function getMediaErrors(): Set<string> {
+	return (mediaErrors ??= new Set(
+		Object.entries(serverLines)
+			.filter(([key, line]) => /^server\.(core|mediaservers)\./.test(key) && !line.includes('{'))
+			.map(([, line]) => line)
+	));
+}
 
 function mediaFailure(d: Record<string, unknown>): string {
 	const error = str(d.reason) || str(d.error);
 	const status = num(d.http_status) || Number(/^the server answered (\d{3})$/.exec(error)?.[1]);
 	// Other words (a plugin's, or ours with no fixed line) stay readable unless
 	// they could carry an address, a page or Kodi's own message.
-	const known = mediaErrors.has(error) || connectionErrors.has(error);
+	const known = getMediaErrors().has(error) || connectionErrors.has(error);
 	const plain = !status && !/:\/\/|<|^Kodi refused/.test(error);
 	const reason = known || plain ? plainWhy(error) : '';
 	if (Number.isInteger(status) && status >= 300 && status < 600) {
@@ -234,7 +245,9 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 			return eps.length || e.episode ? t(TAG.aired, say('downloads.hl.aired', { when: dayWord(e.At, now) })) : t(TAG.out, say('downloads.hl.outToWatch', { when: dayWord(e.At, now) }));
 		case 'title_added': {
 			const by = who(e, ctx);
-			const how = str(d.why_added) === 'list' ? (str(d.list_name) ? say('downloads.hl.addedListNamed', { list: str(d.list_name) }) : say('downloads.hl.addedList')) : str(d.why_added) === 'import' ? say('downloads.hl.addedImport') : str(d.why_added) === 'ask' ? (by ? say('downloads.hl.addedAskBy', { by }) : say('downloads.hl.addedAsk')) : by ? say('downloads.hl.addedBy', { by }) : say('downloads.hl.addedByApp');
+			// "by you" is a line of its own: most languages word it another way than "You".
+			const own = by !== '' && by === say('downloads.hs.who.me');
+			const how = str(d.why_added) === 'list' ? (str(d.list_name) ? say('downloads.hl.addedListNamed', { list: str(d.list_name) }) : say('downloads.hl.addedList')) : str(d.why_added) === 'import' ? say('downloads.hl.addedImport') : str(d.why_added) === 'ask' ? (own ? say('downloads.hl.addedAskYou') : by ? say('downloads.hl.addedAskBy', { by }) : say('downloads.hl.addedAsk')) : own ? say('downloads.hl.addedYou') : by ? say('downloads.hl.addedBy', { by }) : say('downloads.hl.addedByApp');
 			return t(TAG.added, how);
 		}
 		case 'list_synced': return t(TAG.added, say('downloads.hl.addedList'));
@@ -252,6 +265,8 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		}
 		case 'library_scanned': return t(TAG.checked, join(say('downloads.hl.checkedFolders'), withoutTitle(e.Summary, rawName)));
 		case 'library_folder_health':
+			// Imports still work in these two states: the folder is not out of reach.
+			if (str(d.health) === 'no_hardlink' || str(d.health) === 'unknown') return t(TAG.failed, folderHealth(str(d.health)));
 			return str(d.health) && str(d.health) !== 'ok' ? t(TAG.failed, join(say('downloads.hl.folderOut'), plainWhy(str(d.reason)))) : t(TAG.checked, say('downloads.hl.folderFine'));
 		case 'title_refreshed': {
 			const changes = [num(d.seasons_added) && plural(num(d.seasons_added), 'new season'), num(d.episodes_added) && plural(num(d.episodes_added), 'new episode'), num(d.albums_added) && plural(num(d.albums_added), 'new album'), num(d.tracks_added) && plural(num(d.tracks_added), 'new track')].filter(Boolean) as string[];
@@ -272,6 +287,7 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 			return t(TAG.changed, join(say('downloads.hl.settingsChangedCap'), keepLine(c)));
 		}
 		case 'details_source_changed': return t(TAG.changed, say('downloads.hl.detailsSource'));
+		case 'match_changed': return t(TAG.changed, say('downloads.hl.matchChanged', { to: str(d.to), from: str(d.from) }));
 		case 'version_changed': return t(TAG.changed, say('downloads.hl.versionsChanged'));
 		case 'renamed': return t(TAG.changed, say('downloads.hl.renamed'));
 		case 'rename_planned': return t(TAG.changed, say('downloads.hl.renameReady'));
@@ -303,7 +319,8 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		case 'download_removed': return d.moved_out === true ? t(TAG.changed, say('downloads.hl.movedOut')) : d.outside === true ? t(TAG.removed, say('downloads.hl.removedOutside')) : t(TAG.changed, removedLine(d));
 		case 'download_changed': return t(TAG.changed, e.Summary || say('downloads.hl.changedDl'));
 		case 'download_failed': return t(TAG.failed, join(plainWhy(str(d.reason)) || say('downloads.hl.dlFailed'), fromApp(d)));
-		case 'download_vanished': return t(TAG.removed, say('downloads.hl.removedOutside'));
+		// Nobody is known to have removed a torrent HolyArrs never saw in the Downloader.
+		case 'download_vanished': return /^never seen in /.test(str(d.reason)) ? t(TAG.failed, plainWhy(str(d.reason))) : t(TAG.removed, say('downloads.hl.removedOutside'));
 		case 'download_not_removed': return t(TAG.failed, (e.Summary && serverWords(e.Summary.trim())) || say('downloads.hl.notRemoved'));
 		case 'download_not_moved': return t(TAG.failed, say('downloads.hl.notMoved'));
 		case 'import_done': return t(TAG.came, join(resolutionOf(releaseOf([e])), sizeOf(d), fromApp(d)));
@@ -441,7 +458,7 @@ function who(e: EventRecord, ctx: LineContext): string {
 	const named = asActor(str(d.asked_by) || (Array.isArray(d.asked_by) ? str(d.asked_by[0]) : ''), e.actor_name);
 	if (e.Actor?.kind === 'user') {
 		const id = e.Actor.id;
-		return (id != null && ctx.people?.get(id)) || (id != null && id === ctx.me ? 'you' : '') || shownPerson(e.actor_name) || shownPerson(named) || 'a member';
+		return (id != null && ctx.people?.get(id)) || (id != null && id === ctx.me ? say('downloads.hs.who.me') : '') || shownPerson(e.actor_name) || shownPerson(named) || say('downloads.hl.aMember');
 	}
 	return '';
 }
@@ -452,14 +469,17 @@ function withoutTitle(summary: string, name: string): string {
 	if (name) {
 		const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		s = s.replace(new RegExp(`^${esc}(\\s*\\(\\d{4}\\))?(\\s+S\\d+E\\d+)?\\s*:?\\s*`, 'i'), '');
-		s = s.replace(new RegExp(`\\s*\\b${esc}\\b(\\s*\\(\\d{4}\\))?`, 'gi'), ' it').replace(/\s+/g, ' ').trim();
+		if (english()) s = s.replace(new RegExp(`\\s*\\b${esc}\\b(\\s*\\(\\d{4}\\))?`, 'gi'), ' it').replace(/\s+/g, ' ').trim();
 	}
 	return cap(s);
 }
 
+// "it" fits an English sentence only: any other language keeps the name.
+const english = () => lang.value === 'en';
+
 /** Line 2 never repeats the title; a leftover mention becomes "it". */
 function scrub(line: string, name: string): string {
-	if (!name || name === 'HolyArrs') return cap(line);
+	if (!name || name === 'HolyArrs' || !english()) return cap(line);
 	const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	return cap(line.replace(new RegExp(`(^|[^\\w])${esc}(\\s*\\(\\d{4}\\))?(?=$|[^\\w])`, 'gi'), '$1it').replace(/\s+/g, ' ').trim());
 }

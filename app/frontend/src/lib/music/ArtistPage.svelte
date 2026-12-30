@@ -48,7 +48,7 @@
 	let stamp = $state(0);
 	let asker: ReturnType<ArtistSheets['ask']> | undefined = $state();
 	const visibleDisambiguation = $derived(artist?.disambiguation?.trim() ?? '');
-	const heroKind = $derived(artist?.missing ? 'missing' : 'in_library');
+	const heroKind = $derived(artist?.missing || (artist?.file_missing && (staff || !artist.in_library)) ? 'missing' : 'in_library');
 	// One status vocabulary (title-status.ts); staff also see how many are missing.
 	const heroWords = $derived(audienceStatus(heroKind, staff ? 'staff' : 'member', { tracked: true, titleKind: 'artist' }));
 	// The artist page shows the hero, the discography, similar artists and About; these are the Library's own parts of it.
@@ -56,11 +56,11 @@
 		titleId: title.id,
 		staff,
 		progress: staff ? artistProgress(artist) : '',
-		status: staff && artist?.missing ? t('music.missing2', { n: artist.missing }) : heroWords.label,
+		status: staff && artist?.file_missing ? t('mediafiles.state.missingFile') : staff && artist?.missing ? t('music.missing2', { n: artist.missing }) : heroWords.label,
 		note: visibleDisambiguation,
 		nextRelease: artist?.next_release ? date(artist.next_release) : undefined,
 		stamp,
-		missing: artist?.missing ?? 0,
+		missing: (artist?.missing ?? 0) + (title.keep_up_to_date ? (artist?.file_missing ?? 0) : 0),
 		failed: artist?.failed ?? 0,
 		onSearch: () => void searchMissing(),
 		onRefresh: () => void refreshNow(),

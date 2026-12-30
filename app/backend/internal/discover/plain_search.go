@@ -32,6 +32,7 @@ var showGenres = map[string]string{
 func (h *Handlers) plainSearch(w http.ResponseWriter, r *http.Request) {
 	q := WithFilters(ParsePlainWords(r.URL.Query().Get("q")), r.URL.Query())
 	out := map[string]any{"query": q, "titles": []TitleView{}, "more": []ItemView{}}
+	webserver.CacheHeaders(w, "", false)
 	if q.Text == "" && !q.Filtered() {
 		webserver.WriteJSON(w, http.StatusOK, out)
 		return
@@ -105,15 +106,25 @@ func (h *Handlers) plainLibrary(ctx context.Context, r *http.Request, q PlainQue
 		hits = slices.DeleteFunc(hits, func(x hit) bool { return x.about == 0 })
 	}
 	slices.SortStableFunc(hits, func(x, y hit) int { return cmp.Compare(y.about, x.about) })
-	views := []TitleView{}
+	picked := make([]mediafiles.Title, 0, min(len(hits), plainSearchMax))
 	for _, x := range hits {
-		if len(views) == plainSearchMax {
+		if len(picked) == plainSearchMax {
 			break
 		}
-		v, err := h.TitleView(ctx, x.t)
+		picked = append(picked, x.t)
+	}
+	var cards *CardArt
+	if h.Explore != nil {
+		cards = &h.Explore.Cards
+	}
+	fill := LibraryViewFiller(r, h.Metadata, cards, picked)
+	views := make([]TitleView, 0, len(picked))
+	for _, t := range picked {
+		v, err := h.TitleView(ctx, t)
 		if err != nil {
 			return nil, err
 		}
+		fill(&v, t)
 		views = append(views, v)
 	}
 	return views, nil
@@ -148,7 +159,7 @@ func (h *Handlers) plainMore(ctx context.Context, r *http.Request, q PlainQuery)
 		if q.YearFrom != 0 && q.YearFrom == q.YearTo {
 			year = q.YearFrom
 		}
-		ms, err := h.Metadata.Search(ctx, q.Name, year)
+		ms, err := h.Metadata.Search(metadata.SearchContext(ctx, r), q.Name, year)
 		if err != nil {
 			return []ItemView{}, busy
 		}

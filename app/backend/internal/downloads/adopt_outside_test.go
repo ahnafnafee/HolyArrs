@@ -79,6 +79,9 @@ func TestOutsideTorrentIsLeftAlone(t *testing.T) {
 		"still downloading": {category: "holyarrs", change: func(_ *testing.T, _ *world, src *fakeSource) {
 			src.view.Items[hash] = Job{ID: hash, Category: "holyarrs", State: StateDownloading, Progress: 0.5}
 		}},
+		"left there by the person": {category: "holyarrs", change: func(t *testing.T, w *world, _ *fakeSource) {
+			exec41(t, w.s, `INSERT INTO dl_items (downloader_id, key, last_change_at, hidden_at) VALUES (1, upper('`+hash+`'), 't', 't')`)
+		}},
 		"a copy is already there": {category: "holyarrs", change: func(t *testing.T, w *world, _ *fakeSource) {
 			exec41(t, w.s, `UPDATE slots SET state = 'in_library'`)
 		}},

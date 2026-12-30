@@ -2,10 +2,14 @@
   "calendar": {
     "dates": [],
     "from": "string",
+    "library_empty": "bool",
     "my_follows": "number",
+    "page": "number",
+    "pages": "number",
     "people": "number",
     "titles": "string",
-    "to": "string"
+    "to": "string",
+    "total": "number"
   },
   "download_detail": "error: no such download",
   "downloads": {
@@ -15,6 +19,7 @@
     "outside_rest": {},
     "outside_total": "number",
     "own_rest": {},
+    "space_waits": [],
     "total": "number",
     "totals": {
       "speed": "number",

@@ -57,7 +57,7 @@
 	.w + .f { position: relative; border-start-start-radius: 0; border-end-start-radius: 0; }
 	.w:has(+ .f) :global(.trigger.icon) { border-start-end-radius: 0; border-end-end-radius: 0; }
 	.w + .f::before { content: ''; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 1px; background: color-mix(in srgb, var(--amb) 40%, transparent); }
-	.bd { position: absolute; top: -5px; inset-inline-start: -5px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--amb); color: #111; font: 700 11px/1 var(--font-ui); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+	.bd { position: absolute; top: -5px; inset-inline-start: -5px; box-sizing: border-box; display: grid; place-items: center; background: var(--amb); color: #111; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); }
 	:global(.mf-menu .heading) { color: var(--amb, var(--warn-text, #f5a524)); }
 	@media (max-width: 639px) {
 		.mf { height: 36px; }

@@ -55,7 +55,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { lang, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { miniShell } from '#lib/ui/mini-shell.svelte.ts';
 	import ThemeBackdrop from './ThemeBackdrop.svelte';
 	import MiniParticles from './MiniParticles.svelte';
@@ -154,7 +154,7 @@
 						<div class="mtoast" data-part="toast"><b>{t('accounts.theme.mini.toast')}</b><span>{t('accounts.theme.mini.toastTitle')}</span></div>
 					{/if}
 				{/snippet}
-				{#if miniShell.part}<miniShell.part {id} {k} small={!big} {topbar} />{/if}
+				{#if miniShell.part}<!-- The demo Home makes its words once: drawn again when a language's words arrive. -->{#key lang.words}<miniShell.part {id} {k} small={!big} {topbar} />{/key}{/if}
 			</div>
 		</div>
 	{/if}
@@ -169,11 +169,6 @@
 		/* Screen-relative sizes, worked out for the card's 1280px screen (tokens.css: clamp(16px, 3vw, 40px)). */
 		--gutter: 38.4px; }
 	.stage:not(.play), .stage:not(.play) :global(*) { animation-play-state: paused !important; }
-	/* The shell's shared frosted layer (AppShell .ui-frame) is cut to an L with a polygon clip-path. Inside this scaled card Chrome
-	   bounds its backdrop blur by the L's outer box, the whole screen, so the entire mini came out blurred. A rectangle clip is kept
-	   here: the sidebar stays frosted, the card's small top bar has its own tint. */
-	.stage :global(.ui-frame) { clip-path: inset(0 calc(100% - var(--space)) 0 0) !important; transition: none !important; }
-	:global(:root[dir='rtl']) .stage :global(.ui-frame) { clip-path: inset(0 0 0 calc(100% - var(--space))) !important; }
 	.shell { position: relative; z-index: 1; }
 	.shell :global(.ui-shell), .shell :global(.content) { min-height: 720px; }
 	.bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: center; height: var(--topbar, 65px); padding: 0 24px; background: color-mix(in srgb, var(--bg) 80%, transparent); border-bottom: 1px solid var(--line); }

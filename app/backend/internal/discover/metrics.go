@@ -44,8 +44,9 @@ func (h *Handlers) metrics(w http.ResponseWriter, r *http.Request) {
 	}
 	// The same numbers as Your Library on Home, for the parts that are on.
 	kinds := h.homeKinds()
-	where, args := homeWhere(kinds, h.KidMax(r))
-	library, err := homeLibraryCounts(ctx, db, where, args, time.Now(), kinds)
+	max := h.KidMax(r)
+	where, args := homeWhere(kinds, max)
+	library, err := h.cachedHomeLibraryCounts(ctx, where, args, time.Now(), kinds, max)
 	if err != nil {
 		webserver.Internal(w, "metrics", err)
 		return

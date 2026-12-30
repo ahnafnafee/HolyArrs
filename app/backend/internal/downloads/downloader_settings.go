@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -34,6 +35,7 @@ var (
 	ErrKeyNeed     = errors.New("SABnzbd needs its API key (SABnzbd: Config > General)")
 	ErrQbitKey     = errors.New("switching qBittorrent between an API key and a user name needs the new key or password typed, so a password is never sent as a key")
 	ErrQbitPass    = errors.New("a qBittorrent user name needs its password; leave both empty when qBittorrent lets HolyArrs in without signing in")
+	ErrBuiltInKey  = errors.New("HolyArrs Built-in needs the engine token (HOLYARRS_ENGINE_TOKEN)")
 	ErrKeyAgain    = errors.New("the address changed to another host; type the key or password again so it is never sent to a new host by itself")
 	ErrNoVault     = errors.New("keys cannot be stored: the secrets vault is not open")
 	// ErrAfterImportCategory means a category after import was asked of a
@@ -41,7 +43,14 @@ var (
 	ErrAfterImportCategory = errors.New("moving a torrent to another category after import works with qBittorrent only")
 	// ErrAfterImportSame means the category after import is one of the main categories.
 	ErrAfterImportSame = errors.New("the category after import must differ from the Downloader's own categories")
-	ErrBusy            = errors.New("this Downloader still has active downloads; pause it and let them finish first (its category and address cannot change, and it cannot be removed, while they run)")
+	// ErrPluginServe means the plugin named to serve a Downloader cannot.
+	ErrPluginServe = errors.New("only a Transmission Downloader can be served by a plugin for now, named by the plugin's id (lowercase letters, digits and dashes)")
+	// ErrPluginHost: plugins are never let to an IP address or this computer itself.
+	ErrPluginHost = errors.New("a plugin reaches a Downloader by name only, not by IP address: use its container or computer name, such as http://transmission:9091, or leave the plugin empty")
+	// ErrPluginKey keeps a stored password from going to a plugin the owner
+	// did not type it for.
+	ErrPluginKey = errors.New("type the password again to let a plugin serve this Downloader, so the saved one is never given to it by itself")
+	ErrBusy      = errors.New("this Downloader still has active downloads; pause it and let them finish first (its category and address cannot change, and it cannot be removed, while they run)")
 )
 
 // Input holds the fields a caller sets when saving a Downloader.
@@ -78,6 +87,9 @@ type Input struct {
 	// Protocol is the download type of a "plugin" Downloader, one its
 	// plugin declares; other kinds ignore it.
 	Protocol string `json:"protocol"`
+	// Plugin: the id of a plugin that serves this Downloader in place of the
+	// built-in code; "" goes back to the built-in, left out keeps it.
+	Plugin *string `json:"plugin"`
 }
 
 // HealthView is the stored health of a Downloader as shown to users.
@@ -108,6 +120,9 @@ func Add(ctx context.Context, s *database.Store, v *secrets.Vault, in Input, by 
 	if d.Adapter == "qbittorrent" && d.Username != "" && in.Secret == "" {
 		return d, ErrQbitPass
 	}
+	if isBuiltInAdapter(d.Adapter) && in.Secret == "" {
+		return d, ErrBuiltInKey
+	}
 	err := s.Write(ctx, func(tx *sql.Tx) error {
 		if err := nameUsed(tx, d.Name, 0); err != nil {
 			return err
@@ -126,6 +141,9 @@ func Add(ctx context.Context, s *database.Store, v *secrets.Vault, in Input, by 
 		}
 		return nil
 	})
+	if err == nil {
+		importer.NoteLinkPairs([]domain.Downloader{d})
+	}
 	return d, err
 }
 
@@ -145,7 +163,7 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 			return ErrPendingAttempt
 		}
 		oldHost, oldCat := hostOf(d.URL), strings.Join(mainCategories(d), "/")
-		oldLogin := d.Username != ""
+		oldLogin, oldPlugin := d.Username != "", d.Plugin
 		if err := fill(in, &d, false); err != nil {
 			return err
 		}
@@ -168,6 +186,9 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 			if d.Adapter == "sabnzbd" && in.Secret == "" {
 				return ErrKeyNeed
 			}
+			if isBuiltInAdapter(d.Adapter) && in.Secret == "" {
+				return ErrBuiltInKey
+			}
 			if err := dropSecret(tx, &d); err != nil {
 				return err
 			}
@@ -184,6 +205,9 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 		if hostOf(d.URL) != oldHost && d.SecretRef != nil && in.Secret == "" {
 			return ErrKeyAgain
 		}
+		if newPlugin(d.Plugin, oldPlugin) && d.SecretRef != nil && in.Secret == "" {
+			return ErrPluginKey
+		}
 		if err := putSecret(tx, v, &d, in.Secret, by); err != nil {
 			return err
 		}
@@ -193,6 +217,9 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 		}
 		return database.Update(tx, "downloaders", &d, by)
 	})
+	if err == nil {
+		importer.NoteLinkPairs([]domain.Downloader{d})
+	}
 	return d, err
 }
 
@@ -330,26 +357,37 @@ func fill(in Input, d *domain.Downloader, isNew bool) error {
 	}
 	d.Name = name
 	if isNew || in.Adapter != "" {
-		switch in.Adapter {
-		case "qbittorrent", "transmission", "deluge", "rtorrent", "aria2":
-			d.Protocol = "torrent"
-		case "sabnzbd", "nzbget", "plugin-usenet":
-			d.Protocol = "usenet"
-		case "plugin-torrent":
-			d.Protocol = "torrent"
-		case "plugin":
-			if isNew {
-				d.Protocol = in.Protocol
-			} else if in.Protocol != "" && in.Protocol != d.Protocol {
+		if protocol, ok := builtInProtocol(in.Adapter); ok {
+			d.Protocol = protocol
+		} else {
+			switch in.Adapter {
+			case "qbittorrent", "transmission", "deluge", "rtorrent", "aria2":
+				d.Protocol = "torrent"
+			case "sabnzbd", "nzbget", "plugin-usenet":
+				d.Protocol = "usenet"
+			case "plugin-torrent":
+				d.Protocol = "torrent"
+			case "plugin":
+				if isNew {
+					d.Protocol = in.Protocol
+				} else if in.Protocol != "" && in.Protocol != d.Protocol {
+					return ErrAdapter
+				}
+			default:
 				return ErrAdapter
 			}
-		default:
-			return ErrAdapter
 		}
 		if !isNew && in.Adapter != d.Adapter {
 			return ErrAdapter
 		}
 		d.Adapter = in.Adapter
+	}
+	if in.Plugin != nil {
+		p := strings.TrimSpace(*in.Plugin)
+		if p != "" && (!pluginServable[d.Adapter] || !pluginIDRe.MatchString(p)) {
+			return ErrPluginServe
+		}
+		d.Plugin = p
 	}
 	if raw := strings.TrimSpace(in.URL); PluginAdapter(d.Adapter) && (raw != "" || isNew) {
 		if _, ok := PluginID(raw); !ok {
@@ -368,6 +406,9 @@ func fill(in Input, d *domain.Downloader, isNew bool) error {
 			return err
 		}
 		d.URL = strings.TrimRight(raw, "/")
+	}
+	if d.Plugin != "" && !pluginReaches(d.URL) {
+		return ErrPluginHost
 	}
 	if in.Username != nil {
 		if len(*in.Username) > 100 {

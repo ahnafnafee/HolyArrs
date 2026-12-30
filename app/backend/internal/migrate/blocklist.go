@@ -46,6 +46,9 @@ func (r *run) turnDown(it Item) (string, string) {
 		// Its title may come over in this same move.
 		return ResCreate, it.Detail
 	}
+	if title == 0 && tp.Kind == "movie" && r.movieGone(strings.TrimPrefix(tp.ID, "tmdb:")) {
+		return ResSkipped, "left behind with its movie, which TMDB no longer has"
+	}
 	if title == 0 {
 		return ResFailed, "its title is not in the Library"
 	}

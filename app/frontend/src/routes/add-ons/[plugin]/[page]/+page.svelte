@@ -13,7 +13,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
-	import { bridgeCall, openCall, pageLoadFailed, playerCall, pluginPages, themedPage, withTitle, type PlayerCall } from '#lib/ui/plugin-cards.ts';
+	import { bridgeCall, keepPageOpen, openCall, pageLoadFailed, playerCall, pluginPages, themedPage, withTitle, type PlayerCall } from '#lib/ui/plugin-cards.ts';
 	import { pageFonts, pageLook, type PageLook } from '#lib/plugins/index.ts';
 
 	const plugin = $derived(page.params.plugin ?? '');
@@ -41,6 +41,8 @@
 		// Set when the page was opened from a title's menu.
 		const query = page.url.searchParams;
 		void attempt;
+		// An answer that comes after the person went to another plugin page is not for that one.
+		let left = false;
 		failed = false;
 		broken = false;
 		shown = false;
@@ -49,12 +51,22 @@
 		void pluginPages().then((ps) => (title = ps.find((p) => p.plugin === pl && p.id === pg)?.title ?? pg));
 		api.post<{ url: string }>(`/plugin-pages/${encodeURIComponent(pl)}/${encodeURIComponent(pg)}/open`)
 			.then((r) => {
+				if (left) return;
 				const now = look();
 				custom = now.custom;
 				firstLook = JSON.stringify({ holyarrsTheme: now });
 				src = withTitle(themedPage(r.url, theme.value), query);
 			})
-			.catch(() => (failed = true));
+			.catch(() => (failed ||= !left));
+		return () => (left = true);
+	});
+
+	// The frame's address ends on its own, so it is renewed for as long as the page is open here.
+	$effect(() => {
+		if (!src) return;
+		const keep = src.split('/')[4]; // /api/v1/plugin-page-files/{token}/...
+		const open = `/plugin-pages/${encodeURIComponent(plugin)}/${encodeURIComponent(pageId)}/open`;
+		return keepPageOpen(() => api.post(open, { keep }));
 	});
 
 	// A page that is still loading after a few seconds shows as it comes in (Firefox fires no load event for some failures).

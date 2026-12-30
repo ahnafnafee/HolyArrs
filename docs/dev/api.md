@@ -9,7 +9,7 @@ Call the same JSON API the web app uses, under `/api/v1`, from your own scripts.
 
 ## Make your first call
 
-1. Open **Settings > API Keys** and make a key. Copy it now, because it is shown once. A key made there has the `all` scope. For a narrower one, call `POST /api/v1/auth/keys` once with that key and `{"label": "monitor", "scopes": ["health_read"]}`, then revoke the first key.
+1. Open **My account**, find **API keys**, make a key and pick what it may do: **Look only** when it only reads. Copy it now, because it is shown once. Everyone can make their own keys; a key never does more than its person may. The owner also sees everyone's keys, with each person's name, in **Settings > API Keys**. For a narrower scope, the owner or an admin can use an **Everything you may do** key to call `POST /api/v1/auth/keys` with `{"label": "monitor", "scopes": ["health_read"]}`, then revoke the first key.
 2. Send it in the `X-Api-Key` header on every call. Never put it in the address.
 3. Call the base address `http://your-server:6262/api/v1`. Under a URL base of `/holyarrs`, call `http://your-server:6262/holyarrs/api/v1`.
 
@@ -35,7 +35,7 @@ Keep the body and `ETag` from `GET /api/v1/home` for the same signed-in person a
 | `calendar_read` | Only the calendar feed, `/api/v1/calendar.ics`. A key with only this scope may be sent as `?key=` |
 | `read` | The read routes, health feed included |
 | `write` | Changes, except admin routes and controls |
-| `admin` | People, invites, ask limits, API keys, passwords and two-factor, sign-in settings, restore |
+| `admin` | People, invites, ask limits, API keys, passwords and two-factor, sign-in settings, the outgoing proxy, restore |
 | `control` | Part switches, stages, linked apps, restart and shut down |
 | `all` | `read`, `write` and `admin`. Not `control` |
 

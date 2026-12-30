@@ -146,6 +146,7 @@ func (r arrReader) sets() []arrSet {
 		{name: "clients", api: []string{"/downloadclient"}, table: "DownloadClients"},
 		{name: "remotepaths", api: []string{"/remotepathmapping"}, table: "RemotePathMappings"},
 		{name: "lists", api: []string{"/importlist"}, table: "ImportLists"},
+		{name: "collections", api: []string{"/collection"}, table: "Collections", only: []Kind{Radarr}, soft: true},
 		{name: "notifications", api: []string{"/notification", "/connection"}, table: "Notifications"},
 		{name: "metadata", api: []string{"/metadata"}, table: "Metadata"},
 		{name: "metaprofiles", api: []string{"/metadataprofile"}, table: "MetadataProfiles", only: []Kind{Lidarr}},
@@ -256,6 +257,22 @@ func (r arrReader) fromAPI(ctx context.Context, src Source) (*arrRows, error) {
 			}
 			continue
 		}
+		// Each collection carries the full details of all its movies, so this
+		// list is read entry by entry too.
+		if s.name == "collections" {
+			rows, err := c.getList(ctx, r.apiBase()+s.api[0], nil, func(m map[string]any) map[string]any {
+				return pick(m, []string{"tmdbid", "title", "monitored"})
+			})
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if err != nil {
+				out.notes = append(out.notes, "the app has no "+s.name+" list; skipped")
+				continue
+			}
+			out.sets[s.name] = rows
+			continue
+		}
 		if s.name == "albums" {
 			got, lastErr = r.albums(ctx, c, out)
 		} else {
@@ -266,6 +283,11 @@ func (r arrReader) fromAPI(ctx context.Context, src Source) (*arrRows, error) {
 					break
 				}
 			}
+		}
+		// An answer that is no list is not "no exclusions": Keep complete
+		// would add what the owner excluded.
+		if lastErr == nil && s.name == "exclusions" && r.kind == Radarr && !isList(got) {
+			lastErr = ErrBadAnswer
 		}
 		if lastErr != nil {
 			if s.needed || !s.soft && !errors.Is(lastErr, ErrBadAnswer) {
@@ -305,6 +327,16 @@ func (r arrReader) fromAPI(ctx context.Context, src Source) (*arrRows, error) {
 	r.pastAPI(ctx, c, out)
 	r.blockedEpisodesAPI(ctx, c, out)
 	return out, nil
+}
+
+// isList says whether an answer is a list, whole or in the paging envelope.
+func isList(v any) bool {
+	if m, ok := v.(map[string]any); ok {
+		_, ok = lower(m)["records"].([]any)
+		return ok
+	}
+	_, ok := v.([]any)
+	return ok
 }
 
 // pages reads a list the app answers with its paging envelope (records

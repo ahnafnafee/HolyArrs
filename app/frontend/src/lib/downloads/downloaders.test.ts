@@ -1,7 +1,8 @@
 import { decisionName, doneInLibrary, doneLine, groupDecisions, manyWords, phaseTone, removeBody, removeFilesWords, removeStart, releaseOf, withRelease, rowName, split, whyWords } from './downloaders.ts';
-import { completedOf, withCompleted, removeDeletesFiles, removeTitle, removeSent, samePathPair, seedingBody, seedingFields, deadRuleOn, downloadTone, emptyForm, formBody, formFrom, healthLabel, healthTone, pendingAttempts, percent, timeLeft, type DownloaderAttempt, type DownloaderView } from './downloaders.ts';
+import { completedOf, withCompleted, removeDeletesFiles, removeTitle, removeSent, samePathPair, seedingBody, seedingFields, deadRuleOn, handlingKinds, downloadTone, emptyForm, formBody, formFrom, healthLabel, healthTone, pendingAttempts, percent, timeLeft, type DownloaderAttempt, type DownloaderView } from './downloaders.ts';
 import { describe, expect, it } from 'vitest';
 import { type Decision, type DownloadRow } from '../core/types.ts';
+import { lang } from '../core/i18n/i18n.svelte.ts';
 
 const saved: DownloaderView = {
 	id: 2,
@@ -22,6 +23,22 @@ const saved: DownloaderView = {
 };
 
 describe('downloaders', () => {
+	it('keeps built-in picks and saved settings without submitting unsupported seeding options', () => {
+		for (const kind of ['holyarrs-direct', 'holyarrs-soulseek', 'holyarrs-usenet', 'holyarrs-torrent'] as const) {
+			const first = emptyForm(kind);
+			expect(first.name).toBeTruthy();
+			expect(formBody(first).kind).toBe(kind);
+			expect(formBody(formFrom({ ...saved, kind })).kind).toBe(kind);
+			expect(formBody(formFrom({ ...saved, kind })).secret).toBe(saved.secret);
+			if (kind === 'holyarrs-torrent') {
+				expect(seedingFields(kind)).toBe('remove');
+				expect(formBody(first)).toHaveProperty('after_seeding');
+			} else {
+				expect(seedingFields(kind)).toBe('none');
+				expect(formBody(first)).not.toHaveProperty('after_seeding');
+			}
+		}
+	});
 	it('colours health and download states', () => {
 		expect(healthTone('working')).toBe('ok');
 		expect(healthTone('paused')).toBe('idle');
@@ -155,6 +172,19 @@ describe('the Downloads screen', () => {
 		expect(whyWords({ why: 'ran_out', has_copy: false })).toContain('ran out of Releases');
 		expect(whyWords({ why: 'conflict', has_copy: false })).toContain('import');
 		expect(whyWords({ why: 'not_replaced', has_copy: false })).toContain('removed outside HolyArrs');
+		expect(whyWords({ why: 'not_replaced', has_copy: false, reason: 'Removed outside HolyArrs: qBittorrent no longer has it; not replaced (setting).' })).toContain('removed outside HolyArrs');
+		expect(whyWords({ why: 'not_replaced', has_copy: false, reason: 'Never seen in qBittorrent after it was sent; its own log may say why; not replaced (setting).' })).toBe('Never seen in qBittorrent after it was sent; its own log may say why.');
+	});
+	it('says a torrent was never seen in the picked language', () => {
+		const was = { value: lang.value, words: lang.words };
+		lang.value = 'fr';
+		lang.words = { ...lang.words, 'server.downloads.never-seen-in-after-it-was': 'jamais vu dans {name} après son envoi ; son propre journal peut dire pourquoi' };
+		try {
+			expect(whyWords({ why: 'not_replaced', has_copy: false, reason: 'Never seen in Lab qBittorrent after it was sent; its own log may say why; not replaced (setting).' })).toMatch(/^Jamais vu dans Lab qBittorrent après son envoi ; son propre journal peut dire pourquoi/);
+		} finally {
+			lang.value = was.value;
+			lang.words = was.words;
+		}
 	});
 });
 
@@ -396,5 +426,27 @@ describe('completed downloads', () => {
 		expect(withCompleted(q, 'hide')).toMatchObject({ seed_remove: false, after_import_mode: 'single', category_after_import: 'holyarrs-imported' });
 		expect(withCompleted(q, 'remove')).toMatchObject({ seed_remove: true, after_import_mode: 'off' });
 		expect(withCompleted({ ...q, seed_remove: true }, 'keep')).toMatchObject({ seed_remove: false, after_import_mode: 'off' });
+	});
+
+	it('works out which Download Handling settings can apply', () => {
+		const qbit: DownloaderView = { ...saved, id: 3, kind: 'qbittorrent', protocol: 'torrent' };
+		expect(handlingKinds([])).toEqual({ torrent: false, usenet: false, pack: false, wait: false });
+		expect(handlingKinds([saved])).toEqual({ torrent: false, usenet: true, pack: false, wait: false });
+		expect(handlingKinds([saved, qbit])).toEqual({ torrent: true, usenet: true, pack: true, wait: true });
+		expect(handlingKinds([{ ...qbit, kind: 'transmission' }])).toEqual({ torrent: true, usenet: false, pack: false, wait: false });
+		expect(handlingKinds([{ ...saved, kind: 'plugin-torrent', protocol: 'torrent' }])).toEqual({ torrent: true, usenet: false, pack: false, wait: false });
+		// Packs need a qBittorrent HolyArrs may change.
+		expect(handlingKinds([{ ...qbit, writable: false }]).pack).toBe(false);
+		expect(handlingKinds([{ ...qbit, writable_locked: true }]).pack).toBe(false);
+		// A plugin's own download type, such as soulseek, is neither kind.
+		expect(handlingKinds([{ ...saved, kind: 'plugin', protocol: 'soulseek' }])).toEqual({ torrent: false, usenet: false, pack: false, wait: false });
+		// The built-in engines count by their protocol; only a qBittorrent takes packs one episode at a time.
+		expect(handlingKinds([{ ...saved, kind: 'holyarrs-torrent', protocol: 'torrent' }])).toEqual({ torrent: true, usenet: false, pack: false, wait: false });
+		expect(handlingKinds([{ ...saved, kind: 'holyarrs-usenet', protocol: 'usenet' }, { ...saved, id: 9, kind: 'holyarrs-torrent', protocol: 'torrent' }]).wait).toBe(true);
+		expect(handlingKinds([{ ...saved, kind: 'holyarrs-soulseek', protocol: 'soulseek' }, { ...saved, id: 9, kind: 'holyarrs-direct', protocol: 'direct' }])).toEqual({ torrent: false, usenet: false, pack: false, wait: false });
+		// A saved preference still holds the other kind back, so the wait rule stays until it is cleared.
+		expect(handlingKinds([saved], 'torrent').wait).toBe(true);
+		expect(handlingKinds([saved], 'usenet').wait).toBe(true);
+		expect(handlingKinds([saved], 'either').wait).toBe(false);
 	});
 });

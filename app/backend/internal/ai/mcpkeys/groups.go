@@ -64,6 +64,7 @@ var overrides = map[string]Group{
 	"DELETE /api/v1/my/calendar-feed":                Admin, // the person's own link is a key
 	"GET /api/v1/auth/me":                            See,
 	"GET /api/v1/release-files/{id}":                 Control, // reads the .torrent from the Source, like a pick
+	"GET /api/v1/releases/check/{id}/files/{rid}":    Control, // reads the .torrent from the Source, like a pick
 	"POST /api/v1/explore/counts":                    See,     // a read sent as POST
 	"POST /api/v1/explore/strip/counts":              See,
 	"POST /api/v1/live/interest":                     See,
@@ -122,7 +123,7 @@ var roots = []string{"metrics",
 	// the old-app API, below /sonarr/ and /radarr/
 	"calendar", "command", "config", "customformat", "delayprofile", "episode", "exclusions", "importlistexclusion",
 	"downloadclient", "indexer", "language", "languageprofile", "mediacover", "movie", "notification", "qualitydefinition", "qualityprofile",
-	"artist", "queue", "rootfolder", "series", "system", "tag", "wanted", "health", "history", "diskspace", "customfilter", "episodefile", "seasonpass",
+	"artist", "queue", "rootfolder", "series", "system", "tag", "wanted", "health", "history", "parse", "diskspace", "customfilter", "episodefile", "seasonpass",
 	"release", "blocklist", "log", "update", "moviefile",
 }
 
@@ -138,7 +139,7 @@ var adminPrefixes = []string{
 var controlPrefixes = []string{
 	"/api/v1/downloads", "/api/v1/downloaders/", "/api/v1/holding", "/api/v1/needs-decision", "/api/v1/releases",
 	"/api/v1/manual-import", "/api/v1/rename", "/api/v1/imports", "/api/v1/search/", "/api/v1/jobs",
-	"/api/v1/subtitles/", "/api/v1/library/copies/search", "/command", "/queue",
+	"/api/v1/subtitles/", "/api/v1/library/copies/search", "/command", "/queue", "/history/failed",
 }
 
 // settingsPrefixes cover how the app is set up and each person's own setup.

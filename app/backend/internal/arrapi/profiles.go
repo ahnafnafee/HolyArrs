@@ -188,8 +188,9 @@ func cmpOr(a, b string) string {
 }
 
 // listedProfiles are the Pick rules this side lists, with the profile an
-// app sent for each (when one did). Music rules and rules sent to the
-// other side are left out.
+// app sent for each (when one did). Music rules, rules sent to the other
+// side and rules imported from the other app are left out, but imported
+// rules the owner uses for both kinds list on both.
 func (h *handler) listedProfiles(ctx context.Context) ([]mediafiles.PickRules, map[int64]pushedProfile, error) {
 	ps, err := database.Select[mediafiles.PickRules](ctx, h.Store.Read(), "pick_rules", "1=1 ORDER BY id")
 	if err != nil {
@@ -204,7 +205,12 @@ func (h *handler) listedProfiles(ctx context.Context) ([]mediafiles.PickRules, m
 		if mediafiles.IsMusicRules(p.Body) {
 			continue
 		}
-		if pp, ok := pushed[p.ID]; ok && pp.Side != h.side {
+		if app := importedApp(p); app != "" && app != h.side {
+			if !slices.Contains(p.Kinds, h.sideKind()) {
+				continue
+			}
+			delete(pushed, p.ID) // what the other side was sent is not this side's
+		} else if pp, ok := pushed[p.ID]; ok && pp.Side != h.side {
 			continue
 		}
 		out = append(out, p)
@@ -249,13 +255,14 @@ func (h *handler) qualityProfiles(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
+	keys, err := h.formatKeys(ctx, formats)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
 	out := make([]map[string]any, 0, len(ps))
 	for _, p := range ps {
-		if pp, ok := pushed[p.ID]; ok {
-			out = append(out, profileShape(p.ID, pp, formats))
-			continue
-		}
-		out = append(out, h.rulesShape(p, formats))
+		out = append(out, h.listedShape(p, pushed, formats, keys))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -282,11 +289,12 @@ func (h *handler) qualityProfile(w http.ResponseWriter, r *http.Request) {
 			internalError(w, err)
 			return
 		}
-		if pp, ok := pushed[p.ID]; ok {
-			writeJSON(w, http.StatusOK, profileShape(p.ID, pp, formats))
+		keys, err := h.formatKeys(ctx, formats)
+		if err != nil {
+			internalError(w, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, h.rulesShape(p, formats))
+		writeJSON(w, http.StatusOK, h.listedShape(p, pushed, formats, keys))
 		return
 	}
 	notFound(w)
@@ -321,8 +329,9 @@ func (h *handler) profileSchema(w http.ResponseWriter, r *http.Request) {
 }
 
 // profileShape is a sent profile as listed: as sent, under its Pick rules
-// id, with a raw score for every format this side has (0 when it gave none).
-func profileShape(id int64, pp pushedProfile, formats []pushedFormat) map[string]any {
+// id, with a raw score for every format this side has. rest scores the
+// formats it gave none (nil: 0).
+func profileShape(id int64, pp pushedProfile, formats []pushedFormat, rest func(pushedFormat) int) map[string]any {
 	m := asMap(pp.Body)
 	var sent wireProfile
 	_ = json.Unmarshal([]byte(pp.Body), &sent)
@@ -331,7 +340,12 @@ func profileShape(id int64, pp pushedProfile, formats []pushedFormat) map[string
 		score[s.Format] = s.Score
 	}
 	m["id"], m["name"] = id, pp.Name
-	m["formatItems"] = formatItems(formats, func(f pushedFormat) int { return score[f.ID] })
+	m["formatItems"] = formatItems(formats, func(f pushedFormat) int {
+		if s, ok := score[f.ID]; ok || rest == nil {
+			return s
+		}
+		return rest(f)
+	})
 	if m["items"] == nil {
 		m["items"] = []any{}
 	}
@@ -348,7 +362,7 @@ func formatItems(formats []pushedFormat, score func(pushedFormat) int) []map[str
 
 // rulesShape writes Pick rules made in HolyArrs as a profile: this side's
 // qualities in the rules' step order, best last, allowed where their step is.
-func (h *handler) rulesShape(p mediafiles.PickRules, formats []pushedFormat) map[string]any {
+func (h *handler) rulesShape(p mediafiles.PickRules, formats []pushedFormat, keys map[int64][]string) map[string]any {
 	b := p.Body
 	allowed := map[string]bool{}
 	for _, s := range b.Steps {
@@ -373,22 +387,13 @@ func (h *handler) rulesShape(p mediafiles.PickRules, formats []pushedFormat) map
 			cutoff = q.ID
 		}
 	}
-	points := map[string]int{}
-	for _, tp := range b.Traits {
-		points[tp.Trait] = tp.Points
-	}
 	good := 0
 	if b.GoodEnoughPoints != nil {
 		good = *b.GoodEnoughPoints
 	}
 	m := map[string]any{"id": p.ID, "name": p.Name, "upgradeAllowed": true, "cutoff": cutoff, "items": items,
 		"minFormatScore": b.MinPoints, "cutoffFormatScore": good, "minUpgradeFormatScore": b.UpgradeMinPoints,
-		"formatItems": formatItems(formats, func(f pushedFormat) int {
-			if f.TraitID == 0 {
-				return 0
-			}
-			return points[mediafiles.OwnTraitKey(f.TraitID)]
-		})}
+		"formatItems": formatItems(formats, pointsOf(b, keys))}
 	if h.side == "radarr" {
 		lang := map[string]any{"id": -1, "name": "Any"}
 		switch {
@@ -414,9 +419,11 @@ func (h *handler) putProfile(w http.ResponseWriter, r *http.Request) {
 	h.saveProfile(w, r, id)
 }
 
-// ownPushed reads Pick rules this side may change: ones an app sent to it.
-// Others answer 409 (made in HolyArrs, or ready-made) or 404 (missing,
-// music, or sent to the other side). It returns false after answering.
+// ownPushed reads Pick rules this side may change: ones an app sent to it,
+// and ones imported from this side's old app (listed under their own name
+// until an app sends them). Others answer 409 (made in HolyArrs, or
+// ready-made) or 404 (missing, music, or sent or imported for the other
+// side). It returns false after answering.
 func (h *handler) ownPushed(ctx context.Context, w http.ResponseWriter, id int64) (mediafiles.PickRules, pushedProfile, bool) {
 	var p mediafiles.PickRules
 	err := database.Get(ctx, h.Store.Read(), "pick_rules", id, &p)
@@ -428,7 +435,13 @@ func (h *handler) ownPushed(ctx context.Context, w http.ResponseWriter, id int64
 		return p, pushedProfile{}, false
 	}
 	pp, err := profileRow(ctx, h.Store.Read(), id)
+	app := importedApp(p)
 	switch {
+	case errors.Is(err, database.ErrNotFound) && app == h.side:
+		return p, pushedProfile{PickRulesID: id, Side: h.side, Name: p.Name}, true
+	case errors.Is(err, database.ErrNotFound) && app != "" && !slices.Contains(p.Kinds, h.sideKind()):
+		notFound(w)
+		return p, pp, false
 	case errors.Is(err, database.ErrNotFound):
 		message(w, http.StatusConflict, "these Pick rules were made in HolyArrs; only profiles sent through this API can be changed or removed here")
 		return p, pp, false
@@ -484,9 +497,22 @@ func (h *handler) saveProfile(w http.ResponseWriter, r *http.Request, id int64) 
 		internalError(w, err)
 		return
 	}
-	cfg.fold(&body)
 	body.Synced = &mediafiles.SyncedProfile{From: mediafiles.SourceArrAPI, App: h.side, ProfileID: h.side + ":" + in.Name,
 		Name: clipName(in.Name), At: h.now().UTC().Format(time.RFC3339)}
+	if importedApp(old) == h.side {
+		// The link to the import stays, so importing again updates these
+		// rules instead of making a copy.
+		if body, err = h.keepImported(ctx, old, oldRow, body, in); err != nil {
+			internalError(w, err)
+			return
+		}
+		body.Synced = old.Body.Synced
+	} else {
+		// A profile has no sizes, waits or repack choice of its own; those
+		// come from this side's settings. An imported profile keeps the ones
+		// it has: a settings call applies them to it when one really changes.
+		cfg.fold(&body)
+	}
 	by := actor(r)
 	var saved mediafiles.PickRules
 	if id != 0 {
@@ -521,11 +547,20 @@ func (h *handler) saveProfile(w http.ResponseWriter, r *http.Request, id int64) 
 		internalError(w, err)
 		return
 	}
+	var rest func(pushedFormat) int
+	if importedApp(saved) != "" {
+		keys, err := h.formatKeys(ctx, formats)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		rest = pointsOf(saved.Body, keys)
+	}
 	code := http.StatusAccepted
 	if id == 0 {
 		code = http.StatusCreated
 	}
-	writeJSON(w, code, profileShape(saved.ID, pp, formats))
+	writeJSON(w, code, profileShape(saved.ID, pp, formats, rest))
 }
 
 // freeRulesName finds a Pick rules name no other rules (not self) hold:

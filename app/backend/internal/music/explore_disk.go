@@ -68,29 +68,19 @@ func (h *Handlers) musicDiskRead(ctx context.Context, prefix string, ids []strin
 	default:
 		return out
 	}
-	for len(ids) > 0 {
-		part := ids[:min(400, len(ids))]
-		ids = ids[len(part):]
-		args := make([]any, 0, len(part)+1)
-		for _, id := range part {
-			args = append(args, musicDiskPrefix+prefix+id)
+	keys := make([]string, 0, len(ids))
+	for _, id := range ids {
+		keys = append(keys, musicDiskPrefix+prefix+id)
+	}
+	// GetMany unpacks the rows the daily pass has compressed.
+	kept, err := metadata.LookupCache{Store: h.Store}.GetMany(ctx, keys, now)
+	if err != nil {
+		return out
+	}
+	for k, b := range kept {
+		if v, ok := musicDiskDecode(prefix, b); ok {
+			out[strings.TrimPrefix(k, musicDiskPrefix+prefix)] = v
 		}
-		args = append(args, database.FormatTime(now))
-		rows, err := h.Store.Read().QueryContext(ctx, "SELECT key, body FROM lookup_cache WHERE key IN (?"+strings.Repeat(",?", len(part)-1)+") AND expires_at > ?", args...)
-		if err != nil {
-			return out
-		}
-		for rows.Next() {
-			var k string
-			var b []byte
-			if rows.Scan(&k, &b) != nil {
-				continue
-			}
-			if v, ok := musicDiskDecode(prefix, b); ok {
-				out[strings.TrimPrefix(k, musicDiskPrefix+prefix)] = v
-			}
-		}
-		rows.Close()
 	}
 	return out
 }
@@ -101,7 +91,8 @@ func (h *Handlers) musicDiskWrite(ctx context.Context, prefix string, vals map[s
 		return
 	}
 	at, exp := database.FormatTime(now), database.FormatTime(now.Add(musicArtistTTL))
-	_ = h.Store.Write(ctx, func(tx *sql.Tx) error {
+	// Bookkeeping like the metadata lookups, so saving one keeps the Home revision.
+	_ = h.Store.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		for id, v := range vals {
 			b, err := json.Marshal(v)
 			if err != nil {

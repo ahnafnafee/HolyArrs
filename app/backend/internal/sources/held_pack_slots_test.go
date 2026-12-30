@@ -271,3 +271,32 @@ func TestHeldAlbum_NoPickListStillChosenForEveryTrack(t *testing.T) {
 		})
 	}
 }
+
+// One episode's copy got protected during the wait, so the pack cannot settle:
+// the other episodes go back to looking instead of waiting for good.
+func TestHeldPack_ProtectedEpisodeFreesTheRest(t *testing.T) {
+	feed := ""
+	f, sr := heldPackShow(t, &feed)
+	err := f.s.Write(t.Context(), func(tx *sql.Tx) error {
+		id := f.slots["S01E01"]
+		fl := &mediafiles.File{SlotIDs: []int64{id}, VersionID: f.verID, RelativePath: "a.mkv", Size: 1, AddedAt: time.Now(), Protected: true,
+			Languages: []string{}, MediaInfo: map[string]any{}, Origin: "imported", PlacedBy: "copy", Role: "main", State: "present"}
+		if _, err := database.Insert(tx, "files", fl, domain.System); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE slots SET file_id = ? WHERE id = ?", fl.ID, id)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	endWait(t, f.fixture)
+	for range 2 { // the first passes the pack over, the second frees who waited on it
+		runKind(t, f.fixture, sr, jobs.KindGrabHeld, nil, nil)
+	}
+	for _, ep := range heldPackEps[1:] {
+		if st := f.state(t, ep); st != mediafiles.SlotWanted {
+			t.Errorf("%s is %s, want wanted", ep, st)
+		}
+	}
+}

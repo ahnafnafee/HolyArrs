@@ -32,7 +32,7 @@ func TestRecheckAdoptedPoints(t *testing.T) {
 	for _, file := range []string{"S01E01.2160p.WEB-DL", "S01E02.2160p", "S02E01.2160p.WEB-DL", "S02E02.2160p.WEB-DL", "S02E03.2160p.WEB-DL", "S01E03.Premium.2160p.WEB-DL"} {
 		writeFile(t, filepath.Join(lf.Path, folder, "Lab.Show."+file+".mkv"), "video")
 	}
-	a := &ShowAdoption{FolderName: folder, LibraryPath: lf.Path}
+	a := &ShowAdoption{FolderName: folder}
 	id, _, err := svc.AddShow(ctx, "tmdb:100", ShowAddOptions{LibraryFolderID: lf.ID, PickRulesID: imp.PickRules.ID, WhyAdded: "import", Seasons: library.SeasonsAll, Adopt: a}, domain.System)
 	if err != nil || a.Episodes != 6 {
 		t.Fatalf("adopted %d, unknown %v: %v", a.Episodes, a.Unknown, err)

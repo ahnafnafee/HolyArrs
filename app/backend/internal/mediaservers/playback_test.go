@@ -207,7 +207,6 @@ func TestPlaybackRequiresOwnerSession(t *testing.T) {
 		suffix string
 		body   string
 	}{
-		{"GET", "/playback", ""},
 		{"PUT", "/playback", `{"enabled":true}`},
 		{"DELETE", "/playback", ""},
 		{"PUT", "", `{"name":"Plex","monitor_playback":true}`},
@@ -223,6 +222,37 @@ func TestPlaybackRequiresOwnerSession(t *testing.T) {
 			mux.ServeHTTP(res, r)
 			if res.Code != http.StatusForbidden {
 				t.Fatalf("%s as %s via %s got %d", attempt.method, caller.Role, caller.Via, res.Code)
+			}
+		}
+	}
+}
+
+// Admins may read playback and the sources list; members and keys may not.
+func TestPlaybackReadsAreForOwnerAndAdmin(t *testing.T) {
+	w := newWorld(t)
+	h := Handlers{Store: w.s, Vault: w.v}
+	on := true
+	m, err := Add(t.Context(), w.s, w.v, Input{Name: "Plex", Kind: "plex", URL: "http://localhost:32400", Token: tok, MonitorPlayback: &on}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	h.Routes(mux)
+	path := "/api/v1/media-servers/" + strconv.FormatInt(m.ID, 10) + "/playback"
+	for _, p := range []string{path, "/api/v1/media-servers/playback-sources"} {
+		for caller, want := range map[string]int{"member": 403, "admin": 200, "owner": 200, "key": 403} {
+			c := webserver.Caller{Role: caller, Via: "session"}
+			if caller == "key" {
+				c = webserver.Caller{Role: webserver.RoleOwner, Via: "api_key", Scopes: []string{webserver.ScopeAdmin}}
+			}
+			ctx := webserver.ContextWith(context.Background(), c)
+			res := httptest.NewRecorder()
+			mux.ServeHTTP(res, httptest.NewRequestWithContext(ctx, "GET", p, nil))
+			if p == path && want == 200 && res.Code == 403 || p != path && res.Code != want {
+				t.Fatalf("GET %s as %s got %d, want %d", p, caller, res.Code, want)
+			}
+			if p != path && want == 200 && (strings.Contains(res.Body.String(), "url") || !strings.Contains(res.Body.String(), `"name":"Plex"`)) {
+				t.Fatalf("sources as %s should list the server by id, name and kind only: %s", caller, res.Body)
 			}
 		}
 	}
@@ -369,5 +399,43 @@ func TestPlaybackCountsPlaysPerLibrary(t *testing.T) {
 	}
 	if one := readPlaybackForTest(t, w, m, playbackFilter{library: "Movies"}, start.Add(2*time.Hour)); one.Plays != 1 || len(one.History) != 1 || one.History[0].Library != "Movies" {
 		t.Fatalf("library filter: plays=%d history=%+v", one.Plays, one.History)
+	}
+}
+
+// The headline method agrees with the decisions details shows: a repackaged file
+// whose tracks are both copied is a direct stream, from the TranscodeSession or,
+// without one, from the streams.
+func TestPlexPlaybackMethod(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, want string
+	}{
+		{name: "both tracks copied", want: "direct_stream", body: `<TranscodeSession videoDecision="copy" audioDecision="copy"/><Media><Part decision="transcode"/></Media>`},
+		{name: "video re-encoded", want: "transcode", body: `<TranscodeSession videoDecision="transcode" audioDecision="copy"/><Media><Part decision="transcode"/></Media>`},
+		{name: "audio re-encoded", want: "transcode", body: `<TranscodeSession videoDecision="Copy" audioDecision="Transcode"/><Media><Part decision="transcode"/></Media>`},
+		{name: "streams copied, no TranscodeSession", want: "direct_stream", body: `<Media><Part decision="transcode"><Stream streamType="1" selected="1" decision="copy"/><Stream streamType="2" selected="1" decision="copy"/></Part></Media>`},
+		{name: "video copied, no audio track", want: "direct_stream", body: `<TranscodeSession videoDecision="copy"/><Media><Part decision="transcode"/></Media>`},
+		{name: "tracks marked directstream", want: "direct_stream", body: `<TranscodeSession videoDecision="directstream" audioDecision="directstream"/><Media><Part decision="transcode"/></Media>`},
+		{name: "streams marked directplay", want: "direct_stream", body: `<Media><Part decision="transcode"><Stream streamType="1" selected="1" decision="directplay"/><Stream streamType="2" selected="1" decision="directplay"/></Part></Media>`},
+		{name: "video copied, audio stream not selected", want: "transcode", body: `<Media><Part decision="transcode"><Stream streamType="1" selected="1" decision="copy"/><Stream streamType="2" decision="transcode"/></Part></Media>`},
+		{name: "tracks copied, subtitles converted", want: "direct_stream", body: `<TranscodeSession videoDecision="copy" audioDecision="copy" subtitleDecision="transcode"/><Media><Part decision="transcode"/></Media>`},
+		{name: "audio copied, video stream not selected", want: "transcode", body: `<Media><Part decision="transcode"><Stream streamType="1" decision="transcode"/><Stream streamType="2" selected="1" decision="copy"/></Part></Media>`},
+		{name: "subtitles burned in", want: "transcode", body: `<TranscodeSession videoDecision="transcode" audioDecision="copy" subtitleDecision="burn"/><Media><Part decision="transcode"/></Media>`},
+		{name: "no decisions", want: "transcode", body: `<Media><Part decision="transcode"/></Media>`},
+		{name: "direct play", want: "direct_play", body: `<Media><Part decision="directplay"/></Media>`},
+		{name: "streams direct played, no part decision", want: "direct_play", body: `<Media><Part><Stream streamType="1" selected="1" decision="directplay"/><Stream streamType="2" selected="1" decision="directplay"/></Part></Media>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			xml := `<MediaContainer size="1"><Video type="movie" ratingKey="18" sessionKey="1" title="The Matrix" duration="60000">` +
+				`<User id="1" title="Alex"/><Player title="TV" state="playing"/><Session id="s1"/>` + tc.body + `</Video></MediaContainer>`
+			got, err := parsePlayback([]byte(xml))
+			if err != nil || len(got) != 1 {
+				t.Fatalf("parsePlayback = %d sessions, %v", len(got), err)
+			}
+			for _, s := range got {
+				if s.method != tc.want {
+					t.Fatalf("method = %q, want %q (details %+v)", s.method, tc.want, s.details)
+				}
+			}
+		})
 	}
 }

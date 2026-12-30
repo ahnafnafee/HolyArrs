@@ -55,7 +55,8 @@ Releases and files under those words now count as this movie. Each one is one mo
 | --- | --- |
 | Every 15 min | Reads the newest releases from each Indexer with its feed on. A release that fits a movie you want is judged by its Quality Rules, then chosen or held. Releases for other movies, and for movies with **Keep up to date** off, are dropped. |
 | Each night | Searches up to 20 missing titles, longest unsearched first. Skips movies not out yet, movies already downloading, and movies with **Keep up to date** off. |
-| Always | A copy below **Good enough** keeps looking. A better release replaces it. The release your copy came from, found again on another Indexer or over Usenet instead of torrent, never counts as better. |
+| Nothing found for a missing movie | HolyArrs asks once more under the year before (`The Conformist 1970` for a 1971 movie), then under the year after unless that is still to come. Many releases carry the year a film was first shown. Each year costs one search on each Indexer, or two when the movie also has a name in another language and its own finds nothing there. Only a release that names a year at most one off counts. When another film of that name could be meant, or HolyArrs cannot check, it waits for you in **Choose a release**. A release one year off that comes from a feed or the normal search also waits when another film could be meant. By itself HolyArrs does this on the first search, then about once a week. **Search now** does it every time. An Indexer close to its search limit is left out. |
+| Always | A copy below **Good enough** keeps looking. A better release replaces it. A copy in none of the audio languages its Quality Rules want is never good enough, whatever its points. A release in one of them replaces it at the same or a better quality. A copy you have also reaches the good enough points when its audio tracks and size give it them, not only its name. The release your copy came from, found again on another Indexer or over Usenet instead of torrent, never counts as better. |
 
 To search every missing title now, open **Library**, filter to **Missing** and press **Search all missing**. HolyArrs says how many titles it will search and asks first.
 
@@ -82,7 +83,7 @@ Both lists have **Clear all**, which asks first.
 
 ### Usenet or torrent first
 
-**Prefer** in the Quality Rules' **Waiting** card makes Usenet or torrent win a tie. Turn on **Preferred protocol first** to make it win over a higher step or more points too. The other protocol is then used only when nothing on the preferred one passes. A wanted language and normal audio still come first, and a file that came on the preferred protocol is not replaced by a release on the other one.
+**Prefer** in the Quality Rules' **Waiting** card makes Usenet or torrent win a tie. With **Either**, the Indexer's priority decides, then Usenet wins, because a torrent also needs seeders. Turn on **Preferred protocol first** to make it win over a higher step or more points too. The other protocol is then used only when nothing on the preferred one passes. A wanted language and normal audio still come first, and a file that came on the preferred protocol is not replaced by a release on the other one.
 
 ## Fake and early releases
 
@@ -93,9 +94,13 @@ HolyArrs turns these away with a plain reason and takes the next good release.
 | Early | Posted before the movie's first date, beyond 24 h of grace for time zones. When you search yourself, you get a warning and decide. |
 | Too small | Under 1 MB per minute of the movie, or under 20 MB when the length is unknown. |
 | File kind | A program in the name (`movie.mkv.exe`), a password-locked archive, a sample or a disc image. |
-| At import | An empty file, a file far too small for its length, a download much smaller than its release said, or an MKV or MP4 video that is cut off or has lost its index (a download that stopped early). The release is turned down and the next one taken. |
+| At import | An empty file, a file far too small for its length, a download much smaller than its release said, a picture smaller than the size the name says, or an MKV or MP4 video that is cut off or has lost its index (a download that stopped early). The release is turned down and the next one taken. |
+
+A movie or episode with no audio track at all (MKV, WebM or MP4) waits in Review, and a copy you already have stays in place. A silent film can be brought in from there by hand. Two settings below change this: with **Turn down fakes by size and file type** off it is imported unless the Version asks for a language, and with **Turn down downloads with the wrong audio** on it is turned down when the Version asks for a language. An episode that is also smaller than its pack says is turned down as a fake.
 
 A file HolyArrs cannot read is not called a fake. It waits for you on [Downloads](downloads.md).
+
+The size check reads the picture from the file and compares it with the size in the release name, or in the file name when the release name gives none. The reason names what was read, for example `file is 1440p (2560x1440), the Release name said 2160p`. A widescreen file cut to 1920x800 or 3840x1600 still counts as 1080p or 2160p, and a DVD with stretched pixels counts by the width it is shown at. A file that really is 540p, 1440p or 4320p passes when its name says so. Your Quality Rules still judge a 1440p file as 1080p, a 540p file as SD and a 4320p file as 2160p.
 
 The cut-off check reads only the start and the structure of MKV, WebM and MP4 files. It does not find damage in the middle of a video, and files of other kinds are let through unchecked.
 
@@ -131,13 +136,14 @@ The page also has **Check feeds now** and **Find a better copy for all**, which 
 
 | Setting | What it does | Default | Change it when |
 | --- | --- | --- | --- |
-| Titles to search each night | Longest unsearched first, 0 to 500. 0 turns it off. | 20 | Your Indexers limit searches, or you have a large backlog. |
+| Titles to search each night | Longest unsearched first, 0 to 500. 0 turns it off. An album or season counts once, however much of it is missing. | 20 | Your Indexers limit searches, or you have a large backlog. |
 | Also find better copies each night | The nightly search also covers titles below Good enough. | Off | You want upgrades without waiting for feeds. |
 | Check Indexer feeds every (minutes) | 10 to 120. 0 turns them off. | 15 | An Indexer limits requests. |
 | Turn down Releases posted before release | The early check. | On | Rarely. |
 | Hours a Release may be early | Grace for time zones, 0 to 720. | 24 | Good releases get turned away as early. |
-| Turn down fakes by size and file type | Size and file kind checks, and the empty and cut-off file checks at import. | On | Rarely. |
-| Turn down downloads with the wrong audio | When every audio track names its language and the Version's languages are not all there, the Release is turned down for that movie or episode, removed like a failed download and the search runs again. A file with an unnamed or unreadable track still waits in Review, and so does a Release you chose yourself. | Off | Names like MULTi or DUAL often bring files without your language. |
+| Turn down fakes by size and file type | Size and file kind checks, and the empty, cut-off and no-sound file checks at import. | On | Rarely. |
+| Turn down downloads with the wrong audio | When every audio track names its language and the Version's languages are not all there, the Release is turned down for that movie or episode, removed like a failed download and the search runs again. A file with no audio track is turned down too. A file with an unnamed or unreadable track still waits in Review, and so does a Release you chose yourself. | Off | Names like MULTi or DUAL often bring files without your language. |
+| Skip Releases that don't name the audio language | When a Version, or the Quality Rules it follows, need an audio language, a name with only MULTI or DUAL, or with no language and an unknown original one, is never picked on its own. Rules where **The original language is fine** is on still take them. Off: names that show the language come first. | Off | DUAL or MULTI names keep bringing files without your language. |
 | Check file sizes at import | Smallest sizes and the release size check at import. | On | Rarely. |
 | Smallest video file to import (MB) | 0 uses 1 MB per minute of the movie. Any other value replaces that. | 0 | Short films get refused. |
 | Hold Releases of unknown size or date for you | Automatic searches keep such releases for your choice. | Off | Your Indexers often omit size or date. |

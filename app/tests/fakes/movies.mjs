@@ -34,9 +34,9 @@ export const tmdbMovies = [
 	// The subtitle tests adopt this one from disk (subtitles.spec.ts).
 	{ id: 900015, title: 'Quill Atlas', release_date: '2011-05-05', imdb_id: 'tt9000150', overview: 'An atlas that redraws itself with a quill.', dates: [[3, '2011-05-05'], [4, '2011-07-01']] },
 	// The old Radarr's one movie the move test adopts in place (move.spec.ts).
-	{ id: 900016, title: 'Lodestone Ferry', release_date: '2010-06-06', imdb_id: 'tt9000160', overview: 'A ferry that only sails toward north.', dates: [[3, '2010-06-06'], [4, '2010-08-01']] },
+	{ id: 900016, title: 'Lodestone Ferry', release_date: '2010-06-06', imdb_id: 'tt9000160', overview: 'A ferry that only sails toward north.', dates: [[3, '2010-06-06'], [4, '2010-08-01']], collection: { id: 900100, name: 'Lodestone Collection' } },
 	{ id: 900004, title: 'Glass Meridian', release_date: '2021-03-03', imdb_id: 'tt9000040', overview: 'A line of glass towers marks noon across a desert.', dates: [[3, '2021-03-03'], [4, '2021-05-01']] },
-	// One movie series (library-tools.spec.ts removes it): the only movies with belongs_to_collection.
+	// One movie series (library-tools.spec.ts removes it): the only movies with belongs_to_collection besides Lodestone Ferry.
 	{ id: 900021, title: 'Brumwick Gate', release_date: '2008-09-09', imdb_id: 'tt9000210', overview: 'A town gate that opens onto a different town each night.', dates: [[3, '2008-09-09'], [4, '2008-12-01']], collection: { id: 950001, name: 'The Brumwick Films' } },
 	{ id: 900022, title: 'Brumwick Gate Again', release_date: '2012-10-10', imdb_id: 'tt9000220', overview: 'The gate opens once more, onto the town it left.', dates: [[3, '2012-10-10'], [4, '2013-01-01']], collection: { id: 950001, name: 'The Brumwick Films' } },
 	// Only library-editions.spec.ts uses this one: a Director's Cut named for Plex.
@@ -66,6 +66,9 @@ export const tmdbMovies = [
 	// On a member's Plex watchlist only: the first is asked, the second held back by their weekly limit of one.
 	{ id: 900105, title: 'Juniper Lantern', release_date: '2013-05-05', imdb_id: 'tt9001050', overview: 'A lantern that lights only the paths nobody took.', dates: [[3, '2013-05-05'], [4, '2013-07-01']] },
 	{ id: 900106, title: 'Quill Aqueduct', release_date: '2014-08-08', imdb_id: 'tt9001060', overview: 'Water that writes letters as it runs downhill.', dates: [[3, '2014-08-08'], [4, '2014-10-01']] },
+	// Only change-match.spec.ts uses these: two movies with one name, the wrong one adopted first.
+	{ id: 900721, title: 'Tin Observatory', release_date: '1972-04-04', imdb_id: 'tt9007210', overview: 'A tin dome that sees only the stars of 1972.', dates: [[3, '1972-04-04'], [4, '1999-05-01']] },
+	{ id: 900722, title: 'Tin Observatory', release_date: '2024-04-04', imdb_id: 'tt9007220', overview: 'The tin dome opens again, onto a new sky.', dates: [[3, '2024-04-04'], [4, '2024-06-01']] },
 	// Only trailers.spec.ts uses these, the only movies with trailers. videos: [YouTube key, name, official];
 	// trailer is the metadata server's pick. How the fake YouTube answers each key is in fakeYouTube.
 	{ id: 900501, title: 'Lumen Cistern', release_date: '2016-03-03', imdb_id: 'tt9005010', overview: 'A cistern that fills with light instead of rain.', dates: [[3, '2016-03-03'], [4, '2016-05-01']], trailer: 'lumenCist01', videos: [['lumenCist01', 'Lumen Cistern official trailer', true]] },
@@ -81,7 +84,10 @@ export const tmdbMovies = [
 	// Only decisions.spec.ts: approved, found and downloaded; the member sees each step.
 	{ id: 900604, title: 'Cobalt Weathervane', release_date: '2018-03-03', imdb_id: 'tt9006040', overview: 'A weathervane that points to whoever is lost.', dates: [[3, '2018-03-03'], [4, '2018-05-01']] },
 	// Only decisions.spec.ts: the same, through a qBittorrent stand-in such as Decypharr.
-	{ id: 900605, title: 'Saffron Ferrywheel', release_date: '2019-04-04', imdb_id: 'tt9006050', overview: 'A ferry that turns like a wheel between two banks.', dates: [[3, '2019-04-04'], [4, '2019-06-01']] }
+	{ id: 900605, title: 'Saffron Ferrywheel', release_date: '2019-04-04', imdb_id: 'tt9006050', overview: 'A ferry that turns like a wheel between two banks.', dates: [[3, '2019-04-04'], [4, '2019-06-01']] },
+	// Only remove-main-version.spec.ts uses these: Main's file deleted, then Main removed.
+	{ id: 901553, title: 'Tansy Gondola', release_date: '2012-03-03', imdb_id: 'tt9015530', overview: 'A gondola that hangs from a field of yellow flowers.', dates: [[3, '2012-03-03'], [4, '2012-05-01']] },
+	{ id: 901554, title: 'Umber Turnstile', release_date: '2013-04-04', imdb_id: 'tt9015540', overview: 'A turnstile that lets one person through each autumn.', dates: [[3, '2013-04-04'], [4, '2013-06-01']] }
 ];
 
 /**

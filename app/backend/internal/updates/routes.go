@@ -3,6 +3,7 @@ package updates
 import (
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
@@ -14,6 +15,8 @@ type Handlers struct {
 	// ImageVersion is the image's own program version ("Go back" without a
 	// kept download returns to it).
 	ImageVersion string
+	// opened is when these routes began to answer.
+	opened time.Time
 }
 
 // Routes adds the update routes.

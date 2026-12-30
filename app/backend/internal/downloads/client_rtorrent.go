@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -47,6 +46,8 @@ var rtorrentFields = []string{
 type RTorrent struct {
 	Category string
 	Others   []string // more categories that are also ours
+	// SentWith names the category HolyArrs sent one torrent with (see sentWith).
+	SentWith func(ctx context.Context, id string) string
 	// PathMap and SaveRoot tell where HolyArrs sees the files, so a remove that
 	// asks for the files can delete them here. rTorrent cannot delete them.
 	PathMap  []domain.PathMap
@@ -199,7 +200,7 @@ func (r *RTorrent) Get(ctx context.Context, id string) (Job, error) {
 		return Job{}, err
 	}
 	j := r.job(row)
-	v, err := r.call(ctx, "f.multicall", strings.ToUpper(row.hash), "", "f.path=", "f.size_bytes=", "f.completed_chunks=", "f.size_chunks=")
+	v, err := r.call(ctx, "f.multicall", strings.ToUpper(row.hash), "", "f.path=", "f.size_bytes=", "f.completed_chunks=", "f.size_chunks=", "f.priority=")
 	if err != nil {
 		return Job{}, rtNotFound(err)
 	}
@@ -222,7 +223,7 @@ func (r *RTorrent) Get(ctx context.Context, id string) (Job, error) {
 		if total := asInt(cols[3]); total > 0 {
 			progress = max(0, min(1, float64(asInt(cols[2]))/float64(total)))
 		}
-		j.Files = append(j.Files, File{Name: name, Size: max(0, asInt(cols[1])), Progress: progress})
+		j.Files = append(j.Files, File{Name: name, Size: max(0, asInt(cols[1])), Progress: progress, Priority: onPriority(len(cols) < 5 || asInt(cols[4]) > 0)})
 	}
 	return j, nil
 }
@@ -278,7 +279,7 @@ func (r *RTorrent) Add(ctx context.Context, req AddRequest) (string, error) {
 		expected, method, payload = h, "load.raw_start", b
 	}
 	if req.Skip[expected] {
-		return "", errors.New("the torrent belongs to another download")
+		return "", torrentTaken{expected}
 	}
 	if j, err := r.Get(ctx, expected); err == nil {
 		if !labelIs(j.Category, req.Category) {
@@ -340,7 +341,8 @@ func (r *RTorrent) Remove(ctx context.Context, id string, deleteFiles bool) erro
 	if err != nil {
 		return err
 	}
-	if r.Category != "" && !labelIs(row.label, r.Category) && !slices.ContainsFunc(r.Others, func(c string) bool { return labelIs(row.label, c) }) {
+	ours := oursFor(ctx, r.SentWith, row.hash, r.Category, r.Others)
+	if r.Category != "" && !labelIn(row.label, ours) {
 		return errors.New("refusing to remove a torrent outside the configured category")
 	}
 	var target filesTarget
@@ -357,7 +359,7 @@ func (r *RTorrent) Remove(ctx context.Context, id string, deleteFiles bool) erro
 			why = "HolyArrs could not read its Library folders"
 		}
 		if why == "" {
-			target, why = r.deleteTarget(row, others, keep)
+			target, why = r.deleteTarget(row, others, ours, keep)
 		}
 	}
 	if _, err := r.call(ctx, "d.erase", strings.ToUpper(row.hash)); err != nil {

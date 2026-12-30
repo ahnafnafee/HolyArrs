@@ -246,6 +246,25 @@ test('a Try the next Release after changed by hand is kept, and the save says wh
 	await expect(saved).toBeVisible();
 });
 
+// With only Usenet Downloaders, settings that do something only for torrents are left out. The import tests may
+// have added a torrent one before this file runs, so the page is told of the Usenet ones only.
+test('Download Handling leaves out torrent settings while only Usenet Downloaders are added', async () => {
+	await page.route('**/api/v1/downloaders', async (route) => {
+		const res = await route.fetch();
+		const { downloaders, ...rest } = (await res.json()) as { downloaders: { protocol: string }[] };
+		await route.fulfill({ response: res, json: { ...rest, downloaders: downloaders.filter((d) => d.protocol === 'usenet') } });
+	});
+	await page.goto('/settings/download-handling');
+	await expect(page.locator('#wrong-card details.advanced > summary')).toBeVisible();
+	await openAdvanced(page.locator('#wrong-card'));
+	await expect(page.getByLabel('Stalled after')).toBeVisible();
+	await expect(page.locator('#pack-episodes')).toHaveCount(0);
+	await expect(page.locator('#remove-stalled')).toHaveCount(0);
+	await expect(page.locator('#dead-rule')).toHaveCount(0);
+	await expect(page.locator('#st-prefer')).toHaveCount(0);
+	await page.unroute('**/api/v1/downloaders');
+});
+
 test('a movie downloads through qBittorrent; Mark failed sends the next Release by itself', async () => {
 	await page.goto('/settings/downloaders');
 	// A new qBittorrent needs its API key; the fake one accepts any.
@@ -300,6 +319,17 @@ test('a movie downloads through qBittorrent; Mark failed sends the next Release 
 	await expect(td).toContainText('marked failed by');
 });
 
+
+// Once a qBittorrent is added, the torrent settings and the Usenet or torrent preference show again.
+test('Download Handling shows torrent settings again once a qBittorrent is added', async () => {
+	await page.goto('/settings/download-handling');
+	await expect(page.locator('#wrong-card details.advanced > summary')).toBeVisible();
+	await openAdvanced(page.locator('#wrong-card'));
+	await expect(page.locator('#pack-episodes')).toBeVisible();
+	await expect(page.locator('#remove-stalled')).toBeVisible();
+	await expect(page.locator('#dead-rule')).toBeVisible();
+	await expect(page.locator('#st-prefer')).toBeVisible();
+});
 test('the Downloaders page and the Downloads screen pass the accessibility scan and fit a phone', async ({ browser }) => {
 	for (const scheme of ['light', 'dark'] as const) {
 		const ctx = await browser.newContext({ colorScheme: scheme });
@@ -376,4 +406,27 @@ test('tags are set on a Downloader and on a title, and shown where they are kept
 	}
 	await page.goto('/settings/downloaders');
 	await expect(row('Lab SABnzbd').getByTestId('downloader-tags')).toHaveCount(0);
+});
+
+test('space for unpacking is optional and saves a separate output folder', async () => {
+	test.skip(!process.env.HOLYARRS_FLAGS?.split(',').includes('unpack_space'), 'Held back');
+	await page.goto('/settings/download-handling');
+	const toggle = page.getByTestId('reserve-space');
+	await expect(toggle).not.toBeChecked();
+	await toggle.check();
+	const download = page.locator('input[id^="space-from-"]').filter({ visible: true }).first();
+	const output = page.locator('input[id^="space-to-"]').first();
+	await download.fill('/downloads');
+	await output.fill('/unpack');
+	await page.locator('#space-estimate').fill('152');
+	const save = page.getByTestId('savebar').getByRole('button', { name: 'Save' });
+	await save.click();
+	await expect(page.getByText('Downloader settings saved')).toBeVisible();
+	await page.reload();
+	await expect(toggle).toBeChecked();
+	await expect(output).toHaveValue('/unpack');
+	await expect(page.locator('#space-estimate')).toHaveValue('152');
+	await toggle.uncheck();
+	await save.click();
+	await expect(page.getByText('Downloader settings saved')).toBeVisible();
 });

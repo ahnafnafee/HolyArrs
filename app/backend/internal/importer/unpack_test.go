@@ -59,6 +59,13 @@ func rar4(name string, data []byte, total int, splitBefore, splitAfter, compress
 func packedWorld(t *testing.T, files map[string][]byte) world {
 	t.Helper()
 	w := setup(t)
+	packDownload(t, w, files)
+	return w
+}
+
+// packDownload puts files in the download in place of the movie.
+func packDownload(t *testing.T, w world, files map[string][]byte) {
+	t.Helper()
 	if err := os.Remove(filepath.Join(w.dl, relName+".mkv")); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +91,6 @@ func packedWorld(t *testing.T, files map[string][]byte) world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return w
 }
 
 func snapshot(root string) map[string]string {

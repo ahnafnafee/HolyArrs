@@ -207,6 +207,7 @@ type slimTitle struct {
 	LanguageProfileID, ArtistName, Name, MetadataProfileID, ArtistMetadataID      any
 	Seasons                                                                       slimSeasons
 	MovieFile                                                                     *slimFile
+	Collection                                                                    slimCollection
 	// Statistics is only read for an artist's file count (the folder step).
 	Statistics *struct{ TrackFileCount any }
 }
@@ -235,16 +236,28 @@ func (s *slimSeasons) UnmarshalJSON(b []byte) error {
 }
 
 // slimFile is a movie's file: its name, recorded quality and the release
-// it came from (scene name and group).
+// it came from (scene name, group and indexer flags).
 type slimFile struct {
-	ID, RelativePath, Quality, SceneName, ReleaseGroup any
-	ok                                                 bool
+	ID, RelativePath, Quality, SceneName, ReleaseGroup, IndexerFlags any
+	ok                                                               bool
 }
 
 func (f *slimFile) UnmarshalJSON(b []byte) error {
-	var v struct{ ID, RelativePath, Quality, SceneName, ReleaseGroup any }
+	var v struct{ ID, RelativePath, Quality, SceneName, ReleaseGroup, IndexerFlags any }
 	if decodeNumbers(b, &v) == nil {
-		f.ID, f.RelativePath, f.Quality, f.SceneName, f.ReleaseGroup, f.ok = v.ID, v.RelativePath, v.Quality, v.SceneName, v.ReleaseGroup, true
+		f.ID, f.RelativePath, f.Quality, f.SceneName, f.ReleaseGroup, f.IndexerFlags, f.ok = v.ID, v.RelativePath, v.Quality, v.SceneName, v.ReleaseGroup, v.IndexerFlags, true
+	}
+	return nil
+}
+
+// slimCollection is the TMDB id of the collection a movie is in; anything but
+// an object reads as none.
+type slimCollection struct{ tmdb any }
+
+func (c *slimCollection) UnmarshalJSON(b []byte) error {
+	var v struct{ TmdbID any }
+	if decodeNumbers(b, &v) == nil {
+		c.tmdb = v.TmdbID
 	}
 	return nil
 }
@@ -257,7 +270,8 @@ func (t *slimTitle) row() map[string]any {
 		"tmdbid": t.TmdbID, "imdbid": t.ImdbID, "tvdbid": t.TvdbID, "tvmazeid": t.TvMazeID, "foreignartistid": t.ForeignArtistID,
 		"title": t.Title, "year": t.Year, "minimumavailability": t.MinimumAvailability, "seriestype": t.SeriesType,
 		"seasonfolder": t.SeasonFolder, "monitornewitems": t.MonitorNewItems, "languageprofileid": t.LanguageProfileID,
-		"artistname": t.ArtistName, "name": t.Name, "metadataprofileid": t.MetadataProfileID, "artistmetadataid": t.ArtistMetadataID} {
+		"artistname": t.ArtistName, "name": t.Name, "metadataprofileid": t.MetadataProfileID, "artistmetadataid": t.ArtistMetadataID,
+		"collectiontmdbid": t.Collection.tmdb} {
 		if v != nil {
 			m[k] = v
 		}
@@ -279,6 +293,9 @@ func (t *slimTitle) row() map[string]any {
 		}
 		if t.MovieFile.ReleaseGroup != nil {
 			f["releasegroup"] = t.MovieFile.ReleaseGroup
+		}
+		if t.MovieFile.IndexerFlags != nil {
+			f["indexerflags"] = t.MovieFile.IndexerFlags
 		}
 		m["moviefile"] = f
 	}
@@ -321,7 +338,7 @@ func decodeNumbers(b []byte, v any) error {
 // file and episode lists; an episode is kept when it has a file or is
 // switched off.
 func keepEpisodeFile(m map[string]any) map[string]any {
-	return pick(m, []string{"id", "relativepath", "quality", "scenename", "releasegroup"})
+	return pick(m, []string{"id", "relativepath", "quality", "scenename", "releasegroup", "indexerflags"})
 }
 
 func keepEpisode(m map[string]any) map[string]any {

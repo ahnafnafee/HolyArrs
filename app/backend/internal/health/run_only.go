@@ -30,8 +30,8 @@ var groups = map[string]group{
 		return []func(context.Context) ([]Result, error){e.sources}
 	}, []string{"source"}},
 	"downloader": {func(e *Engine) []func(context.Context) ([]Result, error) {
-		return []func(context.Context) ([]Result, error){e.downloaders, e.downloaderKinds, e.sameDownloaders, e.saveFolders}
-	}, []string{"downloader", "no_downloader", "same_downloader", "save_folder"}},
+		return []func(context.Context) ([]Result, error){e.downloaders, e.downloaderKinds, e.sameDownloaders, e.unconfirmedSends, e.saveFolders}
+	}, []string{"downloader", "no_downloader", "same_downloader", "unconfirmed_send", "save_folder"}},
 }
 
 // Recovered turns the rows of a Source or Downloader that answers again to OK

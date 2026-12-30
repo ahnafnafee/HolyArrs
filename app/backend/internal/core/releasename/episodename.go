@@ -20,6 +20,12 @@ var (
 	// rePartNumber is the part number at the end of the name of an episode
 	// in parts: "(1)", "(Part 1)", "Part 1", "Pt. 2", "Part I", "Part One".
 	rePartNumber = regexp.MustCompile(`(?i)[\s,:;-]*(?:\(\s*(?:(?:part|pt\.?)\s*)?([0-9]{1,2}|[ivx]{1,5}|one|two|three|four|five|six|seven|eight|nine|ten)\s*\)|\b(?:part|pt\.?)\s*([0-9]{1,2}|[ivx]{1,5}|one|two|three|four|five|six|seven|eight|nine|ten))\s*$`)
+	// reEpisodePart is a part number written as an episode of the story
+	// before it: "Imaginationland, Episode II". The mark between them keeps
+	// "Episode 2" and "The Lost Episode 2" the names they are.
+	reEpisodePart = regexp.MustCompile(`(?i)\s*[,:;(-]\s*episode\s+([0-9]{1,2}|[ivx]{1,5}|one|two|three|four|five|six|seven|eight|nine|ten)\s*\)?\s*$`)
+	// reRomanEnd is a Roman numeral ending a name: "Dreamland II".
+	reRomanEnd = regexp.MustCompile(`(?i)[\s,:;-]+([ivx]{1,5})$`)
 	// rePlaceholder is an episode name that names no episode in letters
 	// and digits: a stand-in a source uses before the real name is known.
 	rePlaceholder = regexp.MustCompile(`^(?:tba|tbd|tbc|tobeannounced|untitled|episode\d*|ep\d+|folge\d+|\d+)$`)
@@ -33,9 +39,13 @@ func PlainTitle(s string) string { return strings.ReplaceAll(CleanName(s), " ", 
 
 // NameForm is an episode name as names are compared: plain, plain with a
 // part number left off, the part number (0 for none), whether it was cut
-// short with "...", and whole: plain with a leading article kept.
+// short with "...", and whole: plain with a leading article kept. Story is
+// Base without a numeral that repeats the part number ("dreamland" for
+// "Dreamland II (2)"), "" when it ends in none: it may be the story's own
+// ("World War II (2)"), so it counts only between two equal part numbers.
 type NameForm struct {
 	Plain, Base, Whole string
+	Story              string
 	Part               int
 	Cut                bool
 }
@@ -58,7 +68,15 @@ func FormOf(s string) NameForm {
 	if m := rePartNumber.FindStringSubmatchIndex(s); m != nil {
 		word := s[max(m[2], m[4]):max(m[3], m[5])]
 		if n := PartValue(word); n > 0 {
-			f.Part, f.Base = n, PlainTitle(s[:m[0]])
+			base := s[:m[0]]
+			if r := reRomanEnd.FindStringSubmatchIndex(base); r != nil && PartValue(base[r[2]:r[3]]) == n {
+				f.Story = PlainTitle(base[:r[0]])
+			}
+			f.Part, f.Base = n, PlainTitle(base)
+		}
+	} else if m := reEpisodePart.FindStringSubmatchIndex(s); m != nil {
+		if n, base := PartValue(s[m[2]:m[3]]), PlainTitle(s[:m[0]]); n > 0 && base != "" {
+			f.Part, f.Base = n, base
 		}
 	}
 	return f
@@ -112,14 +130,36 @@ func (f NameForm) Agrees(e NameForm) bool {
 		return false
 	case f.Part > 0 && e.Part > 0 && f.Part != e.Part:
 		return false
+	case f.Plain == e.Plain: // also "If...", when that is the whole name
+		return true
 	case f.Cut:
 		return len(f.Plain) >= minCut && strings.HasPrefix(e.Plain, f.Plain)
-	case f.Plain == e.Plain:
-		return true
 	case f.Part > 0 || e.Part > 0:
-		return f.Base != "" && f.Base == e.Base
+		return f.Base != "" && f.Base == e.Base || f.Loosely(e)
 	}
 	return false
+}
+
+// Loosely says two names are the same part of one story only when a
+// numeral of one is read as its part number ("Dreamland (2)", "Dreamland II
+// (2)"). It may be a sequel's instead, so a closer name goes first.
+func (f NameForm) Loosely(e NameForm) bool {
+	return f.Part > 0 && f.Part == e.Part && f.Base != e.Base && f.Base != "" && e.Base != "" && (f.Story == e.Base || f.Base == e.Story)
+}
+
+// Closeness ranks names that agree: the very same name, then the same part
+// of a story, then that with a numeral left out, then a part number on one
+// side only.
+func (f NameForm) Closeness(e NameForm) int {
+	switch {
+	case f.Plain == e.Plain:
+		return 3
+	case f.Part > 0 && f.Part == e.Part && f.Base == e.Base:
+		return 2
+	case f.Loosely(e):
+		return 1
+	}
+	return 0
 }
 
 // same says two names are one name: equal, or one name with the same part

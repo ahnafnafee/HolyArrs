@@ -76,7 +76,7 @@ func conditional(wants []Want) bool {
 // condition, every track read and none in it. Audio tags rarely name a region,
 // so pt-br audio and pt audio count as the same language.
 func (a fileAudio) applies(w Want) bool {
-	has := slices.Contains(a.languages, baseOf(w.Language))
+	has := slices.ContainsFunc(a.languages, func(l string) bool { return LangMatches(baseOf(w.Language), l) })
 	switch w.Audio {
 	case AudioMissing:
 		return !has

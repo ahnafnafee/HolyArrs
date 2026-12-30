@@ -126,7 +126,7 @@
 	.sf-btn { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); color: var(--text); font: 500 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); transition: background 160ms var(--ease-out); }
 	.sf-btn:hover, .sf-btn[aria-expanded='true'] { background: var(--surface-2); }
 	.sf-funnel { color: var(--text-muted); }
-	.sf-badge { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: calc(9px * var(--radius-scale, 1)); background: light-dark(var(--info, #0071e3), #1d5fd6); color: #fff; font: 600 11px/18px var(--font-ui); text-align: center; }
+	.sf-badge { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: light-dark(var(--info, #0071e3), #1d5fd6); color: #fff; text-align: center; min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); }
 	.sf-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 230px; max-height: min(420px, 70vh); overflow-y: auto; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--surface-2); box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--shade, #000) 55%, transparent); }
 	.sf-menu:focus { outline: none; }
 	.sf-mh { padding: 8px 10px 4px; color: var(--text-muted); font: 600 11px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }

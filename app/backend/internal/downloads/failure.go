@@ -19,6 +19,7 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
 const (
@@ -107,8 +108,8 @@ func (m *Manager) Discard(ctx context.Context, downloadID int64) error {
 	if dr.Protocol == "torrent" {
 		return m.seedThenRemove(ctx, dr, d)
 	}
-	e, err := m.engine(ctx, dr)
-	if err != nil {
+	e, _, err := m.engineToRemove(ctx, dr, &d)
+	if e == nil {
 		return err
 	}
 	if err := e.Remove(ctx, d.ExternalID, true); err != nil && !errors.Is(err, ErrNotFound) {
@@ -176,8 +177,18 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	if !removable(d.State) {
 		return "", ErrNotActive
 	}
-	if d.State == "failed" && readOnlyFor(dr) {
-		gone = true
+	// On a Downloader HolyArrs may only read, an ended job leaves only
+	// HolyArrs: its record ends and the job is hidden from Downloads, while
+	// the Downloader keeps it (#2547).
+	hide := false
+	if !gone && readOnlyFor(dr) && (d.State == "failed" || finishedState(d.State)) {
+		if finishedState(d.State) {
+			if err := m.doneSettled(ctx, d, &c); err != nil {
+				return "", err
+			}
+		}
+		gone, hide = true, d.ExternalID != ""
+		c.InClient, c.DeleteFiles = InClientLeave, false
 	}
 	// A running download on a Downloader HolyArrs may only read stays:
 	// removing it here would end HolyArrs' record while it goes on there.
@@ -188,8 +199,12 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	case InClientRemove:
 		c.DeleteFiles = true
 	case InClientLeave:
-		c.DeleteFiles = false
+		// The job is the person's now: it stays off Downloads as well, or it
+		// would come back there as a job from outside.
+		c.DeleteFiles, hide = false, hide || !gone && d.ExternalID != ""
 	}
+	// Nothing is left there when the Downloader no longer has it.
+	hide = hide && !m.jobGone(ctx, d)
 	kept, later := "", false
 	if finishedState(d.State) && !gone {
 		if err := m.doneRemovable(ctx, dr, d, &c); err != nil {
@@ -204,7 +219,7 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 		// A cross-seed twin still in the client keeps the files.
 		if e, err := m.engine(ctx, dr); err == nil {
 			// A client that cannot list now is asked again when the removal is retried.
-			if kept = m.sharedKeep(ctx, e, dr, []string{d.ExternalID})[d.ExternalID]; kept == cantCheckShared {
+			if kept = m.sharedKeep(ctx, e, dr, []string{d.ExternalID})[d.ExternalID]; kept == cantCheckShared || kept == cantReach(dr) {
 				kept = ""
 			} else if kept != "" {
 				c.DeleteFiles = false
@@ -229,8 +244,8 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	err = m.Store.Write(ctx, func(tx *sql.Tx) error {
 		moved, freed = nil, nil
 		// Read the state again inside the write so an earlier sync that ended the download wins.
-		var cur string
-		if err := tx.QueryRow("SELECT state FROM downloads WHERE id = ?", d.ID).Scan(&cur); err != nil {
+		cur, err := asStoredTx(tx, &next)
+		if err != nil {
 			return err
 		}
 		if !removable(cur) {
@@ -239,21 +254,16 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 		if err := database.Update(tx, "downloads", &next, by); err != nil {
 			return err
 		}
-		if !gone {
-			pending := 0
-			if later {
-				pending = removalCheckLater
-			} else if c.DeleteFiles {
-				pending = 1
-			}
-			if _, err := tx.Exec("UPDATE downloads SET removal_pending = ?, removal_retry_at = NULL, removal_tries = 0, removal_refused = '' WHERE id = ?", pending, d.ID); err != nil {
+		if hide {
+			if err := hideItem(tx, d.DownloaderID, d.ExternalID, database.FormatTime(cleanNow)); err != nil {
 				return err
 			}
 		}
+		if err := settleRemovalTx(tx, d.ID, c, gone, later); err != nil {
+			return err
+		}
 		if c.TurnDown && next.ReleaseID != nil {
-			if _, err := tx.Exec(`UPDATE releases SET state = 'turned_down', hold_until = NULL,
-				verdict = json_set(COALESCE(verdict, '{}'), '$.turned_down_reason', ?), updated_at = ? WHERE id = ?`,
-				"the download was "+reason, database.FormatTime(m.now()), *next.ReleaseID); err != nil {
+			if err := sources.TurnDownWholeTx(tx, *next.ReleaseID, "the download was "+reason, by); err != nil {
 				return err
 			}
 		}
@@ -323,7 +333,7 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	}
 	m.publish("download", next)
 	said := "Download " + reason
-	extra := map[string]any{"delete_files": c.DeleteFiles}
+	extra := map[string]any{"delete_files": c.DeleteFiles, "left": hide}
 	if kept != "" {
 		said += "; its files were kept: " + kept
 		extra["kept"] = kept
@@ -366,10 +376,10 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 // removeFromClient asks the Downloader to drop a removed download; a failure
 // stays in removal_pending and is asked again later, unless the Downloader
 // refused it outright (see removalRefused).
-// It returns that refusal in words, or "".
+// It returns that refusal, or why the job stays there, in words, or "".
 func (m *Manager) removeFromClient(ctx context.Context, dr domain.Downloader, id int64, next *domain.Download, deleteFiles bool) string {
-	e, err := m.engine(ctx, dr)
-	if err == nil {
+	e, left, err := m.engineToRemove(ctx, dr, next)
+	if e != nil {
 		err = e.Remove(ctx, next.ExternalID, deleteFiles)
 	}
 	if err != nil && !errors.Is(err, ErrNotFound) {
@@ -385,7 +395,7 @@ func (m *Manager) removeFromClient(ctx context.Context, dr domain.Downloader, id
 		return summary
 	}
 	m.removalDone(ctx, id)
-	return ""
+	return left
 }
 
 // dangerous returns names of files that run code or hide their type. The bidi control characters reverse text, so a name can look like a harmless extension.
@@ -487,7 +497,7 @@ func isRarPart(ext string) bool {
 // fakeReason words the failure reason for a fake or dangerous Release.
 func fakeReason(files []File, protocol string) string {
 	if d := dangerous(files); len(d) > 0 {
-		return "dangerous files: " + strings.Join(d, ", ")
+		return "dangerous files: " + firstNames(d)
 	}
 	return "fake files instead of the media: " + strings.Join(fakeFiles(files, protocol), ", ")
 }
@@ -506,11 +516,11 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 	var moved []int64
 	stalls := 0
 	err := m.Store.Write(ctx, func(tx *sql.Tx) error {
-		var cur string
-		if err := tx.QueryRow("SELECT state FROM downloads WHERE id = ?", old.ID).Scan(&cur); err != nil {
+		cur, err := asStoredTx(tx, &next)
+		if err != nil {
 			return err
 		}
-		if !isActive(cur) {
+		if !isActive(cur) && !(st.unpacked && finishedState(cur)) {
 			return ErrNotActive
 		}
 		if err := database.Update(tx, "downloads", &next, by); err != nil {
@@ -520,14 +530,17 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 			// The next send of this Release waits longer for each stall in a row.
 			var rel domain.Release
 			if err := database.Get(ctx, tx, "releases", *next.ReleaseID, &rel); err == nil {
-				if stalls, err = mediafiles.AddStallTx(tx, rel.Name, m.now()); err != nil {
+				if stalls, err = m.addStallsTx(tx, rel, next); err != nil {
 					return err
 				}
 			}
 		}
 		if replace && !stalled && next.ReleaseID != nil {
+			// Turned down already, by a person or an import: that reason stays. The
+			// failure counts for every Slot, so a turn-down for some no longer limits it.
 			if _, err := tx.Exec(`UPDATE releases SET state = 'turned_down', hold_until = NULL,
-				verdict = json_set(COALESCE(verdict, '{}'), '$.turned_down_reason', ?), updated_at = ? WHERE id = ?`,
+				verdict = json_remove(CASE WHEN state = 'turned_down' AND json_extract(verdict, '$.turned_down_reason') IS NOT NULL THEN verdict
+					ELSE json_set(COALESCE(verdict, '{}'), '$.turned_down_reason', ?) END, '$.turned_down_slot_ids'), updated_at = ? WHERE id = ?`,
 				turnedDownWhy(next.State, reason), database.FormatTime(m.now()), *next.ReleaseID); err != nil {
 				return err
 			}
@@ -538,14 +551,15 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 			if err := tx.QueryRow("SELECT state, active_download_id FROM slots WHERE id = ?", sid).Scan(&state, &active); err != nil {
 				continue
 			}
-			if !active.Valid || active.Int64 != old.ID || (state != string(mediafiles.SlotDownloading) && state != string(mediafiles.SlotStalled)) {
+			if !active.Valid || active.Int64 != old.ID || (state != string(mediafiles.SlotDownloading) && state != string(mediafiles.SlotStalled) &&
+				!(st.unpacked && state == string(mediafiles.SlotImporting))) {
 				continue
 			}
 			if err := mediafiles.MoveSlotTx(tx, sid, mediafiles.SlotFailed, reason, by); err != nil {
 				return err
 			}
 			if !replace {
-				if err := mediafiles.MoveSlotTx(tx, sid, mediafiles.SlotNeedsADecision, reason+"; not replaced (setting)", by); err != nil {
+				if err := waitNotReplacedTx(tx, sid, reason, by); err != nil {
 					return err
 				}
 			}
@@ -577,12 +591,13 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 		}
 	}
 	m.eventWith(ctx, &next, kind, summary, extra)
-	leave := next.State == "failed" && st.removeFailed && !st.removeStalled && (stalled || st.deadRule)
+	// Only a torrent has anything to seed; a stalled Usenet job is removed whatever the setting says.
+	leave := next.State == "failed" && st.removeFailed && !st.removeStalled && dr.Protocol == "torrent" && (stalled || st.deadRule)
 	if leave {
 		m.event(ctx, &next, "download_changed", "Left in "+dr.Name+" to keep seeding (Remove stalled and dead torrents is off)")
 	}
 	if next.State == "failed" && st.removeFailed && !leave {
-		if e, err := m.engine(ctx, dr); err == nil {
+		if e, _, _ := m.engineToRemove(ctx, dr, &next); e != nil {
 			// Keep the files when a torrent client itself reported the failure, so the user can look at them.
 			// Usenet failures leave broken chunks in the client's incomplete folder once the history entry is removed.
 			// A stall keeps them too: the download may only have paused.
@@ -593,10 +608,6 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 					deleteFiles = false
 				}
 			}
-			if kept != "" {
-				why := kept
-				m.event(ctx, &next, "download_changed", "Download removed; its files were kept: "+why)
-			}
 			err := e.Remove(ctx, next.ExternalID, deleteFiles)
 			if deleteFiles && errors.Is(err, ErrNotSupported) {
 				// A Downloader that cannot delete files still drops the failed job.
@@ -604,6 +615,12 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 			}
 			if err != nil && !errors.Is(err, ErrNotFound) {
 				m.event(ctx, &next, "download_not_removed", fmt.Sprintf("Could not remove the failed download from %s: %v", dr.Name, firstLine(err.Error())))
+			} else {
+				if kept != "" {
+					why := kept
+					m.event(ctx, &next, "download_changed", "Download removed; its files were kept: "+why)
+				}
+				m.letGo(ctx, dr.ID, next.ExternalID)
 			}
 		}
 	}
@@ -629,7 +646,12 @@ func (m *Manager) failDead(ctx context.Context, dr domain.Downloader, d domain.D
 	m.failed(ctx, dr, d, next, st, domain.System)
 }
 
-// readFinished finds the final files of a finished job. It reads the disk through the path maps and never leaves the save root or the mapped roots, so a client cannot point HolyArrs at other files. If the path is not visible here, it falls back to the name and size the client gave.
+// readFinished finds the final files of a finished job. It reads the disk
+// through the path maps and only walks folders inside the save root or the
+// mapped roots, so a client cannot point HolyArrs at a folder of other files.
+// Outside them it never walks a folder; it lists at most the one file or link
+// the job is, which a same-path mount holds there. If the path is not visible here, it falls back
+// to the name and size the client gave.
 func readFinished(j Job, pm []domain.PathMap, saveRoot string) (string, []File) {
 	return readFinishedIn(context.Background(), j, pm, saveRoot)
 }
@@ -649,16 +671,25 @@ func readFinishedIn(ctx context.Context, j Job, pm []domain.PathMap, saveRoot st
 	// Lstat so a symlink is not followed out of the roots.
 	fi, err := os.Lstat(local)
 	// Only inside the save root or a path pair the owner set up: a Downloader
-	// never decides which folders HolyArrs reads.
-	if !underAny(local, roots) {
-		err = fs.ErrPermission
+	// never decides which folders HolyArrs reads. Outside them a folder lists
+	// nothing but a file of its own name. The job's own folder is kept, so
+	// the import can name the one above it and Import again can find it.
+	inside := underAny(local, roots)
+	if err == nil && fi.IsDir() && !inside {
+		// Decypharr and zurg keep a one-file job in a folder named like the file.
+		if in, err := os.Lstat(filepath.Join(local, filepath.Base(local))); err == nil && !in.IsDir() {
+			return save, []File{{Name: base, Size: j.Size, Progress: 1}}
+		}
+		return content, nil
 	}
 	switch {
 	case err == nil && fi.Mode().IsRegular():
 		return save, []File{{Name: base, Size: fi.Size(), Progress: 1}}
-	case err == nil && fi.Mode()&os.ModeSymlink != 0:
+	case err == nil && fi.Mode()&os.ModeSymlink != 0 && inside:
 		// A job that is one link to a file counts as that file when links are
-		// followed (HOLYARRS_FOLLOW_LINKS or a link pair).
+		// followed (HOLYARRS_FOLLOW_LINKS or a link pair). Outside the roots a
+		// link keeps the name and size the client gave, so the import can say
+		// that it leads nowhere.
 		if size, ok := linkSize(local); ok {
 			return save, []File{{Name: base, Size: size, Progress: 1}}
 		}
@@ -701,6 +732,11 @@ func readFinishedIn(ctx context.Context, j Job, pm []domain.PathMap, saveRoot st
 			out = append(out, File{Name: base + "/" + filepath.ToSlash(rel), Size: info.Size(), Progress: 1})
 			return nil
 		})
+		// An empty folder that is a root itself was read: its parent, which may
+		// not be one, would say it was not.
+		if len(out) == 0 && !underAny(filepath.Clean(mapLocal(save, pm)), roots) {
+			return content, nil
+		}
 		return save, out
 	}
 	// A short extension suggests a single file, not a folder.
@@ -726,23 +762,8 @@ func linkSize(p string) (int64, bool) {
 	return 0, false
 }
 
-// underAny reports whether p is inside any of the roots. Comparing relative paths avoids the prefix trap where /data2 would match /data.
-func underAny(p string, roots []string) bool {
-	for _, r := range roots {
-		r = strings.TrimSpace(r)
-		if r == "" {
-			continue
-		}
-		r = filepath.Clean(r)
-		if p == r {
-			return true
-		}
-		if rel, err := filepath.Rel(r, p); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel) {
-			return true
-		}
-	}
-	return false
-}
+// underAny reports whether p is inside any of the roots.
+var underAny = importer.UnderAny
 
 // mapLocal turns the client's path into ours.
 func mapLocal(p string, maps []domain.PathMap) string {

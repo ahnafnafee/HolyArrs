@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { FromPlugin } from '#lib/plugins/index.ts';
-	import { editForm, withoutEditing } from '#lib/ui/edit-in-place.ts';
+	import { firstField, formOpenings } from '#lib/ui/sheet-form.ts';
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	import { ltr, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
@@ -13,6 +13,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import FormActions from '#lib/ui/FormActions.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
@@ -20,16 +21,16 @@
 	import ConnectHelp from '#lib/ui/ConnectHelp.svelte';
 	import { ConnectBridge } from '#lib/sources/index.ts';
 	import { partOff } from '#lib/mediafiles/index.ts';
-	import { healthTone, healthWord, pausedUntil, SourceCheck, emptyForm, formBody, formFrom, ms, uses, builtInSites, cookieSite, pickSite, freeleechKnown, sendToChoices, type SourceForm } from '#lib/sources/index.ts';
-	import type { SourceHealth, SourceView } from '#lib/sources/index.ts';
-	import { onMount } from 'svelte';
+	import { healthTone, healthWord, pausedUntil, SourceCheck, emptyForm, formBody, formFrom, ms, uses, asksUser, noSiteList, allSites, userLabel, cookieSite, passwordSite, tokenSite, SignInSheet, feedOnly, followSites, loadSites, pickSite, siteByID, siteList, keySiteOf, siteProtocol, switchFormat, freeleechKnown, sendToChoices, type SourceForm } from '#lib/sources/index.ts';
+	import type { SignInAsk, SourceHealth, SourceView } from '#lib/sources/index.ts';
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { live } from '#lib/core/live.svelte.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { api } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
-	import { ago, words } from '#lib/core/format.ts';
+	import { ago, protocolWord, words } from '#lib/core/format.ts';
 	import { testCount } from '#lib/core/test-tag.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 
@@ -38,6 +39,8 @@
 	let error = $state('');
 
 	let editing = $state<SourceView | null>(null);
+	let formOpen = $state(false); // `editing` is let go only once the sheet has closed
+	const forms = formOpenings(() => formOpen, () => form);
 	let isNew = $state(false);
 	let form = $state<SourceForm>(emptyForm());
 	let busy = $state(false);
@@ -103,24 +106,78 @@
 	onMount(() => {
 		// Add-ons › Indexers links here for a site that asks for an account: its form opens filled in.
 		const site = page.url.searchParams.get('add');
-		if (site && builtInSites.some((x) => x.id === site)) pickAccountSite(site);
 		// Its + button opens an empty form.
-		else if (site === 'own') startAdd();
+		if (site === 'own') startAdd();
+		else wanted = site ?? '';
+		void readSites().then(() => {
+			// Without the list the form opens too, and says what went wrong.
+			if (wanted && !editing && (siteByID(wanted) || sitesError)) {
+				startAdd();
+				setFormat('site');
+			}
+		});
 		load();
 		void loadLimits();
 		loadDownloaders();
 		// A Source that pauses or answers again updates its row without a reload.
-		return live.on('source', (d) => {
+		const unfollow = followSites();
+		const off = live.on('source', (d) => {
 			const v = d as { id?: number; health?: SourceHealth };
 			if (!v?.id || !v.health) return;
 			const health = v.health;
 			if (health.state === 'working' && !results[v.id]?.ok) delete results[v.id];
 			sources = sources.map((x) => x.id === v.id ? { ...x, health, state: health.state === 'working' ? 'enabled' : x.state } : x);
 		});
+		return () => {
+			unfollow();
+			off();
+		};
 	});
 
+	// The built-in sites for the form and the Type column. A failed read is told only in the form, which needs them.
+	let sitesError = $state('');
+	async function readSites() {
+		try {
+			await loadSites();
+			sitesError = '';
+		} catch (e) {
+			sitesError = message(e);
+		}
+		firstSite();
+	}
+	// Refresh while the list is missing.
+	let fetching = $state(false);
+	let fetchError = $state('');
+	async function fetchSites() {
+		fetching = true;
+		fetchError = '';
+		try {
+			await loadSites(true);
+			// The form stood on the only type there was; go to a site now.
+			if (!noSiteList() && form.site === 'unit3d' && !form.url && !form.api_key) pickSite(form, allSites()[0].id);
+		} catch (e) {
+			fetchError = message(e);
+		} finally {
+			fetching = false;
+			// The busy button lost the focus, and is gone once the list is here. Focus that moved on stays.
+			await tick();
+			if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLElement>(noSiteList() ? '[data-testid=so-no-list] button' : '#so-site')?.focus();
+		}
+	}
+	// The site a link from Add-ons asked for.
+	let wanted = '';
+	function firstSite() {
+		if (!isNew || !editing || form.format !== 'site' || form.site || !siteList.sites?.length) return;
+		pickSite(form, siteByID(wanted)?.id ?? allSites()[0].id); // a suggested site first
+		wanted = '';
+	}
+
 	function startAdd() {
-		isNew = true;
+		// A new site can have come since this page was opened.
+		void readSites();
+		forms.opened();
+		busy = false;
+		isNew = formOpen = true;
 		editing = { id: 0, name: '' } as SourceView;
 		form = emptyForm();
 		sendGone = false;
@@ -128,14 +185,17 @@
 	}
 
 	function startChange(s: SourceView) {
+		forms.opened();
+		busy = false;
 		isNew = false;
 		editing = s;
 		form = formFrom(s);
 		sendGone = false;
 		formError = '';
+		formOpen = true;
 	}
 
-	const sendProto = $derived(form.format === 'site' ? 'torrent' : form.protocol);
+	const sendProto = $derived(form.format === 'site' ? siteProtocol(form.site) : form.protocol);
 	const sendTo = $derived(sendToChoices(downloaders ?? [], sendProto, form.downloader_id));
 	// A chosen Downloader that is not on the list (removed, or of the other
 	// kind after a switch) means any Downloader. Only a removed one is worth a
@@ -145,14 +205,24 @@
 		sendGone = !!editing && sendProto === editing.protocol && form.downloader_id === (editing.downloader_id ?? 0);
 		form.downloader_id = 0;
 	});
-	const siteNeedsKey = $derived(builtInSites.find((x) => x.id === form.site)?.key ?? false);
-	const siteNeedsUser = $derived(builtInSites.find((x) => x.id === form.site)?.user ?? false);
-	// A cookie site signs in only with the browser cookie, as IPTorrents can.
-	const siteCookie = $derived(cookieSite(form.site) || (siteNeedsUser && form.site_login === 'cookie'));
+	const siteNeedsKey = $derived((siteByID(form.site)?.sign_in ?? 'none') !== 'none');
+	const siteToken = $derived(form.site === 'unit3d' || siteByID(form.site)?.uses === 'unit3d');
+	// keySite is the list's entry for this Source: its own words for the key.
+	const keySite = $derived(keySiteOf(form));
+	const siteNeedsUser = $derived(asksUser(form.site));
+	// A cookie site signs in only with the browser cookie, as a password site also can.
+	const sitePassword = $derived(passwordSite(form.site));
+	const siteTrades = $derived(tokenSite(form.site));
+	const siteCookie = $derived(cookieSite(form.site) || (sitePassword && form.site_login === 'cookie'));
+	// The other way to sign in needs its own secret, so the saved one doesn't stand in for it.
+	function changeLogin(v: string) {
+		form.site_login = v === 'cookie' ? 'cookie' : 'passkey';
+		form.api_key = '';
+	}
 
 	function setFormat(v: string) {
-		form.format = v as SourceForm['format'];
-		if (form.format === 'site' && !form.site) pickSite(form, builtInSites[0].id);
+		switchFormat(form, v as SourceForm['format']);
+		firstSite();
 	}
 
 	function toggleKind(k: string, on: boolean) {
@@ -161,31 +231,47 @@
 
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
+		if (!formOpen) return;
 		busy = true;
 		formError = '';
+		const sent = forms.sent();
+		const name = form.name.trim();
 		try {
 			const body = formBody(form);
 			const saved = isNew ? await api.post<SourceView>('/sources', body) : await api.put<SourceView>(`/sources/${editing!.id}`, body);
 			toasts.push(t('settings.sources.saved', { name: saved.name }), 'ok');
 			forgetTags();
-			editing = null;
+			if (sent.shown()) formOpen = false;
 			await load();
+			// The same one opened again before the answer: show what was saved, not what was there before.
+			const now = sources.find((s) => s.id === saved.id);
+			if (now && !busy && editing?.id === now.id && sent.reopened()) startChange(now);
 			// A changed Source is tested again, so its state never rests on an old test.
 			await test(saved);
 		} catch (err) {
-			formError = message(err);
+			if (sent.shown()) formError = message(err);
+			else toasts.push(t('ui.form.saveFailed', { name }), 'fail', { body: message(err) });
 		} finally {
-			busy = false;
+			if (sent.latest()) busy = false;
 		}
 	}
 
-	async function test(s: SourceView, how: 'test' | 'try' = 'test') {
+	// A site that wants something only a person can give, such as the words in a picture.
+	let signIn = $state<{ source: SourceView; ask: SignInAsk | null; failed: string } | null>(null);
+
+	async function test(s: SourceView, how: 'test' | 'try' = 'test', said?: { step: string; answer: string; code: string }) {
 		testing = s.id;
+		// The window follows one Source: another one's test leaves it alone, and once closed it stays closed.
+		const inWindow = signIn?.source.id === s.id;
+		const windowIsMine = () => signIn?.source.id === s.id;
 		try {
-			const r = await api.post<{ ok: boolean; text: string; ms: number; health: SourceHealth }>(`/sources/${s.id}/${how}`);
+			const r = await api.post<{ ok: boolean; text: string; ms: number; health: SourceHealth; sign_in?: SignInAsk }>(`/sources/${s.id}/${how}`, said ? { sign_in: said } : undefined);
+			if (r.sign_in && (windowIsMine() || (!inWindow && !signIn))) signIn = { source: s, ask: r.sign_in, failed: '' };
+			else if (windowIsMine()) signIn = r.ok ? null : { source: s, ask: null, failed: r.text };
 			results[s.id] = { ok: r.ok, text: r.text, hover: r.ok ? `${r.text} (${ms(r.ms)})` : '', extra: r.ok ? testCount(r.text) : '' };
 		} catch (err) {
 			results[s.id] = { ok: false, text: message(err) };
+			if (windowIsMine()) signIn = { source: s, ask: null, failed: message(err) };
 		} finally {
 			testing = 0;
 			await load();
@@ -199,13 +285,6 @@
 		forgetTags();
 		await load();
 		void recheckSettingsStatus('source');
-	}
-
-	// A built-in site that asks for an account opens the add form with the site filled in.
-	function pickAccountSite(id: string) {
-		if (!editing) startAdd();
-		form.format = 'site';
-		pickSite(form, id);
 	}
 
 	async function setPaused(s: SourceView, paused: boolean) {
@@ -239,7 +318,7 @@
 
 <PageHeader title={t('core.settings.sources.label')}>
 	{#snippet actions()}
-		{#if !editing && sources.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.sources.add')}</Button>{/if}
+		{#if sources.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.sources.add')}</Button>{/if}
 	{/snippet}
 </PageHeader>
 
@@ -247,15 +326,16 @@
 	{t('settings.sources.lead')}
 </p>
 
-{#if !editing}<FromPlugin kind="source" taken={sources.map((x) => x.url)} onadded={load} />{/if}
+<FromPlugin kind="source" taken={sources.map((x) => x.url)} onadded={load} />
 
+<Sheet bind:open={formOpen} keepTyped title={isNew || !editing ? t('settings.sources.add') : t('settings.sources.change', { name: editing.name })} placement="center" size="lg" onclose={() => (editing = null)}>
 {#if editing && isNew && !partOff('sources')}
 	<!-- A form someone has started typing in stays open. -->
 	<a class="sites-link" href={to('/add-ons/indexers')} data-testid="sources-builtin-link">{t('settings.sources.browseBuiltIn')} ›</a>
 {/if}
 
 {#if editing}
-	<form class="sc-form" use:editForm={isNew ? null : editing.id} onsubmit={save} aria-label={isNew ? t('settings.sources.add') : t('settings.sources.change', { name: editing.name })}>
+	<form class="sc-form" use:firstField onsubmit={save} aria-label={isNew ? t('settings.sources.add') : t('settings.sources.change', { name: editing.name })}>
 		<SettingsCard title={isNew ? t('settings.sources.add') : t('settings.sources.change', { name: editing.name })}>
 			<Field id="so-name" label={t('settings.sources.name')}>
 				<input id="so-name" class="input" bind:value={form.name} maxlength="80" required />
@@ -270,9 +350,21 @@
 				</Field>
 				{#if form.format === 'site'}
 					<Field id="so-site" label={t('settings.sources.siteLabel')}>
-						<select id="so-site" class="input" value={form.site} disabled={!isNew} onchange={(e) => pickSite(form, e.currentTarget.value)}>
-							{#each builtInSites as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+						<select id="so-site" class="input" aria-describedby={siteList.facts[form.site]?.experimental ? 'so-site-hint' : undefined} value={form.site} disabled={!isNew} onchange={(e) => pickSite(form, e.currentTarget.value)}>
+							{#each siteList.sites ?? [] as s (s.id)}<option value={s.id}>{s.name}{#if siteList.facts[s.id]?.experimental}{` (${t('sources.sites.experimental')})`}{/if}</option>{/each}
+							<!-- A site that left the list keeps its place in a form that uses it. -->
+							{#if form.site && !siteByID(form.site)}<option value={form.site}>{form.site}</option>{/if}
 						</select>
+						{#if siteList.facts[form.site]?.experimental}<span class="hint" id="so-site-hint" data-testid="so-experimental">{t('sources.sites.experimentalTip')}</span>{/if}
+						{#if isNew && noSiteList()}
+							<!-- No list yet: say so, and let the person ask for it now. -->
+							<div class="no-list" data-testid="so-no-list">
+								<p class="hint" role="status">{t('sources.sites.noList')}</p>
+								<Button size="sm" variant="secondary" type="button" busy={fetching} onclick={fetchSites}>{t('sources.sites.noListRefresh')}</Button>
+							</div>
+							{#if fetchError}<p class="form-error" role="alert">{fetchError}</p>{/if}
+						{/if}
+						{#if sitesError && !siteList.sites}<p class="form-error" role="alert">{sitesError} <Button size="sm" variant="secondary" type="button" onclick={readSites}>{t('ui.loadError.tryAgain')}</Button></p>{/if}
 					</Field>
 				{:else}
 					<Field id="so-proto" label={t('settings.sources.downloads')}>
@@ -289,10 +381,10 @@
 				</span>
 			</Field>
 			{#if form.format === 'site'}
-				{#if siteNeedsUser && isNew}
+				{#if sitePassword && !siteTrades}
 					<Field id="so-login" label={t('settings.sources.siteLoginLabel')}>
-						<select id="so-login" class="input" bind:value={form.site_login} data-testid="so-login">
-							<option value="passkey">{t('settings.sources.siteLoginPasskey')}</option>
+						<select id="so-login" class="input" value={form.site_login} onchange={(e) => changeLogin(e.currentTarget.value)} data-testid="so-login">
+							<option value="passkey">{t('settings.sources.siteLoginPassword')}</option>
 							<option value="cookie">{t('settings.sources.siteLoginCookie')}</option>
 						</select>
 					</Field>
@@ -304,24 +396,36 @@
 					<Field id="so-agent" label={t('settings.sources.siteAgentLabel')} hint={t('settings.sources.siteAgentHint')}>
 						<input id="so-agent" class="input mono" bind:value={form.site_agent} maxlength="500" autocomplete="off" spellcheck="false" />
 					</Field>
+				{:else if sitePassword}
+					<Field id="so-user" label={keySite?.key_name || t('settings.sources.siteNameLabel')} hint={siteTrades ? undefined : keySite?.key_where}>
+						<input id="so-user" class="input" bind:value={form.site_user} maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" />
+					</Field>
+					<Field id="so-key" label={t('settings.sources.sitePasswordLabel')} hint={t('settings.sources.sitePasswordHint')}>
+						<input id="so-key" class="input" type="password" bind:value={form.api_key} autocomplete="new-password" aria-describedby="so-key-hint" />
+					</Field>
+					{#if keySite?.second_name}
+						<Field id="so-second" label={keySite.second_name} hint={(siteTrades && keySite.key_where) || t('settings.sources.siteSecondHint')}>
+							<input id="so-second" class="input" type="password" bind:value={form.site_secret} autocomplete="new-password" aria-describedby="so-second-hint" />
+						</Field>
+					{/if}
 				{:else if siteNeedsUser}
-					<Field id="so-user" label={t('settings.sources.siteUserLabel')} hint={t('settings.sources.siteUserHint')}>
+					<Field id="so-user" label={userLabel(form.site)} hint={t('settings.sources.siteUserHint')}>
 						<input id="so-user" class="input mono" bind:value={form.site_user} inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" />
 					</Field>
 				{/if}
-				{#if siteNeedsKey && !siteCookie}
-					<Field id="so-key" label={form.site === 'unit3d' ? t('settings.sources.tokenLabel') : t('settings.sources.siteKeyLabel')} hint={form.site === 'unit3d' ? t('settings.sources.tokenHint') : t('settings.sources.siteKeyHint')}>
+				{#if siteNeedsKey && !siteCookie && !sitePassword}
+					<Field id="so-key" label={keySite?.key_name || (siteToken ? t('settings.sources.tokenLabel') : keySite?.sign_in === 'key' ? t('settings.sources.apiKeyLabel') : t('settings.sources.siteKeyLabel'))} hint={keySite?.key_where || (siteToken ? t('settings.sources.tokenHint') : t('settings.sources.siteKeyHint'))}>
 						<input id="so-key" class="input mono" type="password" bind:value={form.api_key} autocomplete="new-password" spellcheck="false" />
 					</Field>
 				{/if}
-			{:else if form.format !== 'rss'}
-				<Field id="so-key" label={t('settings.sources.apiKeyLabel')} hint={t('settings.sources.apiKeyHint')}>
+			{:else if form.format !== 'rss' || keySite?.sign_in === 'key'}
+				<Field id="so-key" label={keySite?.key_name || t('settings.sources.apiKeyLabel')} hint={keySite?.key_where || t('settings.sources.apiKeyHint')}>
 					<input id="so-key" class="input mono" type="password" bind:value={form.api_key} autocomplete="new-password" spellcheck="false" />
 				</Field>
 			{/if}
 			<SettingGroup label={t('settings.sources.useFor')}>
 				<label class="checkline"><input type="checkbox" bind:checked={form.feed} /><span><b>{t('settings.sources.newest')}</b><br /><span class="hint">{t('settings.sources.newestHint')}</span></span></label>
-				{#if form.format !== 'rss'}
+				{#if !feedOnly(form)}
 					<label class="checkline"><input type="checkbox" bind:checked={form.auto_search} /><span><b>{t('settings.sources.auto')}</b><br /><span class="hint">{t('settings.sources.autoHint')}</span></span></label>
 					<label class="checkline"><input type="checkbox" bind:checked={form.hand_search} /><span><b>{t('settings.sources.hand')}</b></span></label>
 					<label class="checkline"><input type="checkbox" bind:checked={form.only_if_empty} data-testid="so-only-if-empty" /><span><b>{t('settings.sources.onlyIfEmpty')}</b><br /><span class="hint">{t('settings.sources.onlyIfEmptyHint')}</span></span></label>
@@ -376,18 +480,21 @@
 						<input id="so-timeout" class="input" type="number" min="1" max="300" bind:value={form.timeout_s} />
 					</Field>
 			</details>
-			{#if form.protocol === 'torrent' || form.format === 'site'}
-				<details class="more" open={!!(form.seed_ratio || form.seed_hours || form.pack_hours)} data-testid="so-seed-goal">
+			{#if form.protocol === 'torrent' || (form.format === 'site' && siteProtocol(form.site) === 'torrent')}
+				<details class="more" open={!!(form.seed_ratio || form.seed_hours || form.pack_hours || form.pack_ratio)} data-testid="so-seed-goal">
 					<summary>{t('settings.sources.seedGoal')}</summary>
-					<p class="hint">{t('settings.sources.seedGoalHint')}</p>
+					<p class="hint">{t('settings.sources.seedGoalHint')}{#if Math.max(Number(form.seed_ratio), Number(form.pack_ratio)) >= 1000 || Math.max(Number(form.seed_hours), Number(form.pack_hours)) >= 8760}{' '}{t('settings.sources.seedNoLimit')}{/if}</p>
 						<Field id="so-seed-ratio" label={t('settings.sources.seedRatio')}>
-							<input id="so-seed-ratio" class="input" type="number" min="0" max="1000" step="0.1" bind:value={form.seed_ratio} data-testid="so-seed-ratio" />
+							<input id="so-seed-ratio" class="input" type="number" min="0" max="1000" step="any" bind:value={form.seed_ratio} data-testid="so-seed-ratio" />
 						</Field>
 						<Field id="so-seed-hours" label={t('settings.sources.seedHours')} unit={t('health.unit.hours')}>
-							<input id="so-seed-hours" class="input" type="number" min="0" max="8760" step="0.5" bind:value={form.seed_hours} data-testid="so-seed-hours" />
+							<input id="so-seed-hours" class="input" type="number" min="0" max="8760" step="any" bind:value={form.seed_hours} data-testid="so-seed-hours" />
+						</Field>
+						<Field id="so-pack-ratio" label={t('settings.sources.packRatio')}>
+							<input id="so-pack-ratio" class="input" type="number" min="0" max="1000" step="any" bind:value={form.pack_ratio} data-testid="so-pack-ratio" />
 						</Field>
 						<Field id="so-pack-hours" label={t('settings.sources.packHours')} unit={t('health.unit.hours')}>
-							<input id="so-pack-hours" class="input" type="number" min="0" max="8760" step="0.5" bind:value={form.pack_hours} data-testid="so-pack-hours" />
+							<input id="so-pack-hours" class="input" type="number" min="0" max="8760" step="any" bind:value={form.pack_hours} data-testid="so-pack-hours" />
 						</Field>
 				</details>
 			{/if}
@@ -409,18 +516,24 @@
 				<span><b>{t('settings.sources.local')}</b><br /><span class="hint">{t('settings.sources.localHint')}</span></span>
 			</label>
 			{#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
-			<FormActions save={t('settings.sources.save')} disabled={!form.name.trim() || !form.url.trim()} {busy} oncancel={() => (editing = null)} cancelLabel={t('settings.sources.cancel')} />
+			<FormActions save={t('settings.sources.save')} disabled={!form.name.trim() || !form.url.trim()} {busy} oncancel={() => (formOpen = false)} cancelLabel={t('settings.sources.cancel')} />
 		</SettingsCard>
 	</form>
+{/if}
+</Sheet>
+
+{#if signIn}
+	{@const s = signIn.source}
+	<SignInSheet name={s.name} ask={signIn.ask} failed={signIn.failed} busy={testing === s.id} onanswer={(step, answer, code) => test(s, 'test', { step, answer, code })} onagain={() => test(s)} onclose={() => (signIn = null)} />
 {/if}
 
 {#if !loaded}
 	<SkSettings rows={1} />
 {:else if error && !sources.length}
 	<LoadError hasData={false} message={error} onretry={load} />
-{:else if partOff('sources') && sources.length === 0 && !editing}
+{:else if partOff('sources') && sources.length === 0}
 	<EmptyState icon="source" title={t('settings.sources.off')} text={t('settings.sources.offText')} action={{ label: t('settings.sources.openParts'), href: to('/settings/parts') }} />
-{:else if sources.length === 0 && !editing}
+{:else if sources.length === 0}
 	<EmptyState
 		icon="source"
 		title={t('settings.sources.none')}
@@ -432,58 +545,53 @@
 {:else}
 	{#if error}<LoadError hasData message={error} onretry={load} />{/if}
 	{#if partOff('sources')}<EmptyState compact icon="source" title={t('settings.sources.off')} text={t('settings.sources.offText')} action={{ label: t('settings.sources.openParts'), href: to('/settings/parts') }} />{/if}
-	<div class="ui-tablewrap">
-	<table class="ix">
-		<caption class="sr-only">{t('core.settings.sources.label')}</caption>
-		<thead><tr><th scope="col">{t('settings.sources.colName')}</th><th scope="col">{t('settings.sources.colType')}</th><th scope="col" class="n">{t('settings.sources.colPriority')}</th><th scope="col" class="n">{t('settings.sources.colSpeed')}</th><th scope="col" class="n">{t('settings.sources.colPicks')}</th><th scope="col"><span class="sr-only">{t('settings.sources.colActions')}</span></th></tr></thead>
-		<tbody>
-		{#each withoutEditing(sources, editing?.id) as s (s.id)}
-			<tr data-testid="source" data-edit-row={s.id} title={t('settings.sources.rowTitle', { url: s.url, priority: s.priority, uses: uses(s) })}>
-				<td class="nm">
+	<ul class="ix item-cards" aria-label={t('core.settings.sources.label')}>
+		{#each sources as s (s.id)}
+			<li class="item-card" data-testid="source" title={t('settings.sources.rowTitle', { url: s.url, priority: s.priority, uses: uses(s) })}>
+				<div class="head">
 					<div class="top"><a class="name" href={to(`/settings/sources/${s.id}`)}>{s.name}</a>{#if s.via}<span class="chip" data-testid="source-via">{s.via === 'jackett' ? t('settings.sources.badgeJackett') : t('settings.sources.badgeProwlarr')}</span>{:else if s.format === 'site'}<span class="chip" data-testid="source-via">{t('settings.sources.badgeBuiltIn')}</span>{/if}{#if results[s.id]}<span data-testid={results[s.id].ok ? 'source-test' : undefined}><TestTag ok={results[s.id].ok} text={results[s.id].text} hover={results[s.id].hover} extra={results[s.id].extra} /></span>{/if}</div>
-					<div class="sr-only">{s.url}{#if s.format === 'rss' && s.api_key}?{s.api_key}{/if} · 
+					{#if healthTone(s.health) === 'ok'}<span class="st"><span class="sr-only" data-testid="source-state">{healthWord(s.health)}</span></span>{:else}<span class="st {healthTone(s.health)}"><i></i><span data-testid="source-state">{healthWord(s.health)}</span></span>{/if}
+				</div>
+				<div class="sr-only">{s.url}{#if s.format === 'rss' && s.api_key}?{s.api_key}{/if} ·
 							{t('settings.sources.priorityUses', { priority: s.priority, uses: uses(s) })}
-							{#if s.api_key && s.format !== 'rss'} · {t('settings.sources.keyIs', { key: s.api_key })}{/if}
-							{#if s.proxy} · {t('settings.sources.through', { proxy: s.proxy })}{/if}
-							{#if s.allow_local_network} · {t('settings.sources.mayReach')}{/if}
-							{#if s.tags?.length} · <span data-testid="source-tags">{t('settings.sources.tagsList', { tags: s.tags.join(', ') })}</span>{/if}
+							{#if s.api_key && s.format !== 'rss'}{' · '}{t('settings.sources.keyIs', { key: s.api_key })}{/if}
+							{#if s.proxy}{' · '}{t('settings.sources.through', { proxy: s.proxy })}{/if}
+							{#if s.allow_local_network}{' · '}{t('settings.sources.mayReach')}{/if}
+							{#if s.tags?.length}{' · '}<span data-testid="source-tags">{t('settings.sources.tagsList', { tags: s.tags.join(', ') })}</span>{/if}
 						</div>
+				<dl class="facts">
+					<div><dt>{t('settings.sources.colType')}</dt><dd>{s.format === 'rss' ? 'RSS' : s.format === 'site' ? (siteByID(s.site ?? '')?.name ?? t('settings.sources.site')) : words(s.format)} · {protocolWord(s.protocol)}</dd></div>
+					<div><dt>{t('settings.sources.colPriority')}</dt><dd>{s.priority}</dd></div>
+					<div><dt>{t('settings.sources.colSpeed')}</dt><dd>{#if s.summary.calls_24h > 0 && s.summary.avg_ms_24h}<span title={t('settings.sources.lastAnswer', { ago: s.summary.last_success ? ago(s.summary.last_success) : t('settings.sources.never'), failed: s.summary.failures_24h, calls: s.summary.calls_24h })}>{ms(s.summary.avg_ms_24h)}</span>{:else}<span class="muted">–</span>{/if}</dd></div>
+					<div><dt>{t('settings.sources.colPicks')}</dt><dd><span data-testid="source-picked" title={t('settings.sources.pickedTitle', { n: s.summary.grabs_30d ?? 0, pick: s.summary.last_grab ? ago(s.summary.last_grab) : t('settings.sources.never'), result: s.summary.last_result ? ago(s.summary.last_result) : t('settings.sources.never') })}>{s.summary.grabs_30d ?? 0}</span></dd></div>
+				</dl>
 				<p class="note" class:bad-text={s.health.state !== 'working' && s.health.state !== 'disabled'} class:sr-only={s.health.state === 'working' || s.health.state === 'disabled' || (results[s.id]?.ok === false && results[s.id].text === s.health.text)} data-testid="source-text">{serverWords(s.health.text)}{until(s.health)}</p>
 				{#if s.health.block === 'bot_check' || results[s.id]?.text.includes("site's bot check")}<p class="note"><a href="#connect-bridge" data-testid="source-bridge-link">{t('settings.sources.bridge')}</a></p>{/if}
 				{#if results[s.id]}
 					{#if !results[s.id].ok}<p class="note bad-text" role="status" data-testid="source-test">{serverWords(results[s.id].text)}<ConnectHelp text={results[s.id].text} /></p>{/if}
 				{/if}
-				</td>
-				<td data-label={t('settings.sources.colType')}>{s.format === 'rss' ? 'RSS' : s.format === 'site' ? (builtInSites.find((x) => x.id === s.site)?.name ?? t('settings.sources.site')) : words(s.format)} · {words(s.protocol)}</td>
-				<td class="n" data-label={t('settings.sources.colPriority')}>{s.priority}</td>
-				<td class="n" data-label={t('settings.sources.colSpeed')}>{#if s.summary.calls_24h > 0 && s.summary.avg_ms_24h}<span title={t('settings.sources.lastAnswer', { ago: s.summary.last_success ? ago(s.summary.last_success) : t('settings.sources.never'), failed: s.summary.failures_24h, calls: s.summary.calls_24h })}>{ms(s.summary.avg_ms_24h)}</span>{:else}<span class="muted">–</span>{/if}</td>
-				<td class="n" data-label={t('settings.sources.colPicks')}><span data-testid="source-picked" title={t('settings.sources.pickedTitle', { n: s.summary.grabs_30d ?? 0, pick: s.summary.last_grab ? ago(s.summary.last_grab) : t('settings.sources.never'), result: s.summary.last_result ? ago(s.summary.last_result) : t('settings.sources.never') })}>{s.summary.grabs_30d ?? 0}</span></td>
-				<td class="end">{#if healthTone(s.health) === 'ok'}<span class="st"><span class="sr-only" data-testid="source-state">{healthWord(s.health)}</span></span>{:else}<span class="st {healthTone(s.health)}"><i></i><span data-testid="source-state">{healthWord(s.health)}</span></span>{/if}
-					<div class="acts">
-						<Button variant="secondary" size="sm" type="button" disabled={testing === s.id} aria-busy={testing === s.id} onclick={() => test(s)}>{t('settings.sources.test')}</Button>
-						{#if s.state === 'disabled'}
-							<Button variant="secondary" size="sm" type="button" onclick={() => setPaused(s, false)}>{t('settings.sources.resume')}</Button>
-						{:else}
-							<Button variant="secondary" size="sm" type="button" onclick={() => setPaused(s, true)}>{t('settings.sources.pause')}</Button>
-							{#if s.state === 'paused'}<Button variant="secondary" size="sm" type="button" disabled={testing === s.id} aria-busy={testing === s.id} onclick={() => test(s, 'try')} data-testid="source-try">{t('settings.sources.tryNow')}</Button>{/if}
-						{/if}
-						<Button variant="secondary" size="sm" href={to(`/settings/sources/${s.id}`)}>{t('settings.sources.health')}</Button>
-						<Button variant="secondary" size="sm" type="button" data-edit-change onclick={() => startChange(s)}>{t('settings.sources.changeButton')}</Button>
-						<Button variant="secondary" size="sm" type="button" onclick={() => remove(s)} aria-label={t('settings.sources.removeName', { name: s.name })}>{t('settings.sources.remove')}</Button>
-					</div>
-				</td>
-			</tr>
+				<div class="acts item-acts">
+					<Button variant="secondary" size="sm" type="button" disabled={testing === s.id} aria-busy={testing === s.id} onclick={() => test(s)}>{t('settings.sources.test')}</Button>
+					{#if s.state === 'disabled'}
+						<Button variant="secondary" size="sm" type="button" onclick={() => setPaused(s, false)}>{t('settings.sources.resume')}</Button>
+					{:else}
+						<Button variant="secondary" size="sm" type="button" onclick={() => setPaused(s, true)}>{t('settings.sources.pause')}</Button>
+						{#if s.state === 'paused'}<Button variant="secondary" size="sm" type="button" disabled={testing === s.id} aria-busy={testing === s.id} onclick={() => test(s, 'try')} data-testid="source-try">{t('settings.sources.tryNow')}</Button>{/if}
+					{/if}
+					<Button variant="secondary" size="sm" href={to(`/settings/sources/${s.id}`)}>{t('settings.sources.health')}</Button>
+					<Button variant="secondary" size="sm" type="button" onclick={() => startChange(s)}>{t('settings.sources.changeButton')}</Button>
+					<Button variant="secondary" size="sm" type="button" onclick={() => remove(s)} aria-label={t('settings.sources.removeName', { name: s.name })}>{t('settings.sources.remove')}</Button>
+				</div>
+			</li>
 		{/each}
-		</tbody>
-	</table>
-	</div>
+	</ul>
 	{#if !partOff('sources')}
 		<ConnectBridge onchange={load} />
 		{#if sources.length}<SourceCheck />{/if}
 	{/if}
 {/if}
 
-{#if loaded && !editing && limits && !partOff('sources')}
+{#if loaded && limits && !partOff('sources')}
 	<form class="sc-form limits" onsubmit={saveLimits} data-testid="source-limits">
 		<SettingsCard id="limits-card" title={t('settings.sources.limits')}>
 			<Field id="lim-age" label={t('settings.sources.minAge')} hint={t('settings.sources.minAgeHint')}>
@@ -502,6 +610,8 @@
 {/if}
 
 <style>
+	.no-list { display: grid; justify-items: start; gap: var(--s-2); }
+	.no-list p { margin: 0; }
 	.testline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 	.list {
 		display: flex;
@@ -542,27 +652,15 @@
 	}
 
 	/* The list: one glass sheet, one row per Source (the Library folders pattern). */
-	.ui-tablewrap { overflow-x: auto; border: var(--sheet-edge); border-radius: var(--sheet-r); background: var(--sheet-bg); box-shadow: var(--sheet-shadow); }
-	.ix { width: 100%; border-collapse: separate; border-spacing: 0; font: var(--t-callout); font-variant-numeric: tabular-nums; }
-	.ix th { padding: 9px 14px; color: var(--text-muted); font: var(--t-footnote); font-weight: 600; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-	.ix td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-	.ix tbody tr:last-child td { border-bottom: 0; }
-	.ix tbody tr:hover td { background: color-mix(in srgb, var(--text) 3%, transparent); }
-	.ix .n { text-align: right; white-space: nowrap; }
-	.ix .end { text-align: right; }
-	.ix .end .st { margin-bottom: 8px; }
-	.ix .nm { min-width: 180px; }
-	@media (max-width: 767px) {
-		.ix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-		.ix, .ix tbody, .ix tr, .ix td { display: block; width: 100%; box-sizing: border-box; }
-		.ix tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-		.ix tbody tr:last-child { border-bottom: 0; }
-		.ix td { border: 0; padding: 2px 0; text-align: left; }
-		.ix td[data-label] { display: flex; justify-content: space-between; gap: 12px; }
-		.ix td[data-label]::before { content: attr(data-label); color: var(--text-muted); }
-		.ix .end { margin-top: 8px; }
-		.ix .acts > :global(.ui-btn) { flex: 1 1 auto; }
-	}
+	/* Each indexer is a card: its name and state, then what it is and how it has done, then its buttons. */
+	.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+	.head .top { flex-wrap: wrap; row-gap: 4px; }
+	.head .name { overflow-wrap: anywhere; }
+	.head .st { flex: none; }
+	.facts { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font: var(--t-callout); font-variant-numeric: tabular-nums; }
+	.facts > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+	.facts dt { color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
+	.facts dd { margin: 0; }
 	.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 	.name { font: 600 15px/1.3 var(--font-ui); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 	.st { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 500 12px/1 var(--font-ui); white-space: nowrap; }

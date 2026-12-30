@@ -2,11 +2,18 @@ package sources
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -99,5 +106,96 @@ func TestReleaseCheck_PickAfterAdd(t *testing.T) {
 	}
 	if _, err := sr.CheckPick(ctx, j.ID+99, good, titleID, false, by); !errors.Is(err, ErrCheckGone) {
 		t.Fatalf("unknown check: %v", err)
+	}
+}
+
+// A checked release's files are read from that release's own link, with
+// the Source's key taken out as a stored link has it, and its protocol. A
+// stored release with the same id belongs to another movie and is never read.
+func TestReleaseCheck_FilesOfTheCheckedRelease(t *testing.T) {
+	key := "zz9secret"
+	feed := strings.Replace(duneFeed, "http://src/dune720.torrent", "http://src/dl/dune720.torrent?passkey="+key, 1)
+	feed = strings.Replace(feed, "</channel>", `<item><title>Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1-NZBGRP</title><pubDate>Sat, 10 Oct 2026 09:00:00 +0000</pubDate>
+<enclosure url="http://src/dune.nzb" length="29588180" type="application/x-nzb"/></item></channel>`, 1)
+	f := seed(t, feedServer(t, feed))
+	if err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE sources SET secret_ref = 7 WHERE id = ?", f.srcID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	sr := &Searcher{Store: f.s, Secrets: fakeSecrets{7: key}}
+	j := runKind(t, f, sr, jobs.KindReleaseCheck, nil, checkParams(t, f))
+	views, _ := sr.CheckResult(j.ID)
+	ids := map[string]int64{}
+	for _, v := range views {
+		ids[v.Name] = v.ID
+	}
+	id, nzb := ids["Dune.Part.Two.2024.720p.HDTV.x264-OTHER"], ids["Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1-NZBGRP"]
+	if id == 0 || nzb == 0 {
+		t.Fatalf("check found %v", ids)
+	}
+	err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec(`INSERT INTO releases (id, created_at, created_by, updated_at, updated_by, source_id, name, link_ref, protocol, found_by)
+			VALUES (?, '2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}', ?, 'Another.Movie.1997.1080p.BluRay-GRP', 'http://src/another.torrent', 'torrent', 'feed')`, id, f.srcID)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var read []domain.Release
+	sr.ReleaseFiles = func(_ context.Context, rel domain.Release) (any, error) {
+		read = append(read, rel)
+		return map[string]any{"files": []any{}, "total": 0}, nil
+	}
+	h := &Handlers{Store: f.s, Search: func() *Searcher { return sr }, Catalog: rigCatalog{}, OldApps: rigOldApps{},
+		PartOn: func(parts.Part) bool { return true }}
+	rt := webserver.NewRouter()
+	h.Routes(rt)
+	srv := httptest.NewServer(rt)
+	t.Cleanup(srv.Close)
+
+	base := srv.URL + "/api/v1/releases/check/" + strconv.FormatInt(j.ID, 10) + "/files/"
+	do(t, "GET", base+strconv.FormatInt(id, 10), "", http.StatusOK)
+	do(t, "GET", base+strconv.FormatInt(nzb, 10), "", http.StatusOK)
+	if len(read) != 2 {
+		t.Fatalf("read %d releases, want 2", len(read))
+	}
+	tor, usenet := read[0], read[1]
+	if tor.Name != "Dune.Part.Two.2024.720p.HDTV.x264-OTHER" || tor.SourceID != f.srcID || tor.Protocol != "torrent" {
+		t.Fatalf("read %+v, want the checked 720p release", tor)
+	}
+	if strings.Contains(tor.LinkRef, key) || !strings.HasPrefix(tor.LinkRef, "http://src/dl/dune720.torrent?passkey=") {
+		t.Fatalf("link %q, want the 720p link with its key taken out", tor.LinkRef)
+	}
+	if usenet.Name != "Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1-NZBGRP" || usenet.Protocol != "usenet" || usenet.LinkRef != "http://src/dune.nzb" {
+		t.Fatalf("read %+v, want the checked usenet release", usenet)
+	}
+	// A release the kept check does not have, or a bad id, is not found.
+	do(t, "GET", base+strconv.Itoa(len(views)+1), "", http.StatusNotFound)
+	for _, bad := range []string{"0", "-1", "x"} {
+		do(t, "GET", base+bad, "", http.StatusNotFound)
+	}
+	// A Job that is not a release check is not found, as the check's own list says.
+	q := jobs.New(f.s, jobs.Options{})
+	other, _, err := q.Enqueue(context.Background(), jobs.KindFeedCheck, nil, nil, "", domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkURL := func(id int64) string { return srv.URL + "/api/v1/releases/check/" + strconv.FormatInt(id, 10) }
+	do(t, "GET", checkURL(other)+"/files/1", "", http.StatusNotFound)
+	do(t, "GET", checkURL(other+99)+"/files/1", "", http.StatusNotFound)
+	// A check still queued has no results yet, and an old check's results are gone: both answer 410.
+	queued, _, err := q.Enqueue(context.Background(), jobs.KindReleaseCheck, nil, checkParams(t, f), "", domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	do(t, "GET", checkURL(queued)+"/files/1", "", http.StatusGone)
+	sr.checks.mu.Lock()
+	delete(sr.checks.m, j.ID)
+	sr.checks.mu.Unlock()
+	do(t, "GET", base+strconv.FormatInt(id, 10), "", http.StatusGone)
+	if len(read) != 2 {
+		t.Fatalf("a release that is not in the check was read: %+v", read[2:])
 	}
 }

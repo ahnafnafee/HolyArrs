@@ -484,3 +484,13 @@ func (s *Service) mazeLookup(ctx context.Context, kind, value string) (string, e
 	}
 	return item.SourceID, nil
 }
+
+// ShowSummary passes TMDB's one-request show read through the wrapper.
+func (a animeShows) ShowSummary(ctx context.Context, id string) (Show, error) {
+	if f, ok := a.ShowProvider.(interface {
+		ShowSummary(context.Context, string) (Show, error)
+	}); ok {
+		return f.ShowSummary(ctx, id)
+	}
+	return a.ShowProvider.Show(ctx, id)
+}

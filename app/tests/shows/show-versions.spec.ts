@@ -122,7 +122,7 @@ test('change, add and remove Versions; a busy Version stays', async () => {
 	await page.getByTestId('ask-yes').click();
 	await expect(card.getByTestId('version')).toHaveCount(2);
 	await expect(card.getByRole('button', { name: 'Remove Main' })).toHaveCount(0);
-	// Main keeps its menu (relink) but never offers Remove.
+	// Main keeps its menu (relink) but offers no Remove while it holds files.
 	await card.getByRole('button', { name: /^Version actions for Main/ }).click();
 	await expect(page.getByRole('menuitem', { name: /^Remove/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');

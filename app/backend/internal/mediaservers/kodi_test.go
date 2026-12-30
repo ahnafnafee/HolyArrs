@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
@@ -77,11 +80,11 @@ func TestKodiTestAndTell(t *testing.T) {
 	}{
 		{"new show: parent listed, folder scanned", []Update{{Path: "/tv/Show", Change: Created, Kind: "show"}},
 			[]string{"Files.GetDirectory /tv/", "VideoLibrary.Scan /tv/Show/"}},
-		{"one listing for a shared parent", []Update{{Path: "/tv/A", Change: Created}, {Path: "/tv/B", Change: Created}},
-			[]string{"Files.GetDirectory /tv/", "VideoLibrary.Scan /tv/A/", "VideoLibrary.Scan /tv/B/"}},
+		{"two new folders get one whole scan, never two scans", []Update{{Path: "/tv/A", Change: Created}, {Path: "/tv/B", Change: Created}},
+			[]string{"VideoLibrary.Scan "}},
 		{"folder at a root is only scanned", []Update{{Path: "/Show", Change: Created}}, []string{"VideoLibrary.Scan /Show/"}},
-		{"rename scans then cleans", []Update{{Path: "/movies/Film (2020)", Change: Modified, Kind: "movie"}},
-			[]string{"Files.GetDirectory /movies/", "VideoLibrary.Scan /movies/Film (2020)/", "VideoLibrary.Clean /movies/Film (2020)/ movies"}},
+		{"upgrade cleans then scans", []Update{{Path: "/movies/Film (2020)", Change: Modified, Kind: "movie"}},
+			[]string{"VideoLibrary.Clean /movies/Film (2020)/ movies", "Files.GetDirectory /movies/", "VideoLibrary.Scan /movies/Film (2020)/"}},
 		{"deleted show cleans from the folder above", []Update{{Path: "/tv/Gone", Change: Deleted, Kind: "show"}},
 			[]string{"VideoLibrary.Clean /tv/ tvshows"}},
 		{"shows deleted under one folder clean it once", []Update{{Path: "/tv/A", Change: Deleted, Kind: "show"}, {Path: "/tv/B", Change: Deleted, Kind: "show"}},
@@ -114,10 +117,14 @@ func TestKodiTestAndTell(t *testing.T) {
 			}
 			var seen []string
 			for _, c := range calls()[1:] {
+				if c.Method == "Files.GetSources" || c.Method == "XBMC.GetInfoBooleans" {
+					continue
+				}
 				if c.Method != "Files.GetDirectory" && c.Params["showdialogs"] != false {
 					t.Fatalf("%s showdialogs = %v, want false", c.Method, c.Params["showdialogs"])
 				}
-				line := c.Method + " " + c.Params["directory"].(string)
+				dir, _ := c.Params["directory"].(string)
+				line := c.Method + " " + dir
 				if content, ok := c.Params["content"].(string); ok {
 					line += " " + content
 				}
@@ -198,7 +205,7 @@ func TestKodiScansWhenListingFails(t *testing.T) {
 	if err := l.Tell(context.Background(), m, []Update{{Path: "/tv/Show", Change: Created}}); err != nil {
 		t.Fatal(err)
 	}
-	if c := calls(); len(c) != 2 || c[1].Method != "VideoLibrary.Scan" {
+	if c := calls(); len(c) != 4 || c[3].Method != "VideoLibrary.Scan" {
 		t.Fatalf("calls = %+v", c)
 	}
 }
@@ -224,5 +231,150 @@ func TestKodiParent(t *testing.T) {
 func TestKodiIsNotRefreshOnly(t *testing.T) {
 	if refreshOnly(domain.MediaServer{Kind: "kodi"}) || !refreshOnly(domain.MediaServer{Kind: "subsonic"}) || refreshOnly(domain.MediaServer{Kind: "plex"}) {
 		t.Fatal("refreshOnly is wrong")
+	}
+}
+
+// TestKodiScansWholeLibraryForUnknownFolders: Kodi answers OK to a scan of a
+// folder outside its sources and does nothing (#2534), so such a folder gets a
+// whole-library scan, and a clean when files went away, as the old apps do.
+func TestKodiScansWholeLibraryForUnknownFolders(t *testing.T) {
+	sources := `{"id":1,"jsonrpc":"2.0","result":{"limits":{"end":3,"start":0,"total":3},"sources":[` +
+		`{"file":"SMB://NAS/Movies/","label":"Movies"},` +
+		`{"file":"multipath://%2fstorage%2ftv%2f/nfs%3a%2f%2fnas%2fshows%2f/","label":"TV"},` +
+		`{"file":"D:\\Films\\","label":"Films"}]}}`
+	cases := []struct {
+		name    string
+		updates []Update
+		want    []string
+	}{
+		{"known smb folder, other case, scanned alone", []Update{{Path: "smb://nas/movies/Film (2020)", Change: Created}},
+			[]string{"Files.GetDirectory smb://nas/movies/", "VideoLibrary.Scan smb://nas/movies/Film (2020)/"}},
+		{"multipath folder is known", []Update{{Path: "nfs://nas/shows/Show", Change: Created, Kind: "show"}},
+			[]string{"Files.GetDirectory nfs://nas/shows/", "VideoLibrary.Scan nfs://nas/shows/Show/"}},
+		{"windows source is known", []Update{{Path: `d:\films\Film`, Change: Created}},
+			[]string{`Files.GetDirectory d:\films\`, `VideoLibrary.Scan d:\films\Film\`}},
+		{"unmapped container path scans everything once", []Update{{Path: "/data/movies/A", Change: Created}, {Path: "/data/movies/B", Change: Created}},
+			[]string{"VideoLibrary.Scan "}},
+		{"unmapped upgrade scans and cleans everything", []Update{{Path: "/data/movies/A", Change: Modified}},
+			[]string{"VideoLibrary.Clean  movies", "VideoLibrary.Scan "}},
+		{"unmapped delete only cleans", []Update{{Path: "/data/tv/Gone", Change: Deleted, Kind: "show"}},
+			[]string{"VideoLibrary.Clean  tvshows"}},
+		{"nfs compares with case", []Update{{Path: "nfs://nas/Shows/Show", Change: Created, Kind: "show"}},
+			[]string{"VideoLibrary.Scan "}},
+		{"a source name is not a prefix match", []Update{{Path: "/storage/tvextra/Show", Change: Created, Kind: "show"}},
+			[]string{"VideoLibrary.Scan "}},
+		{"known and unknown in one batch", []Update{{Path: "/storage/tv/Show", Change: Created, Kind: "show"}, {Path: "/data/movies/A", Change: Created}},
+			[]string{"VideoLibrary.Scan "}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			srv, calls := fakeKodi(t, "pw", map[string]string{"Files.GetSources": sources})
+			m, err := Add(context.Background(), w.s, w.v, Input{Name: "Kodi", Kind: "kodi", URL: srv.URL, Username: "kodi", Token: "pw"}, domain.System)
+			if err != nil {
+				t.Fatal(err)
+			}
+			l := &Linker{Store: w.s, Vault: w.v}
+			if err := l.Tell(context.Background(), m, tc.updates); err != nil {
+				t.Fatal(err)
+			}
+			var seen []string
+			for _, c := range calls() {
+				if c.Method == "XBMC.GetInfoBooleans" {
+					continue
+				}
+				if c.Method == "Files.GetSources" {
+					if c.Params["media"] != "video" {
+						t.Fatalf("sources media = %v", c.Params["media"])
+					}
+					continue
+				}
+				dir, _ := c.Params["directory"].(string)
+				line := c.Method + " " + dir
+				if content, ok := c.Params["content"].(string); ok {
+					line += " " + content
+				}
+				seen = append(seen, line)
+			}
+			if strings.Join(seen, "|") != strings.Join(tc.want, "|") {
+				t.Fatalf("calls = %q, want %q", seen, tc.want)
+			}
+		})
+	}
+}
+
+// fakeBusyKodi is a Kodi that says it is scanning its library for the first
+// busy questions, then idle, and records every call.
+func fakeBusyKodi(t *testing.T, busy int) (*httptest.Server, func() []kodiCall) {
+	t.Helper()
+	var mu sync.Mutex
+	asked := 0
+	srv, calls := fakeKodi(t, "pw", nil)
+	inner := srv.Config.Handler
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(b))
+		if bytes.Contains(b, []byte(`"XBMC.GetInfoBooleans"`)) {
+			mu.Lock()
+			asked++
+			scanning := asked <= busy
+			mu.Unlock()
+			inner.ServeHTTP(httptest.NewRecorder(), r.Clone(r.Context())) // record the call
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = fmt.Fprintf(w, `{"id":1,"jsonrpc":"2.0","result":{"Library.IsScanningVideo":%t}}`, scanning)
+			return
+		}
+		inner.ServeHTTP(w, r)
+	})
+	return srv, calls
+}
+
+// TestKodiWaitsWhileScanning: a scan sent while Kodi scans stops that scan and
+// a clean sent then is dropped (#2534), so every call waits for Kodi to be idle.
+func TestKodiWaitsWhileScanning(t *testing.T) {
+	wait, poll := kodiIdleWait, kodiIdlePoll
+	kodiIdleWait, kodiIdlePoll = time.Second, time.Millisecond
+	t.Cleanup(func() { kodiIdleWait, kodiIdlePoll = wait, poll })
+	w := newWorld(t)
+	srv, calls := fakeBusyKodi(t, 3)
+	m, err := Add(context.Background(), w.s, w.v, Input{Name: "Kodi", Kind: "kodi", URL: srv.URL, Username: "kodi", Token: "pw"}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v}
+	if err := l.Tell(context.Background(), m, []Update{{Path: "/movies/Film", Change: Modified}}); err != nil {
+		t.Fatal(err)
+	}
+	var seen []string
+	for _, c := range calls() {
+		seen = append(seen, c.Method)
+	}
+	want := "Files.GetSources|XBMC.GetInfoBooleans|XBMC.GetInfoBooleans|XBMC.GetInfoBooleans|XBMC.GetInfoBooleans|VideoLibrary.Clean|" +
+		"XBMC.GetInfoBooleans|Files.GetDirectory|VideoLibrary.Scan"
+	if strings.Join(seen, "|") != want {
+		t.Fatalf("calls = %s\nwant    %s", strings.Join(seen, "|"), want)
+	}
+}
+
+// TestKodiBusyTooLong: a Kodi that never stops scanning is left alone (its scan
+// is not stopped) and the failure is reported.
+func TestKodiBusyTooLong(t *testing.T) {
+	wait, poll := kodiIdleWait, kodiIdlePoll
+	kodiIdleWait, kodiIdlePoll = 20*time.Millisecond, time.Millisecond
+	t.Cleanup(func() { kodiIdleWait, kodiIdlePoll = wait, poll })
+	w := newWorld(t)
+	srv, calls := fakeBusyKodi(t, 1<<30)
+	m, err := Add(context.Background(), w.s, w.v, Input{Name: "Kodi", Kind: "kodi", URL: srv.URL, Username: "kodi", Token: "pw"}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v}
+	if err := l.Tell(context.Background(), m, []Update{{Path: "/movies/Film", Change: Created}}); !errors.Is(err, errKodiBusy) {
+		t.Fatalf("err = %v, want busy", err)
+	}
+	for _, c := range calls() {
+		if strings.HasPrefix(c.Method, "VideoLibrary.") {
+			t.Fatalf("sent %s while Kodi was busy", c.Method)
+		}
 	}
 }

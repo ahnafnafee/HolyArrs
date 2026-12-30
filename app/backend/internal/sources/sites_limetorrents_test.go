@@ -51,31 +51,65 @@ func TestLimeTorrentsSearchAndFeed(t *testing.T) {
 	}
 }
 
+// Like the site, the stand-in sends an empty answer for a category whose
+// letter case it does not know.
+func TestLimeTorrentsSearchCategories(t *testing.T) {
+	var seen string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = r.URL.Path
+		for _, cat := range []string{"movies", "TV", "music"} {
+			if strings.HasPrefix(r.URL.Path, "/searchrss/"+cat+"/") {
+				_, _ = w.Write([]byte(`<rss><channel><item><title>A</title><size>9</size><enclosure url="http://x/abcdef0123456789abcdef0123456789abcdef01.torrent"/></item></channel></rss>`))
+				return
+			}
+		}
+	}))
+	defer srv.Close()
+
+	c := siteClient(srv.URL, "limetorrents", "")
+	for name, tc := range map[string]struct {
+		q    Query
+		path string
+	}{
+		"movie": {Query{Title: "Dune"}, "/searchrss/movies/"},
+		"show":  {Query{TV: true, Title: "Yellowstone"}, "/searchrss/TV/"},
+		"music": {Query{Music: true, Artist: "Air", Album: "Moon Safari"}, "/searchrss/music/"},
+	} {
+		items, err := c.Search(context.Background(), tc.q)
+		if err != nil || len(items) != 1 {
+			t.Errorf("%s: got %d items, err %v, path %q", name, len(items), err, seen)
+		}
+		if !strings.HasPrefix(seen, tc.path) {
+			t.Errorf("%s: path = %q, want it to start with %q", name, seen, tc.path)
+		}
+	}
+}
+
 func TestLimeTorrentsOddAnswers(t *testing.T) {
 	h := "abcdef0123456789abcdef0123456789abcdef01"
 	item := func(size, url string) string {
 		return `<rss><channel><item><title>A</title>` + size + `<enclosure url="` + url + `" length="7"/></item></channel></rss>`
 	}
-	if _, err := parseLimeTorrents([]byte(`<!DOCTYPE html><html><head><title>Just a moment</title></head><body><p>x</p></body></html>`)); err == nil {
+	if _, err := readPage(t, "limetorrents", "https://x", (`<!DOCTYPE html><html><head><title>Just a moment</title></head><body><p>x</p></body></html>`)); err == nil {
 		t.Fatal("a web page must be an error, not an empty list")
 	}
-	items, err := parseLimeTorrents([]byte(item(`<size>1.5 GB</size>`, "http://itorrents.org/torrent/"+h+".torrent")))
+	items, err := readPage(t, "limetorrents", "https://x", (item(`<size>1.5 GB</size>`, "http://itorrents.org/torrent/"+h+".torrent")))
 	if err != nil || len(items) != 1 || items[0].Size != 3<<29 {
 		t.Fatalf("text size: %+v %v", items, err)
 	}
-	items, err = parseLimeTorrents([]byte(`<rss><channel><item><title>A</title><size>9</size><description>Seeds: 1,234 , Leechers 2,001</description><enclosure url="x/` + h + `.torrent"/></item></channel></rss>`))
+	items, err = readPage(t, "limetorrents", "https://x", (`<rss><channel><item><title>A</title><size>9</size><description>Seeds: 1,234 , Leechers 2,001</description><enclosure url="x/` + h + `.torrent"/></item></channel></rss>`))
 	if err != nil || len(items) != 1 || *items[0].Seeders != 1234 || *items[0].Peers != 3235 {
 		t.Fatalf("seeders with commas: %+v %v", items, err)
 	}
-	items, err = parseLimeTorrents([]byte(item(``, "http://itorrents.org/torrent/"+h+".torrent")))
+	items, err = readPage(t, "limetorrents", "https://x", (item(``, "http://itorrents.org/torrent/"+h+".torrent")))
 	if err != nil || len(items) != 1 || items[0].Size != 7 {
 		t.Fatalf("length fallback: %+v %v", items, err)
 	}
-	items, err = parseLimeTorrents([]byte(item(`<size>5</size>`, "http://x/"+h+"ff.torrent")))
+	items, err = readPage(t, "limetorrents", "https://x", (item(`<size>5</size>`, "http://x/"+h+"ff.torrent")))
 	if err != nil || len(items) != 0 {
 		t.Fatalf("a 42-digit name is not a hash: %+v %v", items, err)
 	}
-	if items, err := parseLimeTorrents([]byte(`<rss><channel></channel></rss>`)); err != nil || len(items) != 0 {
+	if items, err := readPage(t, "limetorrents", "https://x", (`<rss><channel></channel></rss>`)); err != nil || len(items) != 0 {
 		t.Fatalf("empty feed: %+v %v", items, err)
 	}
 	if _, err := siteClient("http://127.0.0.1:1", "limetorrents", "").Search(context.Background(), Query{}); err == nil {

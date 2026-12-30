@@ -31,6 +31,46 @@ func playbackOwner(r *http.Request) bool {
 	return ok && c.Role == webserver.RoleOwner && c.Via == "session"
 }
 
+// playbackViewer is the owner or an admin signed in at a browser. Admins may
+// watch what is playing; changing or clearing it stays with the owner.
+func playbackViewer(r *http.Request) bool {
+	c, ok := webserver.From(r.Context())
+	return ok && (c.Role == webserver.RoleOwner || c.Role == webserver.RoleAdmin) && c.Via == "session"
+}
+
+func requirePlaybackViewer(w http.ResponseWriter, r *http.Request) bool {
+	if playbackViewer(r) {
+		return true
+	}
+	webserver.Fail(w, http.StatusForbidden, "sign in as the owner or an admin to see playback")
+	return false
+}
+
+// playbackSources lists the connections whose playback is on, for the
+// owner and admins (the full list needs the Settings permission).
+func (h *Handlers) playbackSources(w http.ResponseWriter, r *http.Request) {
+	if !requirePlaybackViewer(w, r) {
+		return
+	}
+	ms, err := listServers(r.Context(), h.Store.Read())
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	type source struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+		Kind string `json:"kind"`
+	}
+	out := []source{}
+	for _, m := range ms {
+		if monitorsPlayback(m.Kind) && m.MonitorPlayback {
+			out = append(out, source{ID: m.ID, Name: m.Name, Kind: m.Kind})
+		}
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"media_servers": out})
+}
+
 func requirePlaybackOwner(w http.ResponseWriter, r *http.Request) bool {
 	if playbackOwner(r) {
 		return true
@@ -43,6 +83,18 @@ func (h *Handlers) playbackServer(w http.ResponseWriter, r *http.Request) (domai
 	if !requirePlaybackOwner(w, r) {
 		return domain.MediaServer{}, false
 	}
+	return h.playbackServerFor(w, r)
+}
+
+// playbackServerViewed is playbackServer for reads, which admins may make.
+func (h *Handlers) playbackServerViewed(w http.ResponseWriter, r *http.Request) (domain.MediaServer, bool) {
+	if !requirePlaybackViewer(w, r) {
+		return domain.MediaServer{}, false
+	}
+	return h.playbackServerFor(w, r)
+}
+
+func (h *Handlers) playbackServerFor(w http.ResponseWriter, r *http.Request) (domain.MediaServer, bool) {
 	id, ok := idParam(w, r)
 	if !ok {
 		return domain.MediaServer{}, false
@@ -96,9 +148,9 @@ func (h *Handlers) playback(w http.ResponseWriter, r *http.Request) {
 	var m domain.MediaServer
 	ok := false
 	if r.PathValue("id") == "all" {
-		ok = requirePlaybackOwner(w, r)
+		ok = requirePlaybackViewer(w, r)
 	} else {
-		m, ok = h.playbackServer(w, r)
+		m, ok = h.playbackServerViewed(w, r)
 	}
 	if !ok {
 		return

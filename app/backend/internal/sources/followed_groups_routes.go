@@ -47,6 +47,7 @@ type GroupRelease struct {
 	PublishedAt *string `json:"published_at"`
 	SeenAt      string  `json:"seen_at"`
 	SentAt      *string `json:"sent_at"`
+	WaitsUntil  *string `json:"waits_until,omitempty"` // when it is tried again: its Source is at its picks limit
 	Kind        string  `json:"kind"`
 	TitleID     *int64  `json:"title_id"`
 	TitleName   *string `json:"title_name"`
@@ -183,7 +184,8 @@ func (h *Handlers) listGroupReleases(w http.ResponseWriter, r *http.Request) {
 	limit, off := queryPage(r, 200)
 	args = append(args, limit, off)
 	rows, err := h.Store.Read().QueryContext(r.Context(), `SELECT x.id, x.group_id, g.name, x.source_id, coalesce(s.name, ''), x.name, x.protocol,
-		x.size, x.seeders, x.published_at, x.seen_at, x.sent_at, x.kind, x.title_id, t.name
+		x.size, x.seeders, x.published_at, x.seen_at, x.sent_at, x.kind, x.title_id, t.name,
+		CASE WHEN x.sent_at IS NULL AND g.auto_download THEN (SELECT min(j.run_after) FROM jobs j WHERE j.kind = 'send_group' AND j.state = 'queued' AND json_extract(j.subject, '$.id') = x.id) END
 		FROM group_releases x JOIN followed_groups g ON g.id = x.group_id LEFT JOIN sources s ON s.id = x.source_id
 		LEFT JOIN titles t ON t.id = x.title_id WHERE `+where+` ORDER BY x.seen_at DESC, x.id DESC LIMIT ? OFFSET ?`, args...)
 	if err != nil {
@@ -195,7 +197,7 @@ func (h *Handlers) listGroupReleases(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var x GroupRelease
 		if err := rows.Scan(&x.ID, &x.GroupID, &x.Group, &x.SourceID, &x.Source, &x.Name, &x.Protocol, &x.Size, &x.Seeders,
-			&x.PublishedAt, &x.SeenAt, &x.SentAt, &x.Kind, &x.TitleID, &x.TitleName); err != nil {
+			&x.PublishedAt, &x.SeenAt, &x.SentAt, &x.Kind, &x.TitleID, &x.TitleName, &x.WaitsUntil); err != nil {
 			webserver.Fail(w, http.StatusInternalServerError, err.Error())
 			return
 		}
@@ -221,11 +223,16 @@ func (h *Handlers) downloadGroupRelease(w http.ResponseWriter, r *http.Request) 
 	}
 	var in struct {
 		DownloaderID int64 `json:"downloader_id"`
+		Force        bool  `json:"force"`
 	}
 	if !webserver.DecodeOptional(w, r, &in, `body is {"downloader_id": 0} (0 or left out: the first that takes it)`) {
 		return
 	}
-	dl, err := h.search().SendGroupRelease(r.Context(), id, in.DownloaderID)
+	dl, err := h.search().SendGroupRelease(r.Context(), id, in.DownloaderID, in.Force)
+	if full := sourceFull(err); full != nil {
+		SearchError(w, &NeedsForceError{Reasons: []string{full.why}})
+		return
+	}
 	if errors.Is(err, ErrNoGroupRelease) {
 		webserver.Fail(w, http.StatusNotFound, err.Error())
 		return

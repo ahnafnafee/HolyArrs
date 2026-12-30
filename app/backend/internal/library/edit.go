@@ -15,6 +15,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
@@ -68,7 +69,8 @@ type EditResult struct {
 	GoodEnoughChange int          `json:"good_enough_changes"`
 	GateDriver       string       `json:"gate_driver"`
 	// FolderMoved is true when the Version had no files and simply points at
-	// the new Library folder; MoveJobID names the dry-run move Job when it had.
+	// the new Library folder; MoveJobID names the dry-run move Job when it had,
+	// or the real one when all it had were Recently deleted copies.
 	FolderMoved bool   `json:"folder_moved,omitempty"`
 	MoveJobID   *int64 `json:"move_job_id,omitempty"`
 }
@@ -158,7 +160,8 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 	now := s.now()
 	var t mediafiles.Title
 	var opened, closed []int64
-	needMove := false
+	needMove, moveNow := false, false
+	heldCopies := newFolder != nil && s.heldCopiesToMove(ctx, titleID, *newFolder)
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		if err := database.Get(ctx, tx, "titles", titleID, &t); err != nil {
 			return err
@@ -268,13 +271,17 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 				if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ? AND state = 'present'", v.ID).Scan(&n); err != nil {
 					return err
 				}
-				if n == 0 {
+				switch {
+				case n == 0 && heldCopies:
+					// Only Recently deleted copies: they move, and the Version with them.
+					needMove, moveNow = true, true
+				case n == 0:
 					v.LibraryFolderID = newFolder.ID
 					if err := database.Update(tx, "versions", &v, by); err != nil {
 						return err
 					}
 					res.FolderMoved = true
-				} else {
+				default:
 					needMove = true
 				}
 			}
@@ -318,7 +325,7 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 	s.gateEvents(ctx, t, opened, closed, by, nil)
 	if needMove {
 		id, _, err := s.Queue.Enqueue(ctx, KindMoveTitle, &domain.Subject{Type: "title", ID: titleID},
-			map[string]any{"library_folder_id": newFolder.ID, "apply": false}, moveKey(titleID, false), by)
+			map[string]any{"library_folder_id": newFolder.ID, "apply": moveNow, "held_only": moveNow}, moveKey(titleID, moveNow), by)
 		if err != nil {
 			return res, err
 		}
@@ -374,6 +381,17 @@ func goodEnoughTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, keep bo
 	return goodEnoughSlotsTx(ctx, tx, v, t, pr, slots, keep, by)
 }
 
+// slotGoodTx says whether File f of Slot sl is good enough by the Pick rules and
+// its Version's choices.
+func slotGoodTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, t mediafiles.Title, pr mediafiles.PickRules, sl mediafiles.Slot, f mediafiles.File) bool {
+	name := f.RelativePath
+	if f.ReleaseName != nil && *f.ReleaseName != "" {
+		name = *f.ReleaseName
+	}
+	return mediafiles.OwnedFileReachesGoodEnough(f, name, v, t, pr.Body) && fileMeetsVersionChoices(v, f) &&
+		!(pr.Body.ReplaceUnderMin && underMinTx(ctx, tx, v, sl, name, f, pr.Body))
+}
+
 func goodEnoughSlotsTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, t mediafiles.Title, pr mediafiles.PickRules, slots []mediafiles.Slot, keep bool, by domain.Actor) ([]SlotChange, error) {
 	var out []SlotChange
 	for _, sl := range slots {
@@ -381,14 +399,7 @@ func goodEnoughSlotsTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, t 
 		if err := database.Get(ctx, tx, "files", *sl.FileID, &f); err != nil {
 			continue
 		}
-		name := f.RelativePath
-		if f.ReleaseName != nil && *f.ReleaseName != "" {
-			name = *f.ReleaseName
-		}
-		ge := mediafiles.OwnedFileReachesGoodEnough(f, name, t, pr.Body) && fileMeetsVersionChoices(v, f)
-		if ge && pr.Body.ReplaceUnderMin {
-			ge = !underMinTx(ctx, tx, v, sl, name, f, pr.Body)
-		}
+		ge := slotGoodTx(ctx, tx, v, t, pr, sl, f)
 		var live, itemKept, album bool
 		if err := tx.QueryRowContext(ctx, `SELECT p.dropped_at IS NULL, COALESCE(p.kind = 'album', 0), i.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1 AND (p.kind != 'album' OR p.included = 1))
 			FROM items i LEFT JOIN parts p ON p.id = i.part_id WHERE i.id = ?`, sl.ItemID).Scan(&live, &album, &itemKept); err != nil {
@@ -444,8 +455,8 @@ func RecheckGoodEnoughTx(ctx context.Context, tx *sql.Tx, titleID int64, by doma
 
 func fileMeetsVersionChoices(v mediafiles.Version, f mediafiles.File) bool {
 	if v.Edition != "" {
-		edition, _ := f.MediaInfo["edition"].(string)
-		if edition == "" || importer.EditionKey(edition) != importer.EditionKey(v.Edition) {
+		edition := mediafiles.EditionOf(f.RelativePath, f.MediaInfo)
+		if edition == "" || !releasename.IsEdition(edition, v.Edition) {
 			return false
 		}
 	}
@@ -455,10 +466,10 @@ func fileMeetsVersionChoices(v mediafiles.Version, f mediafiles.File) bool {
 // checkGroup makes sure id is one of the TMDB episode orders of a show
 // that follows TMDB, and that the order itself can be read.
 func (s *Service) checkGroup(ctx context.Context, t mediafiles.Title, id string) error {
-	if s.EpisodeGroups == nil || t.MetadataSource != "tmdb" || t.SourceIDs["tmdb"] == "" || !metadata.ValidGroupID(id) {
+	if s.EpisodeGroups == nil || t.MetadataSource != "tmdb" || t.TrustedTMDB() == "" || !metadata.ValidGroupID(id) {
 		return ErrBadEpisodeGroup
 	}
-	gs, err := s.EpisodeGroups.EpisodeGroups(ctx, t.SourceIDs["tmdb"])
+	gs, err := s.EpisodeGroups.EpisodeGroups(ctx, t.TrustedTMDB())
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrEpisodeGroupUnread, err)
 	}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TitleView } from '../core/types.ts';
 import { readFilter } from './library-url.ts';
-import { activeCount, applyLayout, bulkSearchBody, folderFor, chosenColumns, columnsFor, columnSort, fitColumns, filterCounts, loadColumns, loadSaved, moveColumn, noFilter, passes, playsFarOff, sameFilter, saveColumns, saveSaved, sortLabel, sortLabels, sortsFor, sortTitles, startDir, statusCount, tableMinWidth, type FilterContext, type FilterState } from './table.ts';
+import { activeCount, applyLayout, bulkSearchBody, folderFor, chosenColumns, columnsFor, columnSort, fitColumns, rowTitleFloor, filterCounts, loadColumns, loadSaved, moveColumn, noFilter, passes, playsFarOff, sameFilter, saveColumns, saveSaved, sortLabel, sortLabels, sortsFor, sortTitles, startDir, statusCount, tableMinWidth, type FilterContext, type FilterState } from './table.ts';
 
 function memory() {
 	const m = new Map<string, string>();
@@ -189,6 +189,9 @@ describe('filter counts', () => {
 		];
 		expect(films.filter((t) => passes(t, { ...noFilter, copies: true }, ctx)).map((t) => t.id)).toEqual([30, 31]);
 		expect(filterCounts(films, noFilter, ctx).copies).toBe(2);
+		// A show's grid row carries how many Versions have a present file (its slots are not sent).
+		const shows = [movie(34, 'Show in HD and 4K', { kind: 'show', slots: [], file_versions: 2 }), movie(35, 'Show in one', { kind: 'show', slots: [], file_versions: 1 }), movie(36, 'Show with extra', { kind: 'show', slots: [], file_versions: 1, extra_copies: 1 })];
+		expect(shows.filter((t) => passes(t, { ...noFilter, copies: true }, ctx)).map((t) => t.id)).toEqual([34, 36]);
 		expect(activeCount({ ...noFilter, copies: true })).toBe(1);
 		expect(sameFilter({ ...noFilter, copies: true }, noFilter)).toBe(false);
 		expect(readFilter(new URLSearchParams('kind=movie&copies=1')).copies).toBe(true);
@@ -401,6 +404,14 @@ describe('sortLabel', () => {
 	});
 });
 
+describe('rowTitleFloor', () => {
+	it('narrows the title only when that brings the status in', () => {
+		expect(rowTitleFloor(() => true)).toBe(190);
+		expect(rowTitleFloor((w) => w <= 110)).toBe(110);
+		expect(rowTitleFloor(() => false)).toBe(190);
+	});
+});
+
 describe('fitColumns (#483)', () => {
 	const w = () => 100;
 	const cols = columnsFor('movie');
@@ -417,6 +428,12 @@ describe('fitColumns (#483)', () => {
 	it('always shows the first column, even with no room', () => {
 		expect(fitColumns(cols.slice(0, 3), 0, w).shown).toHaveLength(1);
 		expect(fitColumns([], 500, w)).toEqual({ shown: [], cut: [] });
+		// The column the list is sorted by is never the one cut.
+		const five = cols.slice(0, 5);
+		const kept = fitColumns(five, 340, w, 12, five[4].id);
+		expect(kept.shown.at(-1)?.id).toBe(five[4].id);
+		expect(kept.shown.length + kept.cut.length).toBe(5);
+		expect(fitColumns(five, 120, w, 12, five[4].id).shown.map((c) => c.id)).toEqual([five[4].id]);
 	});
 	it('status is an ordinary column: it can be hidden or placed anywhere', () => {
 		const noStatus = columnsFor('show').filter((c) => c.id !== 'status');

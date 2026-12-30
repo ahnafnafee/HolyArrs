@@ -9,7 +9,7 @@
 {#each chips as c (c.code)}{#if c.tip}<button type="button" class="chip" title={c.tip} aria-expanded={shown === c.code} onclick={() => (shown = shown === c.code ? '' : c.code)}>{c.code}</button>{:else}<span class="chip">{c.code}</span>{/if}{/each}{#if note}<span class="note" role="status">{note}</span>{/if}
 
 <style>
-	.chip { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); background: none; color: var(--text-muted); font: 700 11px/1 var(--font-ui); letter-spacing: .03em; }
+	.chip { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); background: none; color: var(--text-muted); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	/* The button keeps the chip's size; its tap area reaches 26px. */
 	button.chip { position: relative; cursor: pointer; }
 	button.chip::before { content: ''; position: absolute; inset: -3px; }

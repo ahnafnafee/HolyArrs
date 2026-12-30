@@ -326,7 +326,7 @@
 	.ui-thero :global(.bb-name.short) { min-height: 0; }
 	/* lifts the hero above later sections while a popover is open */
 	.ui-thero:has(:global(.ui-pop > .panel)) { position: relative; z-index: 10; }
-	.b { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid rgb(255 255 255 / 55%); color: rgb(255 255 255 / 92%); font: 700 11.5px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.b { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgb(255 255 255 / 55%); color: rgb(255 255 255 / 92%); white-space: nowrap;  height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); font-variant-numeric: tabular-nums; }
 	.b.award { border-color: rgb(245 197 24 / 75%); color: #f5c518; }
 	.cert { border-width: 1.5px; border-color: rgb(255 255 255 / 80%); }
 	.score { border-radius: var(--r-pill); padding: 0 9px 0 7px; background: rgb(255 255 255 / 12%); border-color: rgb(255 255 255 / 30%); }

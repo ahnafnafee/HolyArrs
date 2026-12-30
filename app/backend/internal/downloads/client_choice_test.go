@@ -107,7 +107,7 @@ func TestCheckAllSkipsPausedAndRemoved(t *testing.T) {
 	p := w.addDownloader(t, &domain.Downloader{Name: "Paused", Adapter: "qbittorrent", Protocol: "torrent", URL: "http://127.0.0.1:1", State: "disabled", AllowLocal: true})
 	r := w.addDownloader(t, &domain.Downloader{Name: "Gone", Adapter: "qbittorrent", Protocol: "torrent", URL: "http://127.0.0.1:1", Removed: true, AllowLocal: true})
 	m.CheckAll(context.Background())
-	if w.downloader(t, p).FailCount != 0 || w.downloader(t, r).FailCount != 0 || w.downloader(t, 1).CheckedAt == nil {
+	if w.downloader(t, p).FailCount != 0 || w.downloader(t, r).FailCount != 0 || m.lastChecked(w.downloader(t, 1)) == nil {
 		t.Fatal("the status check asked a paused or removed Downloader, or skipped a working one")
 	}
 }
@@ -287,4 +287,33 @@ func names(ds []domain.Downloader) string {
 		out = append(out, d.Name)
 	}
 	return strings.Join(out, ",")
+}
+
+// The minute checks of a quiet HolyArrs keep the Home revision, so Home and
+// the Movies counts are not built again, and the last check is still known.
+func TestQuietChecksKeepHomeTag(t *testing.T) {
+	w, m := setup(t)
+	ctx := context.Background()
+	m.CheckAll(ctx) // a first answer may change the Downloader's state
+	before := w.s.HomeTag()
+	if before == "" {
+		t.Fatal("missing initial Home revision")
+	}
+	w.clock = w.clock.Add(5 * time.Minute)
+	m.CheckAll(ctx)
+	m.settleLostChoices(ctx)
+	if got := w.s.HomeTag(); got != before {
+		t.Fatalf("a quiet check moved the Home revision: %q, was %q", got, before)
+	}
+	if at := m.lastChecked(w.downloader(t, 1)); at == nil || !at.Equal(w.clock) {
+		t.Fatalf("last check %v, want %v", at, w.clock)
+	}
+	// A failure is saved, and is then the later of the two.
+	w.clock = w.clock.Add(time.Minute)
+	w.fake.refuse = true
+	m.Forget(1)
+	_, _ = m.Check(ctx, w.downloader(t, 1))
+	if at := m.lastChecked(w.downloader(t, 1)); at == nil || !at.Equal(w.clock) || w.s.HomeTag() == before {
+		t.Fatalf("after a failure: last check %v, want %v", at, w.clock)
+	}
 }

@@ -89,7 +89,7 @@ func otherScript(title string, names []string) bool {
 func grabbedMovie(c Candidate, p releasename.Result, m mediafiles.Match, t Target, ref mediafiles.TitleRef, videos int) mediafiles.Match {
 	// A name with no year that only guessed this movie is vouched for by the
 	// grab too, unless another movie of the library goes by that name (#1977).
-	noYear := m.Conf == releasename.Guess && p.Year.Value == 0 && !namesOther(c.Path, p, t.Others)
+	noYear := m.Conf == releasename.Guess && p.Year.Value == 0 && !namesOther(c.Path, p, ref, t.Others)
 	if m.Title != nil && !noYear || t.ReleaseName == "" || videos != 1 || extraName(c.Path) {
 		return m
 	}
@@ -97,10 +97,13 @@ func grabbedMovie(c Candidate, p releasename.Result, m mediafiles.Match, t Targe
 	if rm, ok := grabbedSameName(p, t, ref, names); ok {
 		return rm
 	}
+	if t.vouched(c, p, ref, names) {
+		return mediafiles.Match{Title: &ref, Conf: releasename.Likely, Detail: "the movie the download was grabbed for (" + ref.Name + ")"}
+	}
 	// "Local title (The Thing) (1982)": the Title's own name in brackets, with
 	// its year, names the movie as surely as the grab does.
 	own := strings.TrimSpace(p.Title.Value)
-	if own != "" && namesOther(c.Path, p, t.Others) {
+	if own != "" && namesOther(c.Path, p, ref, t.Others) {
 		return m // the file is another movie in the library
 	}
 	bracketed := t.Year != 0 && bracketedName(c.Path, own, names) &&
@@ -147,12 +150,13 @@ func bracketedName(path, title string, names []string) bool {
 
 // namesOther reports a file whose name, or its name without the parts in
 // brackets ("La Casa del Drago (House of the Dragon)"), matches another Title
-// of the library.
-func namesOther(path string, p releasename.Result, others []mediafiles.TitleRef) bool {
+// of the library. One that fits only with its letters written out ("Bø" for
+// "Boe") does not count when the grabbed one fits as spelled.
+func namesOther(path string, p releasename.Result, grabbed mediafiles.TitleRef, others []mediafiles.TitleRef) bool {
 	if len(others) == 0 {
 		return false
 	}
-	if mediafiles.MatchTitle(p, others).Title != nil {
+	if o := mediafiles.MatchTitle(p, others).Title; o != nil && !mediafiles.SpelledCloser(p, grabbed, *o) {
 		return true
 	}
 	base := filepath.Base(path)
@@ -160,7 +164,9 @@ func namesOther(path string, p releasename.Result, others []mediafiles.TitleRef)
 	if bare == base {
 		return false
 	}
-	return mediafiles.MatchTitle(releasename.Parse(bare, releasename.Hints{Show: p.IsShow()}), others).Title != nil
+	bp := releasename.Parse(bare, releasename.Hints{Show: p.IsShow()})
+	o := mediafiles.MatchTitle(bp, others).Title
+	return o != nil && !mediafiles.SpelledCloser(bp, grabbed, *o)
 }
 
 // longerName reports a title that starts with one of the movie's names and

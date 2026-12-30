@@ -34,6 +34,14 @@ func TestAlbumStateAgreesWithMissingCount(t *testing.T) {
 			t.Errorf("%q kept=%v: %s with %d missing, want %s with %d", c.slot, c.keep, got.State, got.Missing, c.state, c.missing)
 		}
 	}
+	// A track whose file is gone from disk is not in the Library.
+	have, gone := trackState{keep: true, state: "in_library"}, trackState{keep: true, state: "in_library", gone: true}
+	if a := summarise(album, nil, []trackState{have, gone}); a.State != "partial" || a.InLibrary != 1 || a.FileMissing != 1 {
+		t.Errorf("one file gone: %+v", a)
+	}
+	if a := summarise(album, nil, []trackState{gone}); a.State != "missing" || a.InLibrary != 0 || a.FileMissing != 1 {
+		t.Errorf("every file gone: %+v", a)
+	}
 	// One track not out, the rest not kept.
 	got := summarise(album, nil, []trackState{{state: string(mediafiles.SlotNotOutYet)}, {state: string(mediafiles.SlotRemoved)}})
 	if got.State != "not_out_yet" {

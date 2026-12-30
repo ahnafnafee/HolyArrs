@@ -17,6 +17,8 @@ export interface ThemeFile {
 	/** The About text (at most DESCRIPTION_MAX characters) and a way to reach the maker (an https link or an email). */
 	description?: string;
 	contact?: string;
+	/** The maker's GitHub name; their name links to that profile. */
+	github?: string;
 	light?: Palette;
 	dark?: Palette;
 	type: { display: string; ui: string; weight: number; uppercase: boolean; tracking: number };
@@ -97,6 +99,7 @@ export function checkTheme(input: unknown): Checked {
 		version: plainText(raw.version, schema.versionMax),
 		...(plainText(raw.description, DESCRIPTION_MAX) ? { description: plainText(raw.description, DESCRIPTION_MAX) } : {}),
 		...(/^(https:\/\/\S+|[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(String(raw.contact ?? '')) ? { contact: String(raw.contact).slice(0, 200) } : {}),
+		...(typeof raw.github === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(raw.github) ? { github: raw.github } : {}),
 		type: {
 			display: pick(obj(raw.type).display, schema.type.display),
 			ui: pick(obj(raw.type).ui, schema.type.ui),

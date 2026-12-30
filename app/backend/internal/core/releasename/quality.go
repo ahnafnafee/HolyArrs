@@ -3,6 +3,7 @@ package releasename
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -60,7 +61,7 @@ var resWords = map[string]int{"8k": 4320, "4k": 2160, "uhd": 2160, "uhdbd": 2160
 
 var (
 	reResAny   = regexp.MustCompile(`^(360|480|540|576|720|1080|1440|2160|4320)[pi]$`)
-	reResPixel = regexp.MustCompile(`^(\d{3,4})x(\d{3,4})$`)
+	reResPixel = regexp.MustCompile(`^(\d{3,4})[xх](\d{3,4})$`) // х: Cyrillic, as on Russian trackers
 	reResBare  = regexp.MustCompile(`^(720|1080|2160|4320)$`)
 	// reGlued is a source word written onto its resolution: BD1080p, WEB720p.
 	reGlued = regexp.MustCompile(`^(bd|bluray|web|webrip|webdl|hdtv)(\d{3,4}[pi])$`)
@@ -95,6 +96,17 @@ var codecWords = map[string]string{"hevc": "h265", "avc": "h264", "av1": "av1", 
 var audioRank = map[string]int{"mp3": 1, "aac": 2, "opus": 3, "ac3": 3, "dts": 4, "eac3": 4, "dts_es": 5,
 	"dts_hd_hra": 6, "flac": 7, "lpcm": 8, "dts_hd_ma": 8, "truehd": 9, "dts_x": 9}
 
+// AudioRank orders an audio format as a release name lists the better of
+// two: 0 for one it does not know. It reads the media inspection's "pcm" as
+// lpcm, so a file's tracks can be ranked on the same scale.
+func AudioRank(format string) int {
+	f := strings.ToLower(strings.TrimSpace(format))
+	if f == "pcm" {
+		f = "lpcm"
+	}
+	return audioRank[f]
+}
+
 // audioWords map audio words with no channel count glued on.
 var audioWords = map[string]string{"dts-x": "dts_x", "dtsx": "dts_x", "dts-es": "dts_es", "dts-hd": "dts_hd_ma",
 	"dtshd": "dts_hd_ma", "dts-hdma": "dts_hd_ma", "dts-ma": "dts_hd_ma", "he-aac": "aac", "e-ac-3": "eac3", "pcm": "lpcm"}
@@ -104,6 +116,7 @@ var audioGlued = map[string]string{"ddpa": "eac3", "ddp": "eac3", "dd+": "eac3",
 
 // readQuality reads source, resolution, codec and audio from the tags.
 func readQuality(r *Result, low []string, flags map[string]bool) {
+	low = splitSources(low)
 	// Source: the best-ranked word wins.
 	best := len(sourceRules)
 	complete := false
@@ -152,6 +165,10 @@ func readQuality(r *Result, low []string, flags map[string]bool) {
 		case reResBare.MatchString(t) && (i > 0 && sourceOrRes(low[i-1]) || i+1 < len(low) && sourceOrRes(low[i+1])):
 			seen = append(seen, atoi(t)) // "UHDBD.2160", a number next to a source word
 		default:
+			// "WEB-DL [4K, SDR]" is 4K. On a rip "4K," may be its master ("BDRip [4K, Remaster]").
+			if t == "4k," && slices.Contains([]string{"web_dl", "web_rip", "tv"}, r.Source.Value) && !hasAny(low, "hdrip") {
+				t = "4k"
+			}
 			if v := resWords[t]; v > word && (t != "hd" || word == 0) {
 				word = v
 			}
@@ -192,7 +209,11 @@ func readQuality(r *Result, low []string, flags map[string]bool) {
 				r.Resolution = likely(480)
 			}
 		case "tv", "screener", "regional":
-			r.Resolution = likely(480)
+			if hasAny(low, "rawhd") {
+				r.Resolution = likely(1080)
+			} else {
+				r.Resolution = likely(480)
+			}
 		case "web_rip":
 			if hasAny(low, "hdrip") {
 				r.Resolution = likely(720)

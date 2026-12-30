@@ -55,6 +55,7 @@ export { presetPerms } from './presets.ts';
 export { presetOptions, presetsFor } from './presets.ts';
 export { permNeeds, tickPerm } from './perm-ticks.ts';
 export { default as PermLine } from './PermLine.svelte';
+export { default as PersonEmail } from './PersonEmail.svelte';
 export { profile } from './profile.svelte.ts';
 export { providerTiles } from './signin-art.ts';
 export { ratingChoices } from './kid.ts';
@@ -99,3 +100,5 @@ export { overrides, overrideFor, clearOverride } from './theme-overrides.svelte.
 export { demoFor, tint as demoTint } from './demo-titles.ts';
 export type { Demo } from './demo-titles.ts';
 export { topLanguages } from './language-list.ts';
+export { defaults, issuerHost } from './person-row.ts';
+export type { User } from './person-row.ts';

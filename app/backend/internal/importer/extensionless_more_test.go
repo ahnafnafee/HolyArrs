@@ -72,7 +72,7 @@ func TestExtensionlessVideoSideFiles(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "English.srt"), []byte("1\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	files, real, all := sideCandidates(dir)
+	files, real, all := sideCandidates(dir, nil)
 	if real != 1 || all != 1 || len(files) != 1 || filepath.Base(files[0]) != "English.srt" {
 		t.Fatalf("files %v real %d all %d", files, real, all)
 	}

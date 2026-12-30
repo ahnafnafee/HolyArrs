@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -139,6 +140,38 @@ func TestGrabPackWindowFetchesOnlyTheWindow(t *testing.T) {
 	v := DownloadViewOf(d)
 	if v.Pack == nil || *v.Pack != (PackRange{From: 1, To: 2, Taken: 2, Total: 4}) {
 		t.Fatalf("pack view %+v", v.Pack)
+	}
+}
+
+// Two episodes of the season aired on one day: the pack's file that names one
+// of them is that one's.
+func TestGrabPackWindowSameDayFilesByName(t *testing.T) {
+	w, m, slots := packWindowWorld(t, true)
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec(`UPDATE items SET air_day = CASE json_extract(numbers, '$.episode') WHEN 1 THEN '2026-03-13' WHEN 4 THEN '2026-03-15' ELSE '2026-03-14' END,
+			name = 'Guest ' || CASE json_extract(numbers, '$.episode') WHEN 1 THEN 'One' WHEN 2 THEN 'Two' WHEN 3 THEN 'Three' ELSE 'Four' END WHERE kind = 'episode'`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for i, n := range []string{"13", "14.Guest.Three", "14.Guest.Two", "15"} {
+		w.fake.files[hash][i]["name"] = "Lab.Show.S01.1080p/Lab.Show.2026.03." + n + ".1080p.WEB.H264-GRP.mkv"
+	}
+	id, err := m.Grab(context.Background(), w.slotID, w.relID, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on := map[int]int64{}
+	for _, f := range w.download(t, id).PackFiles {
+		if len(f.Slots) != 1 {
+			t.Fatalf("pack file %+v", f)
+		}
+		if f.On {
+			on[f.I] = f.Slots[0]
+		}
+	}
+	if len(on) != 2 || on[0] != slots[0] || on[2] != slots[1] {
+		t.Fatalf("fetched %v, want file 0 for %d and file 2 for %d", on, slots[0], slots[1])
 	}
 }
 
@@ -552,5 +585,73 @@ func TestWidenRefusedByTheDownloaderUndoesTheRecord(t *testing.T) {
 	_ = w.s.Read().QueryRow("SELECT active_download_id FROM slots WHERE id = ?", slots[2]).Scan(&active)
 	if got := slotStates(t, w, slots[2:]); !slices.Equal(got, []string{"wanted", "wanted"}) || active.Valid {
 		t.Fatalf("slot states %v active %v", got, active)
+	}
+}
+
+// A pack whose files give the season by its name ("Lab Show Rising - 02")
+// still has the files of the episodes asked for.
+func TestPackWindowReadsSeasonNames(t *testing.T) {
+	w, m, slots := packWindowWorld(t, false)
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE parts SET name = 'Rising' WHERE kind = 'season'")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	pack, err := m.buildPack(context.Background(), domain.Download{SlotIDs: slots[:2]},
+		[]TorrentFile{{Name: "x/[Grp] Lab Show Rising - 01 (1080p).mkv", Size: 9}, {Name: "x/[Grp] Lab Show Rising - 02v2 (1080p).mkv", Size: 9}, {Name: "x/[Grp] Lab Show Rising - 03 (1080p).mkv", Size: 9}})
+	if err != nil || len(pack) != 3 || !pack[0].On || !pack[1].On || pack[2].On {
+		t.Fatalf("%+v %v", pack, err)
+	}
+}
+
+// The files of a season after a shorter one count from 1: "Rising - 03" is
+// not the season's first episode, though that has running number 3.
+func TestPackWindowSeasonAfterAShorterOne(t *testing.T) {
+	w, m, slots := packWindowWorld(t, false)
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		if _, err := tx.Exec("UPDATE parts SET name = 'Rising', number = 2 WHERE kind = 'season'"); err != nil {
+			return err
+		}
+		if _, err := tx.Exec("UPDATE items SET numbers = json_set(numbers, '$.season', 2, '$.absolute', json_extract(numbers, '$.episode') + 2) WHERE kind = 'episode'"); err != nil {
+			return err
+		}
+		for e := 1; e <= 2; e++ {
+			var title int64
+			if err := tx.QueryRow("SELECT title_id FROM parts WHERE kind = 'season'").Scan(&title); err != nil {
+				return err
+			}
+			if _, err := database.Insert(tx, "items", &mediafiles.Item{TitleID: title, Kind: "episode", Numbers: mediafiles.Numbers{Season: ptr(1), Episode: ptr(e), Absolute: ptr(e)}, SourceIDs: map[string]string{}}, domain.System); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var files []TorrentFile
+	for n := 1; n <= 4; n++ {
+		files = append(files, TorrentFile{Name: fmt.Sprintf("x/[Grp] Lab Show Rising - %02d (1080p).mkv", n), Size: 9})
+	}
+	pack, err := m.buildPack(context.Background(), domain.Download{SlotIDs: slots[:2]}, files)
+	if err != nil || len(pack) != 4 || !pack[0].On || pack[0].I != 0 || !pack[1].On || pack[1].I != 1 || pack[2].On || pack[3].On {
+		t.Fatalf("%+v %v", pack, err)
+	}
+}
+
+// A file of another season is not taken for one of the season asked for, also
+// when that season's name is in every file name.
+func TestPackWindowLeavesOtherSeasonsFiles(t *testing.T) {
+	w, m, slots := packWindowWorld(t, false)
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE parts SET name = 'Rising' WHERE kind = 'season'")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	pack, err := m.buildPack(context.Background(), domain.Download{SlotIDs: slots[:1]},
+		[]TorrentFile{{Name: "x/Lab.Show.Rising.S01E01.1080p.mkv", Size: 9}, {Name: "x/Lab.Show.Rising.S02E01.1080p.mkv", Size: 99}})
+	if err != nil || len(pack) != 1 || pack[0].I != 0 || !pack[0].On {
+		t.Fatalf("%+v %v", pack, err)
 	}
 }

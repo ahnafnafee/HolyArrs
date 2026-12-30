@@ -1,7 +1,7 @@
 // Assigns CoderLuii to open issues and pull requests in the org's other public
 // repos (Plugins, Themes, Languages, Indexers, Templates and any new one).
 // They have no Desk workflow of their own, so this repo's runs cover them.
-// Labels stay a person's call: an item without one shows under New. Used by
+// Labels stay a person's call; the boards sort these items without one. Used by
 // desk.yml and locally for a dry check:
 //   GH_TOKEN=$(gh auth token) node .github/desk/others.mjs --dry
 import { OWNER_LOGIN, isBotLogin } from './decide.mjs';

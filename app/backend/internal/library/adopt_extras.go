@@ -4,6 +4,8 @@ import (
 	"path"
 	"strings"
 	"unicode"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
 // movieExtraIn is MovieExtra for a video in a movie folder. A file there
@@ -54,7 +56,8 @@ var (
 // extraName says a video's base name (lower case, no extension) marks an
 // extra: it is just "trailer" or "sample", or ends in an extras word after
 // a separator, with more than "the", "a" or "an" before it, so dash-joined
-// titles like "The-Interview" stay movies.
+// titles like "The-Interview" stay movies. After a release's own details,
+// "-extra" is the release group Extra.
 func extraName(base string) bool {
 	if base == "trailer" || base == "sample" {
 		return true
@@ -76,7 +79,17 @@ func extraName(base string) bool {
 		case "", "the", "a", "an":
 			continue
 		}
+		if w == "extra" && hasReleaseDetails(stem) {
+			continue
+		}
 		return true
 	}
 	return false
+}
+
+// hasReleaseDetails says a name gives a source and a resolution or codec, as
+// in "Heat (1995) [Bluray-1080p]" or "heat.1995.dvdrip.xvid".
+func hasReleaseDetails(name string) bool {
+	p := releasename.Parse(name, releasename.Hints{})
+	return p.Source.Value != "" && (p.Resolution.Value != 0 || p.Codec.Value != "")
 }

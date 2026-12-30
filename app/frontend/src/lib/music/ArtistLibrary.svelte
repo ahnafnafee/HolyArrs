@@ -14,7 +14,7 @@
 	import RowIcon from '#lib/ui/RowIcon.svelte';
 	import ChoiceBar from '#lib/ui/ChoiceBar.svelte';
 	import { HistoryTimeline } from '#lib/downloads/index.ts';
-	import { KeepSwitch } from '#lib/mediafiles/index.ts';
+	import { fileGone, KeepSwitch } from '#lib/mediafiles/index.ts';
 	import SettingsGroup from '#lib/ui/SettingsGroup.svelte';
 	import SettingRow from '#lib/ui/SettingRow.svelte';
 	import SettingPick from '#lib/ui/SettingPick.svelte';
@@ -22,7 +22,7 @@
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import type { TrackView } from './types.ts';
-	import { albumCover, albumStateOf, betterCopies, extraKinds, mainKinds, newAlbumChoices, pressingStatuses, toggle as toggleKind } from './labels.ts';
+	import { albumCover, albumStateOf, betterCopies, cardAlbums, countedAlbums, listedTracks, extraKinds, mainKinds, newAlbumChoices, pressingStatuses, toggle as toggleKind } from './labels.ts';
 	import { ReleaseSheet, DeleteSheet, ShowDeleteDialog, splitSteps, type RenameStep, RenamePreview, followJob, type JobView } from '#lib/mediafiles/index.ts';
 	import { NoDownloaderNote, editedName, downloadTone } from '#lib/downloads/index.ts';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -142,12 +142,15 @@
 	const groups = $derived(
 		KINDS().map(([k, label]) => ({ k, label, list: shown.filter((a) => kindOf(a) === k).sort((x, y) => (y.release_date ?? '').localeCompare(x.release_date ?? '')) })).filter((g) => g.list.length)
 	);
-	const have = $derived(kept.reduce((n, a) => n + a.in_library, 0));
-	const total = $derived(kept.reduce((n, a) => n + a.tracks, 0));
-	const missing = $derived(kept.reduce((n, a) => n + a.missing, 0));
+	// The card's counts leave out a release MusicBrainz no longer lists, though its row stays.
+	const counted = $derived(cardAlbums(albums));
+	const have = $derived(counted.reduce((n, a) => n + a.in_library, 0));
+	const total = $derived(counted.reduce((n, a) => n + a.tracks, 0));
+	// Only what the artist search looks for: it skips a release no longer listed.
+	const missing = $derived(countedAlbums(albums).reduce((n, a) => n + a.missing + (a.file_missing_kept ?? 0), 0));
 	// Tracks below Good enough that the artist search looks for (included, kept up to date albums).
 	const better = $derived(betterCopies(albums));
-	const fullAlbums = $derived(kept.filter((a) => a.tracks > 0 && a.in_library >= a.tracks).length);
+	const fullAlbums = $derived(counted.filter((a) => a.tracks > 0 && a.in_library >= a.tracks).length);
 	// The card's chips, the same as a movie's: size, quality set, when it was added.
 	const facts = $derived.by(() => {
 		const ti = title;
@@ -162,8 +165,8 @@
 		return out;
 	});
 	// The same four states as a movie or a show: downloading, failed, have, missing.
-	const libKind = $derived<'have' | 'downloading' | 'failed' | 'missing'>(kept.some((a) => a.state === 'downloading') ? 'downloading' : kept.some((a) => a.state === 'failed') ? 'failed' : have > 0 ? 'have' : 'missing');
-	const libSub = $derived(libKind === 'downloading' ? t('discover.titleLibrary.onItsWay') : libKind === 'failed' ? t('discover.titleLibrary.lastTryFailed') : title?.gate_reason || (libKind === 'missing' ? (title?.keep_up_to_date ? t('discover.titleLibrary.downloadsWhenGood') : t('discover.titleLibrary.notKeptNothing')) : undefined));
+	const libKind = $derived<'have' | 'downloading' | 'failed' | 'missing'>(counted.some((a) => a.state === 'downloading') ? 'downloading' : counted.some((a) => a.state === 'failed') ? 'failed' : have > 0 ? 'have' : 'missing');
+	const libSub = $derived(libKind === 'downloading' ? t('discover.titleLibrary.onItsWay') : libKind === 'failed' ? t('discover.titleLibrary.lastTryFailed') : counted.length && counted.every((a) => a.dropped) ? t('library.album.noLongerListed') : title?.gate_reason || (libKind === 'missing' && !counted.some((a) => a.file_missing) ? (title?.keep_up_to_date ? t('discover.titleLibrary.downloadsWhenGood') : t('discover.titleLibrary.notKeptNothing')) : undefined));
 
 	const year = (iso?: string) => (iso ? iso.slice(0, 4) : '');
 	const len = (ms?: number) => {
@@ -218,9 +221,9 @@
 	const albumActions = (a: AlbumSummary): RowAction[] => [
 		...(!a.included ? [{ key: 'include', icon: 'plus' as const, label: `${t('music.include')} ${a.name}`, title: t('music.include'), disabled: busy === `i${a.id}`, testid: 'album-include', onclick: () => includeAlbum(a) }] : []),
 		...(!a.tracks && a.included ? [{ key: 'refresh', icon: 'refresh' as const, label: t('library.page.refreshing', { name: a.name }), title: t('music.refreshDetails'), disabled: busy === 'refresh', testid: 'album-refresh', onclick: refresh }] : []),
-		...(a.included ? [!a.missing && a.better_wanted
+		...(a.included ? [!a.missing && !a.file_missing_kept && a.better_wanted
 			? { key: 'search', icon: 'search' as const, label: t('requests.reports.findBetter', { name: a.name }), title: t('shows.search.better'), disabled: busy === `a${a.id}`, testid: 'album-find-better', onclick: () => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name })) }
-			: { key: 'search', icon: 'search' as const, label: t('music.getTheMissingTracks2', { name: a.name }), title: t('music.getTheMissingTracks'), disabled: !a.missing || busy === `a${a.id}`, onclick: () => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name })) }] : []),
+			: { key: 'search', icon: 'search' as const, label: t('music.getTheMissingTracks2', { name: a.name }), title: t('music.getTheMissingTracks'), disabled: !(a.missing || a.file_missing_kept) || busy === `a${a.id}`, onclick: () => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name })) }] : []),
 		{ key: 'pick', icon: 'grid', label: t('music.chooseAReleaseFor', { name: a.name }), title: t('music.chooseARelease'), onclick: () => pick({ label: a.name, query: `album_id=${a.id}`, body: { album_id: a.id } }) },
 		{ key: 'link', icon: 'folder', label: t('music.linkAFolderFor', { name: a.name }), title: t('music.linkAFolder'), testid: 'album-link-folder', onclick: () => (linkAlbum = { id: a.id, name: a.name }) },
 		{ key: 'delete', icon: 'trash', label: t('mediafiles.showDelete.deleteLabel', { what: a.name }), title: t('library.album.deleteAlbum'), testid: 'album-delete', onclick: () => albumDeleter?.open({ albumId: a.id, label: a.name }) }
@@ -385,16 +388,20 @@
 								{#if manage}<KeepTick look={a.keep_up_to_date ? 'on' : 'off'} label={t('music.keepUpToDate', { name: a.name })} title={!a.included ? t('music.notIncludedByThe') : a.keep_up_to_date ? t('music.keptUpToDate2') : t('music.notKeptUpTo2')} disabled={busy === `k${a.id}` || !a.included} onclick={() => keepAlbum(a)} />{/if}
 							{/snippet}
 							{#snippet note()}{[year(a.release_date), a.tracks ? t('music.tracks', { n: a.tracks }) : '', a.not_out_yet && albumStateOf(a).label !== t('music.notOutYet') ? t('music.notOutYet') : '', a.dropped ? t('music.noLongerListed') : ''].filter(Boolean).join(' · ')} · <span data-testid="album-state">{albumStateOf(a).label}</span>{/snippet}
+							<!-- An album waits as one Release, so its reason is said once, not under every track. -->
+							{@const waits = manage ? (tracks[a.id] ?? []).map((tr) => tr.slots[0]).find((x) => x?.state === 'held' && x.reason)?.reason : ''}
+							{#if waits}<p class="muted waits" data-testid="album-waits">{serverWords(waits)}</p>{/if}
 							<ol class="tracks">
-								{#each tracks[a.id] ?? [] as tr (tr.id)}
+								{#each listedTracks(a, tracks[a.id] ?? []) as tr (tr.id)}
 									{@const st = tr.slots[0]}
-									{@const tn = tone(st?.state)}
+									{@const gone = fileGone(st)}
+									{@const tn = gone ? 'missing' : tone(st?.state)}
 									<li class="trk {tn}">
 										<span class="trk-n">{tr.disc > 1 ? `${tr.disc}-` : ''}{tr.number}</span>
 										<span class="trk-name">{tr.name ?? t('music.track2', { n: tr.number })}</span>
 										<span class="trk-len">{len(tr.length_ms)}</span>
-										<StatusLabel tone={tn}>{serverWords(st?.state_label) ?? t('music.missing')}</StatusLabel>
-										{#if manage && st}<RowIcon icon="search" title={t('music.lookForItNow')} label={t('music.lookFor', { name: tr.name ?? '' })} disabled={tn === 'have' || tn === 'downloading' || busy === `t${tr.id}`} onclick={() => search({ slot_id: st.id }, `t${tr.id}`, tr.name ? t('music.searchingFor', { name: tr.name }) : t('music.searchingForTrack'))} />{/if}
+										<StatusLabel tone={tn}>{gone ? t('mediafiles.state.missingFile') : (serverWords(st?.state_label) ?? t('music.missing'))}</StatusLabel>
+										{#if manage && st}<RowIcon icon="search" title={t('music.lookForItNow')} label={t('music.lookFor', { name: tr.name ?? '' })} disabled={tn === 'have' || tn === 'downloading' || (gone && !(tr.keep_up_to_date && a.keep_up_to_date)) || busy === `t${tr.id}`} onclick={() => search({ slot_id: st.id }, `t${tr.id}`, tr.name ? t('music.searchingFor', { name: tr.name }) : t('music.searchingForTrack'))} />{/if}
 									</li>
 								{:else}
 									{#each [0, 1, 2] as i (i)}<li class="trk skel"></li>{/each}
@@ -518,9 +525,11 @@
 	.group-label { margin: 14px 0 8px; color: var(--text-muted); font: 700 12px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 	.group-label span { margin-inline-start: 4px; opacity: .7; }
 	.list { display: grid; gap: 8px; }
+	.list :global(.lrow) { content-visibility: auto; contain-intrinsic-size: auto 66px; }
 	.open-page { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: var(--tap); padding: 0 16px; border-top: .5px solid color-mix(in srgb, var(--text) 8%, transparent); color: var(--accent-text); font: 600 14px/1 var(--font-ui); text-decoration: none; }
+	.waits { margin: 0 0 8px; font: var(--t-footnote); }
 	.tracks { display: grid; margin: 0; padding: 0 8px 8px; list-style: none; }
-	.trk { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 42px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); font: 500 14px/1.2 var(--font-ui); }
+	.trk { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 42px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); font: 500 14px/1.2 var(--font-ui); content-visibility: auto; contain-intrinsic-size: auto 42px; }
 	.trk:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
 	.trk.skel { height: 42px; background: color-mix(in srgb, var(--text) 5%, transparent); margin-top: 4px; }
 	.trk-n { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: end; }

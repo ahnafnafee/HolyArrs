@@ -13,6 +13,7 @@
 	import FormActions from '#lib/ui/FormActions.svelte';
 	import TestTag from '#lib/ui/TestTag.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import { formOpenings } from '#lib/ui/sheet-form.ts';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import { LocalSkipCard, SsoCard, closePlexWindow, openPlexWindow, sendToPlex, type LocalSkip } from '#lib/accounts/index.ts';
 	import { onMount } from 'svelte';
@@ -151,6 +152,7 @@
 	}
 	let importFor = $state<WayName | ''>('');
 	let importOpen = $state(false);
+	const imports = formOpenings(() => importOpen);
 	let importName = $state('');
 	let importPass = $state('');
 	let importBusy = $state(false);
@@ -164,6 +166,8 @@
 		importNote = '';
 		importName = '';
 		importPass = '';
+		imports.opened();
+		importBusy = false;
 		importOpen = true;
 		if (w === 'plex') void preview();
 	}
@@ -171,34 +175,40 @@
 		e?.preventDefault();
 		if (!importFor) return;
 		const w = importFor;
+		const sent = imports.sent();
 		importBusy = true;
 		importNote = '';
 		try {
 			const body = w === 'plex' ? {} : { name: importName, password: importPass };
 			const r = await api.post<{ people: Candidate[] }>(`/auth/import/${w}/preview`, body);
+			// Closed or opened for another server meanwhile: this list is not that window's.
+			if (!sent.shown()) return;
 			importPass = '';
 			candidates = r.people;
 			lastCount[w] = r.people.length;
 			picked = Object.fromEntries(r.people.map((p) => [p.id, { on: !p.linked_to, kid: p.kid }]));
 		} catch (err) {
-			importNote = strongNote(err);
+			if (sent.shown()) importNote = strongNote(err);
 		} finally {
-			importBusy = false;
+			if (sent.latest()) importBusy = false;
 		}
 	}
 	const pickedCount = $derived(candidates ? candidates.filter((p) => !p.linked_to && picked[p.id]?.on).length : 0);
 	async function runImport() {
 		if (!candidates || !importFor) return;
 		const people = candidates.filter((p) => !p.linked_to && picked[p.id]?.on).map((p) => ({ id: p.id, kid: picked[p.id].kid }));
+		const from = importFor;
+		const sent = imports.sent();
 		importBusy = true;
 		try {
 			const r = await api.post<{ made: string[]; skipped: number }>(`/auth/import/${importFor}`, { people });
 			toasts.push(r.made.length ? t(r.made.length === 1 ? 'settings.signIn.madeOne' : 'settings.signIn.madeOther', { n: r.made.length }) : t('settings.signIn.nobodyNew'), 'ok', r.made.length ? { body: r.made.join(', ') } : undefined);
-			importOpen = false;
+			if (sent.shown()) importOpen = false;
 		} catch (err) {
-			importNote = strongNote(err);
+			if (sent.shown()) importNote = strongNote(err);
+			else toasts.push(t('settings.signIn.importFrom', { app: wayWord[from] }), 'fail', { body: strongNote(err) });
 		} finally {
-			importBusy = false;
+			if (sent.latest()) importBusy = false;
 		}
 	}
 
@@ -473,7 +483,7 @@
 
 	{/if}
 
-	<SettingsLinks label={t('settings.signIn.apiKeys')} links={[{ href: '/settings/api#keys-card', label: t('settings.signIn.apiKeys'), note: t('settings.signIn.apiKeysNote') }]} />
+	<SettingsLinks label={t('settings.signIn.apiKeys')} links={[isOwner ? { href: '/settings/api#keys-card', label: t('settings.signIn.apiKeys'), note: t('settings.signIn.apiKeysNote') } : { href: '/settings/account#keys-me', label: t('settings.signIn.apiKeys'), note: t('settings.signIn.apiKeysNoteMine') }]} />
 
 	<MoreOptions>
 		{#if settingsOk}
@@ -499,7 +509,7 @@
 {/if}
 </div>
 
-<Sheet bind:open={importOpen} title={importFor ? t('settings.signIn.importFrom', { app: wayWord[importFor] }) : t('settings.signIn.importMembers')} size="md">
+<Sheet bind:open={importOpen} title={importFor ? t('settings.signIn.importFrom', { app: wayWord[importFor] }) : t('settings.signIn.importMembers')} placement="center" size="lg">
 	{#if importFor && importFor !== 'plex' && !candidates}
 		<form class="imp" onsubmit={preview}>
 			<p class="small muted">{t('settings.signIn.importIntro', { app: wayWord[importFor] })}</p>
@@ -571,7 +581,7 @@
 		gap: var(--s-3);
 	}
 	.imp-list .chip {
-		margin-left: 6px;
+		margin-inline-start: 6px;
 	}
 	.passwords fieldset {
 		border: 0;
@@ -620,15 +630,16 @@
 	/* Switches sit at the row's end, as on every other Settings page. */
 	.sign-in-page { display: contents; }
 	.sign-in-page :global(label.switch) { display: flex; flex-direction: row-reverse; justify-content: space-between; width: 100%; margin-top: 0 !important; }
-	.sign-in-page :global(label.switch input) { right: 0; }
+	.sign-in-page :global(label.switch input) { inset-inline-end: 0; }
 	/* How strong the shortest allowed password is: four bars, filled by length. */
-	.pw-meter { margin-top: 8px; }
-	.pw-ctl { display: flex; flex-direction: column; }
+	/* The meter starts on the field's start edge, like the help under every other field. */
+	.pw-meter { align-self: flex-start; width: min(100%, 240px); margin-top: 8px; text-align: start; }
+	.pw-ctl { display: flex; flex-direction: column; align-items: stretch; }
 	.pw-meter .bars { display: flex; gap: 4px; }
 	.pw-meter .bars i { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); transition: background var(--dur) var(--ease-out); }
 	.pw-meter[data-lvl="1"] .on { background: var(--warn, #e0a92e); }
 	.pw-meter[data-lvl="2"] .on { background: var(--warn, #e0a92e); }
 	.pw-meter[data-lvl="3"] .on, .pw-meter[data-lvl="4"] .on { background: var(--ok, #3fb950); }
-	.meter-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 6px 0 0; font: var(--t-footnote); color: var(--text-muted); }
+	.meter-row { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 2px 12px; margin: 6px 0 0; font: var(--t-footnote); color: var(--text-muted); }
 	.pw-meter[data-lvl="3"] b, .pw-meter[data-lvl="4"] b { color: var(--ok, #3fb950); }
 </style>

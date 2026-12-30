@@ -5,8 +5,8 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
-	import { titleArt, pager, LibraryToolPage } from '#lib/mediafiles/index.ts';
-	import { jobsDone, langChoices, langName, titleChoices, missingName, missingQuery, missingWords, wantLabel, type Language, type MissingRow, type MissingTitle } from '#lib/subtitles/index.ts';
+	import { titleArtOf, pager, LibraryToolPage } from '#lib/mediafiles/index.ts';
+	import { jobsDone, langChoices, langName, missingName, missingQuery, missingWords, wantLabel, TitleFilter, type Language, type MissingRow } from '#lib/subtitles/index.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -22,7 +22,6 @@
 
 	const limit = 100;
 	let rows = $state<MissingRow[]>([]);
-	let titles = $state<MissingTitle[]>([]);
 	let langs = $state<Language[]>([]);
 	let total = $state(0);
 	let offset = $state(0);
@@ -45,12 +44,11 @@
 
 	async function load() {
 		try {
-			const r = await api.get<{ missing: MissingRow[]; total: number; titles: MissingTitle[] }>(
-				'/subtitles/missing?' + missingQuery({ language, kind, title }, limit, offset)
+			const r = await api.get<{ missing: MissingRow[]; total: number }>(
+				'/subtitles/missing?' + missingQuery({ language, kind, title }, limit, offset) + '&titles=0'
 			);
 			rows = r.missing;
 			total = r.total;
-			titles = r.titles;
 			error = '';
 		} catch (e) {
 			error = message(e);
@@ -58,6 +56,10 @@
 			loaded = true;
 		}
 	}
+
+	// The title filter reads its own list; the rows name the chosen title once they are in.
+	let titleFilter = $state<ReturnType<typeof TitleFilter>>();
+	const chosenName = $derived(loaded ? (rows.find((r) => r.title_id === title)?.title ?? '') : undefined);
 
 	function filter() {
 		offset = 0;
@@ -80,16 +82,24 @@
 		}
 	}
 
-	// Posters for the rows, from one brief read of the Library.
+	// Posters for the rows on screen, read for those titles only.
 	let art = $state<Map<number, string>>(new Map());
+	let artAsk = 0;
+	$effect(() => {
+		const ask = ++artAsk;
+		void titleArtOf(rows.map((r) => r.title_id)).then((m) => {
+			if (ask === artAsk) art = m;
+		});
+	});
 	onMount(() => {
 		void load();
-		void titleArt().then((m) => (art = m));
 		api.get<{ languages: Language[] }>('/subtitles/languages').then((r) => (langs = r.languages), () => {});
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		// The title list, once read, can change with the rows.
 		const soon = () => {
 			clearTimeout(timer);
 			timer = setTimeout(load, 500);
+			titleFilter?.refreshSoon();
 		};
 		const tick = setInterval(poll, 3000);
 		const offs = [
@@ -156,7 +166,7 @@
 <LibraryToolPage title={tr('library.missingSubs.title')} count={loaded && !error ? tr('library.missingSubs.count', { n: total.toLocaleString(appLocale()) }) : ''}>
 	{#snippet bar()}
 		<span class="tp-cap">
-			<select aria-label={tr('library.missingSubs.language')} bind:value={language} onchange={filter}>
+			<select class="lang" aria-label={tr('library.missingSubs.language')} bind:value={language} onchange={filter}>
 				<option value="">{tr('library.missingSubs.every')}</option>
 				{#each langChoices(langs) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
 			</select>
@@ -169,10 +179,10 @@
 			</select>
 		</span>
 		<span class="tp-cap">
-			<select aria-label={tr('library.missingSubs.movieOrShow')} bind:value={title} onchange={filter}>
-				<option value={0}>{tr('library.missingSubs.all')}</option>
-				{#each titleChoices(titles) as t (t.id)}<option value={t.id}>{t.name} ({t.count})</option>{/each}
-			</select>
+			<TitleFilter bind:this={titleFilter} value={title} name={chosenName} onchoose={(id) => {
+				title = id;
+				filter();
+			}} />
 		</span>
 		<span class="tp-gap"></span>
 		<span class="tp-cap">
@@ -231,6 +241,8 @@
 </LibraryToolPage>
 
 <style>
+	/* A set width: the language names arrive after the page and would otherwise widen the box and wrap the row. */
+	.lang { width: 20ch; }
 	.progress { display: grid; gap: 8px; }
 	.table-wrap { overflow-x: auto; }
 	.status { color: var(--text-muted); font: var(--t-footnote); }

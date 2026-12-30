@@ -3,6 +3,7 @@ package importer
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -33,7 +34,7 @@ func TestFactsOfStoresHeaderFacts(t *testing.T) {
 			t.Errorf("unknown %s stored as %#v", k, bare[k])
 		}
 	}
-	if NeedsFacts(bare) || !NeedsFacts(map[string]any{"inspection_status": "complete"}) || NeedsFacts(map[string]any{"facts_version": json.Number("7")}) || !NeedsFacts(map[string]any{"facts_version": json.Number("6")}) {
+	if NeedsFacts(bare) || !NeedsFacts(map[string]any{"inspection_status": "complete"}) || NeedsFacts(map[string]any{"facts_version": json.Number("9")}) || !NeedsFacts(map[string]any{"facts_version": json.Number("8")}) {
 		t.Error("facts version check")
 	}
 	if channelWords(2) != "2.0" || channelWords(8) != "7.1" {
@@ -83,7 +84,7 @@ func TestLengthFloorFollowsSizeFloors(t *testing.T) {
 func TestLieOfUsesRealPictureSize(t *testing.T) {
 	rules := mediafiles.PickRulesBody{}
 	name := "Harbor.of.Glass.2018.1080p.BluRay.x264-GRP"
-	if why := lieOf(name, name, false, "", rules, map[string]any{"width": 1280, "height": 720}); !strings.Contains(why, "file is 720p, name said 1080p") {
+	if why := lieOf(name, name, false, "", rules, map[string]any{"width": 1280, "height": 720}); why != "file is 720p (1280x720), the Release name said 1080p" {
 		t.Fatalf("720p named 1080p: %q", why)
 	}
 	if why := lieOf(name, "", false, "", rules, map[string]any{"width": 1280, "height": 536}); why == "" {
@@ -104,5 +105,33 @@ func TestLieOfUsesRealPictureSize(t *testing.T) {
 	}
 	if why := lieOf("Harbor.of.Glass.2018.720p.BluRay", name, false, "", rules, nil); !strings.Contains(why, "file is 720p, name said 1080p") {
 		t.Fatalf("name check lost: %q", why)
+	}
+}
+
+// Each audio track's codec, channels, language and whether it is a
+// commentary or a description is kept, so naming can use the main track.
+func TestFactsOfStoresAudioTrackList(t *testing.T) {
+	i := mediafiles.Info{Status: "complete", AudioCodecs: []string{"aac", "truehd", "ac3"}, AudioChannels: []int{2, 8, 2, 6}, Tracks: []mediafiles.Track{
+		{Kind: "video", Format: "hevc"},
+		{Kind: "audio", Format: "aac", Language: "hun", Channels: 2, Default: true},
+		{Kind: "audio", Format: "truehd", Language: "eng", Name: "Dolby Atmos 7.1", Channels: 8},
+		{Kind: "audio", Format: "", Language: "eng", Name: "Director's Commentary", Channels: 2},
+		{Kind: "audio", Format: "ac3", Language: "eng", Untagged: true, Name: "Audio Description", Channels: 6},
+		{Kind: "subtitle", Format: "srt", Language: "hun"},
+	}}
+	want := []map[string]any{
+		{"codec": "aac", "channels": "2.0", "language": "hu", "extra": false},
+		{"codec": "truehd", "channels": "7.1", "language": "en", "extra": false},
+		{"codec": "", "channels": "2.0", "language": "en", "extra": true},
+		{"codec": "ac3", "channels": "5.1", "language": "", "extra": true},
+	}
+	if got := factsOf(i)["audio_track_list"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("audio track list\n got  %#v\n want %#v", got, want)
+	}
+	if !slices.Contains(HeaderFactKeys, "audio_track_list") {
+		t.Error("the audio track list is a header fact")
+	}
+	if _, ok := factsOf(mediafiles.Info{Status: "unsupported"})["audio_track_list"]; ok {
+		t.Error("a file with no audio track stores no list")
 	}
 }

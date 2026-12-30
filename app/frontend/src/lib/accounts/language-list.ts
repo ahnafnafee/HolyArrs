@@ -17,7 +17,7 @@ export function languageGroups(installed: ReadonlySet<string> | null = null, cho
 	return { top, more };
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function nameIn(page: string, code: string): string {
 	try {
@@ -33,7 +33,7 @@ export function matchLanguages(query: string, page: string, installed: ReadonlyS
 	const all = [...top, ...more];
 	const q = fold(query.trim());
 	if (!q) return all;
-	return all.filter((l) => [l.name, l.code, nameIn(page, l.code), nameIn('en', l.code)].some((s) => fold(s).includes(q)));
+	return all.filter((l) => [l.name, l.code, nameIn(page, l.code), nameIn('en', l.code), l.code === 'ckb' ? 'Sorani' : ''].some((s) => fold(s).includes(q)));
 }
 
 // The browser's own language name, shown beside Automatic.

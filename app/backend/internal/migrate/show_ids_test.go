@@ -53,6 +53,9 @@ var cunkEpisodesOff []sources.EpisodeNumber
 // items choice).
 var cunkExtra map[string]any
 
+// cunkNumbering is the show's episode list as the old app numbers it.
+var cunkNumbering []OldEpisode
+
 // cunkSetup reads a Sonarr holding Cunk on Earth; files are made in its
 // folder (none: the folder is not there).
 func cunkSetup(t *testing.T, ids map[string]string, shows []metadata.Show, files ...string) (*moveLab, *manyShows) {
@@ -81,7 +84,7 @@ func cunkSetupOld(t *testing.T, ids map[string]string, shows []metadata.Show, ol
 	l.mv.Library.Shows = metadata.ShowSources{"tmdb": src}
 	sonarr := &Snapshot{Kind: Sonarr, Via: ViaAPI, Folders: []Folder{{Path: "/tv"}},
 		Titles: []Title{{SourceID: 1, Kind: "show", Name: "Cunk on Earth", Year: 2022, IDs: ids, Path: "/tv/Cunk on Earth", Monitored: true,
-			Seasons: cunkSeasons, EpisodesOff: cunkEpisodesOff, Files: old, Extra: cunkExtra}}}
+			Seasons: cunkSeasons, EpisodesOff: cunkEpisodesOff, Numbering: cunkNumbering, Files: old, Extra: cunkExtra}}}
 	sonarr.finish()
 	saved, err := Save(context.Background(), l.st, 1, sonarr)
 	if err != nil {

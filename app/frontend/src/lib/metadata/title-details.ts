@@ -34,6 +34,9 @@ export interface TitleDetails {
 	name: string;
 	year?: number;
 	overview?: string;
+	/** From the metadata answer, so the hero draws its tagline and season count with the title instead of after the rows load. */
+	tagline?: string;
+	seasonCount?: number;
 	poster?: string | null;
 	backdrop?: string | null;
 	genres: string[];
@@ -100,6 +103,8 @@ export function fromMetadata(kind: DetailKind, tmdb: string, raw: Raw): TitleDet
 		name: str(raw.name) ?? str(raw.title) ?? '',
 		year: num(raw.year),
 		overview: str(raw.overview),
+		tagline: str(raw.tagline),
+		seasonCount: list(raw.seasons).filter((x) => num(x.number) && num(x.episode_count)).length || undefined,
 		poster: str(raw.poster),
 		backdrop: str(raw.backdrop),
 		genres,

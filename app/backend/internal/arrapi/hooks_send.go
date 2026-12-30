@@ -24,8 +24,8 @@ import (
 // is sent only to a hook with its upgrade switch on, and nothing but
 // imports is ever sent.
 
-// hookSeries, hookEpisode, hookFile and hookMovie are the parts of an
-// import event.
+// hookSeries, hookEpisode and hookMovie are the parts of an import event,
+// with hookFile.
 type hookSeries struct {
 	ID     int64    `json:"id"`
 	Title  string   `json:"title"`
@@ -47,14 +47,6 @@ type hookEpisode struct {
 	SeriesID      int64  `json:"seriesId,omitempty"`
 }
 
-type hookFile struct {
-	ID             int64  `json:"id"`
-	RelativePath   string `json:"relativePath"`
-	Quality        string `json:"quality"`
-	QualityVersion int    `json:"qualityVersion"`
-	Size           int64  `json:"size"`
-}
-
 type hookMovie struct {
 	ID         int64    `json:"id"`
 	Title      string   `json:"title"`
@@ -68,11 +60,21 @@ type hookMovie struct {
 type hookEvent struct {
 	EventType    string        `json:"eventType"`
 	InstanceName string        `json:"instanceName"`
+	AppURL       string        `json:"applicationUrl"` // always there, empty as in an old app with none set
 	Series       *hookSeries   `json:"series,omitempty"`
 	Episodes     []hookEpisode `json:"episodes,omitempty"`
 	EpisodeFile  *hookFile     `json:"episodeFile,omitempty"`
 	Movie        *hookMovie    `json:"movie,omitempty"`
+	MovieFile    *hookFile     `json:"movieFile,omitempty"`
 	IsUpgrade    bool          `json:"isUpgrade"`
+
+	RemoteMovie        map[string]any `json:"remoteMovie,omitempty"`
+	DeletedFiles       []*hookFile    `json:"deletedFiles,omitempty"`
+	DownloadClient     string         `json:"downloadClient,omitempty"`
+	DownloadClientType string         `json:"downloadClientType,omitempty"`
+	DownloadID         string         `json:"downloadId,omitempty"`
+	Release            map[string]any `json:"release"`
+	CustomFormatInfo   map[string]any `json:"customFormatInfo"`
 }
 
 // hookNote is one event to send and whether it is an upgrade.
@@ -240,11 +242,13 @@ func (s *hookSender) send(ctx context.Context, hk hook, sec hookSecret, body []b
 	return err
 }
 
-// placedStep is one file an import placed: its Slots, and whether it
-// replaced an older copy.
+// placedStep is one file an import placed: its Slots, where it was, the
+// Download it came from (0: none) and the older copies it replaced.
 type placedStep struct {
-	slots   []int64
-	upgrade bool
+	slots    []int64
+	source   string
+	download int64
+	replaced []int64
 }
 
 // placedSteps reads what an import Event placed, from the import's own
@@ -254,9 +258,17 @@ func placedSteps(ctx context.Context, db database.Querier, e domain.Event) []pla
 		var imp mediafiles.Import
 		if database.Get(ctx, db, "imports", id, &imp) == nil {
 			var out []placedStep
+			download := downloadIDOf(e)
+			if imp.DownloadID != nil {
+				download = *imp.DownloadID
+			}
 			for i, st := range imp.Plan {
 				if i < len(imp.Result) && imp.Result[i].Outcome == "placed" && len(st.TargetSlotIDs) > 0 {
-					out = append(out, placedStep{slots: st.TargetSlotIDs, upgrade: st.ReplacesFileID != nil})
+					p := placedStep{slots: st.TargetSlotIDs, source: sourcePathOf(imp.FromPath, st.SourceFile), download: download}
+					if st.ReplacesFileID != nil {
+						p.replaced = append([]int64{*st.ReplacesFileID}, st.ReplacesMore...)
+					}
+					out = append(out, p)
 				}
 			}
 			return out
@@ -264,11 +276,11 @@ func placedSteps(ctx context.Context, db database.Querier, e domain.Event) []pla
 	}
 	for _, k := range []string{"placed_slot_ids", "slot_ids"} {
 		if ids := int64sOf(e.Data[k]); len(ids) > 0 {
-			return []placedStep{{slots: ids}}
+			return []placedStep{{slots: ids, download: downloadIDOf(e)}}
 		}
 	}
 	if e.SlotID != nil {
-		return []placedStep{{slots: []int64{*e.SlotID}}}
+		return []placedStep{{slots: []int64{*e.SlotID}, download: downloadIDOf(e)}}
 	}
 	return nil
 }
@@ -293,6 +305,7 @@ func (s *hookSender) notesFor(ctx context.Context, e domain.Event, t mediafiles.
 		return nil, err
 	}
 	var out []hookNote
+	told := map[int64]bool{} // one old file two new ones replaced is deleted once
 	for _, st := range steps {
 		slots, err := database.Select[mediafiles.Slot](ctx, db, "slots", "id IN "+idList(st.slots)+" ORDER BY id")
 		if err != nil {
@@ -306,16 +319,26 @@ func (s *hookSender) notesFor(ctx context.Context, e domain.Event, t mediafiles.
 		if err := database.Get(ctx, db, "files", *slots[0].FileID, &f); err != nil {
 			continue // the file went away since
 		}
-		mf := mediaFileOf(map[string]string{"show": "sonarr", "movie": "radarr"}[t.Kind], f, lf.Path, main.FolderName)
-		quality := mf.Quality["quality"].(wireQuality).Name
-		ev := hookEvent{EventType: "Download", InstanceName: eventName, IsUpgrade: st.upgrade}
+		side := map[string]string{"show": "sonarr", "movie": "radarr"}[t.Kind]
+		from := hookDownloadOf(ctx, db, side, st.download)
+		ev := hookEvent{EventType: "Download", InstanceName: eventName, IsUpgrade: len(st.replaced) > 0, DownloadClient: from.client,
+			DownloadClientType: from.clientType, DownloadID: from.id, Release: from.release, CustomFormatInfo: noFormats()}
 		folder := path.Join(lf.Path, main.FolderName)
+		file := hookFileOf(side, f, lf.Path, main.FolderName)
+		file.SourcePath = st.source
+		for _, id := range st.replaced {
+			if old := replacedFileOf(ctx, db, side, id, lf.Path, main.FolderName); old != nil && !told[id] {
+				told[id] = true
+				ev.DeletedFiles = append(ev.DeletedFiles, old)
+			}
+		}
 		if t.Kind == "movie" {
+			ev.MovieFile, ev.RemoteMovie = file, remoteMovieOf(t)
 			ev.Movie = &hookMovie{ID: t.ID, Title: t.Name, Year: derefInt(t.Year), FolderPath: folder, TmdbID: sourceID(t.SourceIDs, "tmdb"), ImdbID: t.SourceIDs["imdb"], Tags: labels}
 		} else {
 			ev.Series = &hookSeries{ID: t.ID, Title: t.Name, Path: folder, TvdbID: sourceID(t.SourceIDs, "tvdb"), TmdbID: sourceID(t.SourceIDs, "tmdb"),
 				ImdbID: t.SourceIDs["imdb"], Year: derefInt(t.Year), Tags: labels}
-			ev.EpisodeFile = &hookFile{ID: f.ID, RelativePath: mf.RelativePath, Quality: quality, QualityVersion: 1, Size: f.Size}
+			ev.EpisodeFile = file
 			items := make([]int64, 0, len(slots))
 			for _, sl := range slots {
 				items = append(items, sl.ItemID)
@@ -328,7 +351,7 @@ func (s *hookSender) notesFor(ctx context.Context, e domain.Event, t mediafiles.
 			}
 		}
 		b, _ := json.Marshal(ev)
-		out = append(out, hookNote{body: b, upgrade: st.upgrade})
+		out = append(out, hookNote{body: b, upgrade: len(st.replaced) > 0})
 	}
 	return out, nil
 }

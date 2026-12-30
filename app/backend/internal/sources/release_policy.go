@@ -236,20 +236,19 @@ func stale(provider string) error {
 	return fmt.Errorf("%w: the release policy %s is no longer in use: %w", ErrBusy, provider, errPolicyStale)
 }
 
-// settleLost handles a settlement that failed. A lost race passes the Release over as before. A stale provider only passes it over when no Slot holds it, since other Slots may hold it for their own reasons.
-func (s *Searcher) settleLost(ctx context.Context, err error, releaseID int64, by domain.Actor) {
-	switch {
-	case errors.Is(err, errPolicyStale), errors.Is(err, errHoldChanged):
-		_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
-			held, err := mediafiles.SlotsHeldBy(tx, releaseID)
-			if err != nil || len(held) > 0 {
-				return err
-			}
-			return passOverOpenTx(tx, releaseID, by)
-		})
-	case errors.Is(err, ErrBusy):
-		s.lostRace(ctx, releaseID, by)
+// settleLost handles a settlement for slotIDs that failed. The Release is passed over unless other Slots hold it for their own reasons. After a stale provider the Slots it was for may keep holding it too; after a lost race they may not, or they would wait for good.
+func (s *Searcher) settleLost(ctx context.Context, err error, releaseID int64, slotIDs []int64, by domain.Actor) {
+	if !errors.Is(err, ErrBusy) && !errors.Is(err, errHoldChanged) {
+		return
 	}
+	stale := errors.Is(err, errPolicyStale) || errors.Is(err, errHoldChanged)
+	_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
+		held, err := mediafiles.SlotsHeldBy(tx, releaseID)
+		if err != nil || slices.ContainsFunc(held, func(h mediafiles.HeldSlot) bool { return stale || !slices.Contains(slotIDs, h.ID) }) {
+			return err
+		}
+		return passOverOpenTx(tx, releaseID, by)
+	})
 }
 
 // policySelected says the provider is live and every Slot's profile still selects it.
@@ -276,7 +275,14 @@ func (s *Searcher) settleHeldFor(ctx context.Context, slotIDs []int64, releaseID
 	if stallHeld(v, time.Now()) {
 		return s.keepLooking(ctx, slotIDs, releaseID, name, *v.HoldUntil, by)
 	}
-	return s.settleHeldMany(ctx, slotIDs, releaseID, name, *v.HoldUntil, by)
+	if err := s.settleHeldMany(ctx, slotIDs, releaseID, name, *v.HoldUntil, by); err != nil {
+		return err
+	}
+	if why := limitWhy(v); why != "" {
+		_, err := s.sayLimit(ctx, slotIDs, releaseID, why, by)
+		return err
+	}
+	return nil
 }
 
 // settlePolicyHeld holds a Release for the Slots with no end time and records
@@ -312,7 +318,7 @@ func (s *Searcher) settlePolicyHeld(ctx context.Context, slotIDs []int64, releas
 		}
 		return setPolicyHoldTx(tx, releaseID, slotIDs, provider)
 	})
-	s.settleLost(ctx, err, releaseID, by)
+	s.settleLost(ctx, err, releaseID, slotIDs, by)
 	return err
 }
 

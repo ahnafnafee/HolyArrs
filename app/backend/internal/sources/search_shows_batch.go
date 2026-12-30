@@ -54,7 +54,7 @@ func newSlotCurrentBatch(ctx context.Context, db *sql.DB, ti mediafiles.Title, v
 	}
 	if hasEmpty && (ti.Kind == "movie" || ti.Kind == "show") && mediafiles.UpgradesOverServer(ctx, db, ti.ID) {
 		b.serverUpgrade = true
-		copies, err := mediafiles.ServerCopies(ctx, db, ti.Kind, ti.SourceIDs)
+		copies, err := mediafiles.ServerCopies(ctx, db, ti.Kind, ti.TrustedIDs())
 		if err != nil {
 			log.Printf("sources: server copies of title %d: %v", ti.ID, err)
 			b.oneByOne = true
@@ -95,14 +95,12 @@ func (b *slotCurrentBatch) of(ctx context.Context, db *sql.DB, it mediafiles.Ite
 	if f.ReleaseName != nil && *f.ReleaseName != "" {
 		name = *f.ReleaseName
 	}
-	audio := mediafiles.FileLanguages(f.MediaInfo, b.ver.AudioLanguages)
-	if cur := mediafiles.CurrentOfOwnedFile(f, name, audio, b.ti, b.pr.Body); cur.Step != "" {
+	if cur := mediafiles.CurrentOfOwnedFile(f, name, b.ver, b.ti, b.pr.Body); cur.Step != "" {
 		return &cur, true
 	}
 	if mediafiles.IsMusicRules(b.pr.Body) {
 		if word := b.trackFormat(ctx, db, f); word != "" {
-			if cur := mediafiles.CurrentOf(name+" ["+word+"]", f.Size, f.AddedAt, b.pr.Body); cur.Step != "" {
-				cur.Protocol, _ = f.MediaInfo["protocol"].(string)
+			if cur := mediafiles.CurrentOfTrackFile(f, name+" ["+word+"]", b.pr.Body); cur.Step != "" {
 				return &cur, true
 			}
 		}
@@ -152,14 +150,12 @@ func currentOfFile(ctx context.Context, db *sql.DB, ti mediafiles.Title, sl medi
 	}
 	var ver mediafiles.Version
 	_ = database.Get(ctx, db, "versions", sl.VersionID, &ver)
-	audio := mediafiles.FileLanguages(f.MediaInfo, ver.AudioLanguages)
-	if cur := mediafiles.CurrentOfOwnedFile(f, name, audio, ti, pr.Body); cur.Step != "" {
+	if cur := mediafiles.CurrentOfOwnedFile(f, name, ver, ti, pr.Body); cur.Step != "" {
 		return &cur, true
 	}
 	if mediafiles.IsMusicRules(pr.Body) {
 		if word := trackFormat(ctx, db, f); word != "" {
-			if cur := mediafiles.CurrentOf(name+" ["+word+"]", f.Size, f.AddedAt, pr.Body); cur.Step != "" {
-				cur.Protocol, _ = f.MediaInfo["protocol"].(string)
+			if cur := mediafiles.CurrentOfTrackFile(f, name+" ["+word+"]", pr.Body); cur.Step != "" {
 				return &cur, true
 			}
 		}
@@ -186,7 +182,7 @@ func currentOfServerCopy(ctx context.Context, db *sql.DB, ti mediafiles.Title, i
 			episode = *it.Numbers.Episode
 		}
 	}
-	c, ok, err := mediafiles.ServerCopyOf(ctx, db, ti.Kind, ti.SourceIDs, season, episode)
+	c, ok, err := mediafiles.ServerCopyOf(ctx, db, ti.Kind, ti.TrustedIDs(), season, episode)
 	if err != nil {
 		log.Printf("sources: server copies of title %d: %v", ti.ID, err)
 	}

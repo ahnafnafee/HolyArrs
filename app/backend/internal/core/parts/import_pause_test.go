@@ -50,7 +50,7 @@ func TestImportPausesSearchesAndSyncs(t *testing.T) {
 	if !c.Active() {
 		t.Fatal("the gate is not active while an import runs")
 	}
-	for _, k := range []string{"search_slot", "search_missing", "search_season", "search_album", "feed_check", "grab_held", "sync_plex_watchlists", "sync_outside_lists"} {
+	for _, k := range []string{"search_slot", "search_missing", "search_season", "search_album", "feed_check", "grab_held", "send_group", "sync_plex_watchlists", "sync_outside_lists"} {
 		if !held(k) {
 			t.Fatalf("%s not held while an import runs", k)
 		}

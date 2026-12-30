@@ -52,6 +52,8 @@ type AddOutcome struct {
 	Bad          []string `json:"bad,omitempty"`
 	Dropped      int      `json:"dropped,omitempty"`
 	ReviewHashes []string `json:"review_hashes,omitempty"`
+	// Hashes are the torrents of the batch, those already there included.
+	Hashes []string `json:"-"`
 }
 
 // TorrentAdder is the optional part of an engine that takes manual adds.
@@ -119,6 +121,7 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 			if len(reviewHashes) == 0 {
 				return out, errMagnet
 			}
+			out.Hashes = append(out.Hashes, reviewHashes...)
 			if slices.ContainsFunc(reviewHashes, func(h string) bool { return have[h] }) {
 				out.Duplicates++
 				continue
@@ -137,7 +140,8 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 			}
 		}
 		// Dedupe inside the batch too.
-		if h := linkHash(l); h != "" {
+		if h := linkHash(l); !b.ReviewFiles && h != "" {
+			out.Hashes = append(out.Hashes, h)
 			if have[h] || seen[h] {
 				out.Duplicates++
 				continue
@@ -156,6 +160,9 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 		}
 		if b.ReviewFiles {
 			reviewHashes = reviewFileHashes(f.Data, h)
+			out.Hashes = append(out.Hashes, reviewHashes...)
+		} else {
+			out.Hashes = append(out.Hashes, h)
 		}
 		if have[h] || seen[h] || b.ReviewFiles && slices.ContainsFunc(reviewHashes, func(h string) bool { return have[h] }) {
 			out.Duplicates++

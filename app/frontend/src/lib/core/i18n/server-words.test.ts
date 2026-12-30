@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -57,6 +57,17 @@ describe('serverWords', () => {
 			expect(serverWords(line), line).toBe(want);
 		// A gap that does not hold what its name says leaves the line as it came.
 		for (const line of ['Popular now and close to you', 'Out soon', 'Season two']) expect(serverWords(line)).toBe(line);
+	});
+
+	it('shows the unconfirmed send lines in the picked language, the Downloader named in each place', () => {
+		speak({
+			'server.health.holyarrs-can-t-tell-whether-got': '{n} {name} / {name2}',
+			'server.health.holyarrs-can-t-tell-whether-got-2': '1 {name} / {name2}',
+			'server.downloads.holyarrs-can-t-tell-whether-a': 'blocked'
+		});
+		expect(serverWords("HolyArrs can't tell whether a download arrived in this Downloader. Press Give up on it on this Downloader's row first, then edit or remove it")).toBe('blocked');
+		expect(serverWords("HolyArrs can't tell whether Lab 2 got 1 download. Look in Lab 2, then press Give up on it in Settings > Downloaders. A download already there stays")).toBe('1 Lab 2 / Lab 2');
+		expect(serverWords("HolyArrs can't tell whether Lab got 13 downloads. Look in Lab, then press Give up on it for each in Settings > Downloaders. Downloads already there stay")).toBe('13 Lab / Lab');
 	});
 
 	it('leaves English row titles and badges exactly as the server sent them', () => {
@@ -251,6 +262,11 @@ describe('serverWords', () => {
 		expect(serverWords('Waiting for approval')).toBe('En attente de validation');
 	});
 
+	it('says a torrent was never seen in its Downloader in the picked language', () => {
+		speak({ 'server.downloads.never-seen-in-after-it-was': 'jamais vu dans {name} après son envoi ; son propre journal peut dire pourquoi' });
+		expect(serverWords('never seen in qBittorrent p3 after it was sent; its own log may say why')).toBe('jamais vu dans qBittorrent p3 après son envoi ; son propre journal peut dire pourquoi');
+	});
+
 	it('fills a line with slots back in', () => {
 		speak({ 'server.discover.s-new-episodes': 'S{season} · {fresh} nouveaux épisodes' });
 		expect(serverWords('S5 · 3 new episodes')).toBe('S5 · 3 nouveaux épisodes');
@@ -328,6 +344,7 @@ describe('serverWords and a Release language reason (#2053)', () => {
 		speak({ 'server.mediafiles.is-wanted': 'Idioma {language}: deseado' });
 		lang.value = 'es';
 		expect(serverWords('Spanish is wanted')).toBe(`Idioma ${new Intl.DisplayNames('es', { type: 'language' }).of('es')}: deseado`);
+		expect(serverWords('Kurdish (Sorani) is wanted')).toBe(`Idioma ${new Intl.DisplayNames('es', { type: 'language' }).of('ckb')}: deseado`);
 		expect(serverWords('Better quality is wanted')).toBe('Better quality is wanted');
 	});
 
@@ -343,5 +360,21 @@ describe('serverWords and a Release language reason (#2053)', () => {
 			['the file for S02E15 could not be placed: a file appeared at the target.', '<the file for S02E15 could not be placed: <a file appeared at the target>.>'],
 			['Nothing known here.', 'Nothing known here.']
 		]) expect(serverWords(line)).toBe(want);
+	});
+});
+
+describe('lazy server-words compilation', () => {
+	it('does not build RegExp tables on import or in English, and builds on first non-English call', async () => {
+		vi.resetModules();
+		const { lang: freshLang } = await import('./i18n.svelte.ts');
+		const fresh = await import('./server-words.ts');
+		expect(fresh.isServerWordsBuilt()).toBe(false);
+		freshLang.value = 'en';
+		expect(fresh.serverWords('sign in as the owner to manage playback')).toBe('sign in as the owner to manage playback');
+		expect(fresh.isServerWordsBuilt()).toBe(false);
+		freshLang.value = 'fr';
+		freshLang.words = { ...(en as Record<string, string>), 'server.mediaservers.sign-in-as-the-owner-to': 'connectez-vous' };
+		expect(fresh.serverWords('sign in as the owner to manage playback')).toBe('connectez-vous');
+		expect(fresh.isServerWordsBuilt()).toBe(true);
 	});
 });

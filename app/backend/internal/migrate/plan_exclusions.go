@@ -2,12 +2,17 @@ package migrate
 
 import "slices"
 
+// exclusionsUnread says whether the exclusions could not be read: a live read
+// whose exclusions route failed says so in the reader's notes (a read kept
+// before live reads had the backup-only note).
+func exclusionsUnread(s *Snapshot) bool {
+	return slices.Contains(s.Notes, "the app has no exclusions list; skipped") || slices.Contains(s.Notes, "exclusion lists are read from a backup only")
+}
+
 func (b *builder) exclusions(s *Snapshot) {
 	b.cover("exclusions")
 	kind := map[Kind]string{Radarr: "movie", Sonarr: "show", Lidarr: "artist"}[s.Kind]
-	// A live read whose exclusions route failed says so in the reader's
-	// notes (a read kept before live reads had the backup-only note).
-	if slices.Contains(s.Notes, "the app has no exclusions list; skipped") || slices.Contains(s.Notes, "exclusion lists are read from a backup only") {
+	if exclusionsUnread(s) {
 		b.not(GroupNeverAdd, b.from("exclusions", -1), "exclusions", "they could not be read through the API; read a backup to bring them")
 	}
 	for i, e := range s.Exclusions {

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { barHeight, emptyForm, formBody, formFrom, ms, seedGoalOf, sendToChoices, sourceTone, uses } from './api.ts';
+import { siteList, takeSites } from './site-list.svelte.ts';
+import { shippedSites } from './sites-for-tests.ts';
 import type { SourceView } from './types.ts';
+
+takeSites(shippedSites());
 
 const saved: SourceView = {
 	id: 3,
@@ -115,7 +119,7 @@ describe('source health by reason', async () => {
 });
 
 describe('a built-in site that asks for a user id', async () => {
-	const { builtInSites, pickSite } = await import('./api.ts');
+	const { pickSite, siteByID } = await import('./api.ts');
 	it('sends the user id beside the passkey for IPTorrents only', () => {
 		const f = emptyForm();
 		f.format = 'site';
@@ -125,11 +129,20 @@ describe('a built-in site that asks for a user id', async () => {
 		expect(formBody(f)).toMatchObject({ site: 'iptorrents', site_user: '2134', api_key: 'passkey', protocol: 'torrent' });
 		pickSite(f, 'knaben');
 		expect(formBody(f)).not.toHaveProperty('site_user');
-		expect(builtInSites.filter((s) => s.user).map((s) => s.id)).toEqual(['iptorrents']);
+		expect(siteList.sites!.filter((s) => s.user).map((s) => s.id)).toEqual(['iptorrents']);
+	});
+	it('names the user id field as the site does', async () => {
+		const { userLabel } = await import('./api.ts');
+		expect(userLabel('iptorrents')).toBe('User ID');
+		const site = siteList.sites!.find((s) => s.id === 'iptorrents')!;
+		const was = site.user;
+		site.user = 'member number';
+		expect(userLabel('iptorrents')).toBe('Member number');
+		site.user = was;
 	});
 	it('signs in to TorrentDay with the browser cookie and its user agent only', async () => {
-		const { builtInSites, cookieSite } = await import('./api.ts');
-		expect(builtInSites.filter((s) => cookieSite(s.id)).map((s) => s.id)).toEqual(['torrentday', 'torrentleech']);
+		const { cookieSite } = await import('./api.ts');
+		expect(siteList.sites!.filter((s) => cookieSite(s.id)).map((s) => s.id)).toEqual(['hd-space', 'immortalseed', 'iptorrents-cookie', 'torrentday', 'torrentleech']);
 		expect(cookieSite('nope')).toBe(false);
 		const f = emptyForm();
 		f.format = 'site';
@@ -150,7 +163,7 @@ describe('a built-in site that asks for a user id', async () => {
 		pickSite(f, 'yts');
 		expect(f).toMatchObject({ name: 'YTS', site: 'yts', url: 'https://movies-api.accel.li', kinds: ['movie'], gap_ms: 2500, searches_per_window: 100 });
 		expect(formBody(f)).toMatchObject({ format: 'site', site: 'yts', protocol: 'torrent' });
-		expect(builtInSites.find((s) => s.id === 'yts')?.key).toBe(false);
+		expect(siteByID('yts')?.sign_in).toBe('none');
 	});
 	it('shows the stored user id when a Source is edited', () => {
 		const view = { name: 'IPT', format: 'site', site: 'iptorrents', site_user: '2134', protocol: 'torrent', url: 'https://iptorrents.com', api_key: 'kept', priority: 25 } as unknown as SourceView;
@@ -158,35 +171,29 @@ describe('a built-in site that asks for a user id', async () => {
 		expect(formFrom({ ...view, site_user: undefined }).site_user).toBe('');
 		expect(formFrom(view).site_login).toBe('passkey');
 	});
-	it('sends the browser cookie way with its user agent and no user id', () => {
+	it('sends the browser cookie of the cookie site with its user agent and no user id', () => {
 		const f = emptyForm();
 		f.format = 'site';
-		pickSite(f, 'iptorrents');
-		f.site_login = 'cookie';
-		f.site_user = '2134';
+		pickSite(f, 'iptorrents-cookie');
 		f.site_agent = ' Mozilla/5.0 ';
 		f.api_key = 'uid=1; pass=x';
 		const body = formBody(f);
-		expect(body).toMatchObject({ site_login: 'cookie', site_agent: 'Mozilla/5.0', api_key: 'uid=1; pass=x' });
+		expect(body).toMatchObject({ site_agent: 'Mozilla/5.0', api_key: 'uid=1; pass=x' });
 		expect(body).not.toHaveProperty('site_user');
-		f.site_login = 'passkey';
-		expect(formBody(f)).toMatchObject({ site_login: 'passkey', site_user: '2134' });
-		expect(formBody(f)).not.toHaveProperty('site_agent');
-		const view = { name: 'IPT', format: 'site', site: 'iptorrents', site_login: 'cookie', site_agent: 'UA', protocol: 'torrent', url: 'https://iptorrents.com', api_key: 'kept', priority: 25 } as unknown as SourceView;
-		expect(formFrom(view)).toMatchObject({ site_login: 'cookie', site_agent: 'UA' });
+		expect(body).not.toHaveProperty('site_login');
 	});
 });
 
 describe('seed goal (#948)', () => {
 	it('turns hours into minutes and drops empty parts', () => {
-		expect(seedGoalOf({ seed_ratio: 1.5, seed_hours: 72, pack_hours: '' })).toEqual({ ratio: 1.5, minutes: 4320 });
-		expect(seedGoalOf({ seed_ratio: '', seed_hours: null, pack_hours: 0 })).toEqual({});
-		expect(seedGoalOf({ seed_ratio: -1, seed_hours: 0.001, pack_hours: 168 })).toEqual({ minutes: 1, pack_minutes: 10080 });
+		expect(seedGoalOf({ seed_ratio: 1.5, seed_hours: 72, pack_hours: '', pack_ratio: '' })).toEqual({ ratio: 1.5, minutes: 4320 });
+		expect(seedGoalOf({ seed_ratio: '', seed_hours: null, pack_hours: 0, pack_ratio: 0 })).toEqual({});
+		expect(seedGoalOf({ seed_ratio: -1, seed_hours: 0.001, pack_hours: 168, pack_ratio: 3 })).toEqual({ minutes: 1, pack_minutes: 10080, pack_ratio: 3 });
 	});
 	it('reads a stored goal back as hours', () => {
-		const f = formFrom({ ...saved, limits: { seed_goal: { ratio: 2, minutes: 90, pack_minutes: 600 } } });
-		expect([f.seed_ratio, f.seed_hours, f.pack_hours]).toEqual([2, 1.5, 10]);
-		expect(formBody(f).limits).toMatchObject({ seed_goal: { ratio: 2, minutes: 90, pack_minutes: 600 } });
+		const f = formFrom({ ...saved, limits: { seed_goal: { ratio: 2, minutes: 90, pack_minutes: 600, pack_ratio: 3 } } });
+		expect([f.seed_ratio, f.seed_hours, f.pack_hours, f.pack_ratio]).toEqual([2, 1.5, 10, 3]);
+		expect(formBody(f).limits).toMatchObject({ seed_goal: { ratio: 2, minutes: 90, pack_minutes: 600, pack_ratio: 3 } });
 	});
 	it('sends an empty goal for Usenet so none is kept', () => {
 		const f = { ...emptyForm(), protocol: 'usenet' as const, seed_ratio: 3 };
@@ -209,12 +216,12 @@ it('freeleech only is sent for torrent Torznab Sources and left out otherwise (#
 
 describe('siteChoices', () => {
 	it('lists every built-in site, the suggested open ones first', async () => {
-		const { siteChoices, builtInSites } = await import('./api.ts');
+		const { siteChoices } = await import('./api.ts');
 		const all = siteChoices([]);
-		expect(all.map((s) => s.id).sort()).toEqual(builtInSites.map((s) => s.id).sort());
+		expect(all.map((s) => s.id).sort()).toEqual(siteList.sites!.map((s) => s.id).sort());
 		const first = all.filter((s) => s.suggested);
 		expect(all.slice(0, first.length)).toEqual(first);
-		for (const s of first) expect(s).toMatchObject({ key: false, user: false });
+		for (const s of first) expect(s).toMatchObject({ key: false });
 	});
 
 	it('drops sites already added, also when they came in through Prowlarr or Jackett', async () => {
@@ -239,7 +246,58 @@ describe('siteChoices', () => {
 	});
 });
 
+describe('a site that comes with a newer list', () => {
+	const fresh = { id: 'fresh', name: 'Fresh', url: 'https://fresh.example', private: true, sign_in: 'cookie' as const, kinds: ['movie'], gap_ms: 5000, per_hour: 60, timeout_ms: 30000 };
+	it('is offered last, by its own facts, and fills the form', async () => {
+		const { cookieSite, pickSite, siteChoices } = await import('./api.ts');
+		const shipped = shippedSites();
+		takeSites({ sites: [...shipped.sites, fresh], facts: { ...shipped.facts, fresh: { about: 'x', languages: ['pl'] } } });
+		expect(siteChoices([]).at(-1)).toMatchObject({ id: 'fresh', key: true, language: 'pl', suggested: false });
+		const f = { ...emptyForm(), format: 'site' as const };
+		pickSite(f, 'fresh');
+		f.site_agent = 'UA';
+		expect(cookieSite('fresh')).toBe(true);
+		expect(formBody(f)).toMatchObject({ site: 'fresh', name: 'Fresh', url: 'https://fresh.example', site_agent: 'UA', limits: { gap_ms: 5000, searches_per_window: 60, timeout_ms: 30000 } });
+		// The site leaves the list again: the open form keeps what it has.
+		takeSites(shipped);
+		expect(cookieSite('fresh')).toBe(false);
+		expect(formBody(f)).toMatchObject({ site: 'fresh', url: 'https://fresh.example' });
+		pickSite(f, 'fresh');
+		expect(f.site).toBe('fresh');
+	});
+	it('offers nothing, and breaks nothing, before the list is read', async () => {
+		const { pickSite, siteChoices } = await import('./api.ts');
+		siteList.sites = null;
+		const f = emptyForm();
+		pickSite(f, 'knaben');
+		expect([siteChoices([]), f.site]).toEqual([[], '']);
+		takeSites(shippedSites());
+	});
+});
+
 describe('freeleech only', () => {
+	it('adds a site its card names as a type HolyArrs reads (#3373)', async () => {
+		const { feedOnly, freeleechKnown, pickSite } = await import('./api.ts');
+		const answer = shippedSites();
+		const named = (uses: 'torznab' | 'newznab' | 'unit3d' | 'rss') => ({ id: `n-${uses}`, name: uses, url: 'https://n.test', private: true, sign_in: 'key' as const, uses, kinds: ['movie', 'music'], gap_ms: 5000, per_hour: 60, timeout_ms: 30000 });
+		takeSites({ ...answer, sites: [...answer.sites, named('torznab'), named('newznab'), named('unit3d'), named('rss')] });
+		const body = (id: string) => {
+			const f = emptyForm();
+			f.format = 'site';
+			pickSite(f, id);
+			return { f, b: formBody(f) };
+		};
+		expect(body('n-newznab').b).toMatchObject({ format: 'site', site: 'n-newznab', protocol: 'usenet', url: 'https://n.test', kinds: ['movie', 'music'] });
+		expect(body('n-torznab').b).toMatchObject({ protocol: 'torrent', use_for: { feed: true, auto_search: true, hand_search: true } });
+		expect(body('n-rss').b.use_for).toEqual({ feed: true, auto_search: false, hand_search: false });
+		expect(['n-torznab', 'n-newznab', 'n-unit3d', 'n-rss'].map((id) => freeleechKnown(body(id).f))).toEqual([true, false, true, false]);
+		expect(['n-torznab', 'n-rss', 'knaben'].map((id) => feedOnly(body(id).f))).toEqual([false, true, false]);
+		const { siteTaken } = await import('./api.ts');
+		expect(siteTaken({ id: 'n-unit3d', name: 'Lat' }, [{ site: 'unit3d', named_site: 'n-unit3d', name: 'Mine' }])).toBeTruthy();
+		expect(formFrom({ ...saved, format: 'rss', named_site: 'n-rss' }).named_site).toBe('n-rss');
+		takeSites(answer);
+	});
+
 	it('is offered for torrent Torznab feeds and UNIT3D trackers', async () => {
 		const { freeleechKnown } = await import('./api.ts');
 		expect(freeleechKnown({ format: 'site', protocol: 'torrent', site: 'unit3d' })).toBe(true);

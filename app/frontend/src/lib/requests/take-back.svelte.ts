@@ -1,5 +1,6 @@
 // Taking a request back: the confirm dialog and what follows.
 import { api, message } from '#lib/core/api.ts';
+import { refreshInbox } from '#lib/core/inbox.svelte.ts';
 import type { Ask } from '#lib/core/types.ts';
 
 export function createTakeBack(ctx: { takingBack: Set<number>; shown: Ask[]; load: (quiet?: boolean) => Promise<void> }) {
@@ -22,6 +23,7 @@ export function createTakeBack(ctx: { takingBack: Set<number>; shown: Ask[]; loa
 		ctx.takingBack = new Set([...ctx.takingBack, a.id]);
 		try {
 			await api.del(`/asks/${a.id}`);
+			void refreshInbox();
 			await ctx.load();
 			focusAfterTakeBack = () => {
 				const rows = document.querySelectorAll<HTMLElement>('[data-testid="ask"]');

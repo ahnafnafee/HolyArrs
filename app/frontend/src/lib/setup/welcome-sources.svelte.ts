@@ -81,10 +81,12 @@ export function createWelcomeSources(ctx: { busy: boolean; listDownloaders: () =
 		const keyless = (al ?? []).filter((a) => !a.enabled && alertMissing(a)).length;
 		const kindName: Record<string, string> = { movie: t('setup.movies'), show: t('setup.tvShows'), music: t('setup.music') };
 		const bridgeName: Record<string, string> = { prowlarr: 'Prowlarr', jackett: 'Jackett' };
+		// A paused one (what an import brings) sends nothing yet: still to do, not set up.
+		const paused = (dl ?? []).filter((d) => d.health?.state === 'paused');
 		// One line each: two downloaders of one kind would repeat a line, and the list is keyed by its text.
 		haveSet = [...new Set([
 			...(fl ?? []).map((f) => `${kindName[f.kind] ?? f.label} · ${f.path}`),
-			...(dl ?? []).map((d) => kindWords[d.kind] ?? d.name),
+			...(dl ?? []).filter((d) => !paused.includes(d)).map((d) => kindWords[d.kind] ?? d.name),
 			...(br ?? []).map((b) => bridgeName[b.kind] ?? b.kind)
 		])];
 		// Unknown (the list failed to load) counts as set, so nothing is asked twice.
@@ -93,6 +95,7 @@ export function createWelcomeSources(ctx: { busy: boolean; listDownloaders: () =
 		todo = [
 			...(folders ? [] : [{ label: t('setup.folders'), path: '/settings/library-folders' }]),
 			...(dls ? [] : [{ label: t('setup.downloader'), path: '/settings/downloaders' }]),
+			...paused.map((d) => ({ label: `${d.name} · ${t('settings.downloaders.state.paused')}`, path: '/settings/downloaders', end: t('settings.downloaders.resume') })),
 			...(srcs ? [] : [{ label: t('setup.source'), path: '/settings/sources' }]),
 			...(keyless ? [{ label: keyless === 1 ? t('setup.alertsNeedKeyOne') : t('setup.alertsNeedKey', { n: keyless }), path: '/settings/alerts', end: t('welcome.change') }] : [])
 		];

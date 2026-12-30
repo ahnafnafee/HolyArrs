@@ -128,8 +128,100 @@ func TestLanguageWaitNeedsOriginalOK(t *testing.T) {
 		t.Fatalf("held with the original language not allowed: %+v", v.Reasons)
 	}
 	old := now.Add(-30 * 24 * time.Hour)
-	cur := CurrentOf(bare, 4<<30, old, r)
-	if v := judgeDub(de, r, old, false, &cur); hasCode(v, "better.language") {
-		t.Fatalf("language upgrade without the original language allowed: %+v", v.Reasons)
+	for _, waitDays := range []int{7, 0} {
+		rr := dubRules(waitDays)
+		rr.Language.OriginalOK = false
+		cur := CurrentOf(bare, 4<<30, old, rr)
+		if v := judgeDub(de, rr, old, false, &cur); hasCode(v, "better.language") {
+			t.Fatalf("waitDays=%d: language upgrade over a file whose audio is not known: %+v", waitDays, v.Reasons)
+		}
+		cur = CurrentOfFile(bare, 4<<30, old, []string{"en"}, rr)
+		if v := judgeDub(de, rr, old, false, &cur); v.Outcome != "chosen" || !hasCode(v, "better.language") {
+			t.Fatalf("waitDays=%d: wanted language should replace a file missing it: %s %+v", waitDays, v.Outcome, v.Reasons)
+		}
 	}
+}
+
+// When a file misses a mandatory language requirement, it is not good enough
+// and a release in a wanted language (or the original, when allowed) replaces
+// it at the same or higher step, even with fewer points or imported rules.
+func TestMandatoryLanguageUpgrade(t *testing.T) {
+	en := "The.Lantern.Keepers.2021.1080p.WEB-DL.DDP5.1.H.265-QUILL"
+	de := "The.Lantern.Keepers.2021.German.1080p.WEB-DL.DDP5.1.H.265-QUILL"
+	de720 := "The.Lantern.Keepers.2021.German.720p.WEB-DL.DDP5.1.H.265-QUILL"
+	fr := "The.Lantern.Keepers.2021.French.1080p.WEB-DL.DDP5.1.H.265-QUILL"
+	orig := library[0].OriginalLanguage
+	title := Title{OriginalLanguage: &orig} // The Lantern Keepers, original English
+	old := time.Now().Add(-30 * 24 * time.Hour)
+	zero := 0
+
+	for _, tc := range []struct {
+		name   string
+		synced *SyncedProfile
+	}{
+		{"native rules", nil},
+		{"imported rules", &SyncedProfile{From: "import"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := GoodEveryday()
+			r.Language = LanguageRule{Wanted: []string{"de"}, OriginalOK: false, WaitDays: 0}
+			r.GoodEnoughPoints = &zero
+			r.Traits = []TraitPoints{{Trait: "hevc", Points: 75}}
+			r.Synced = tc.synced
+
+			curEN := CurrentOfTitleFile(en, 4<<30, old, []string{"en"}, title, r)
+			if v := judgeDub(de, r, old, false, &curEN); v.Outcome != "chosen" || !hasCode(v, "better.language") {
+				t.Fatalf("German release should replace English-only copy: %s %+v", v.Outcome, v.Reasons)
+			}
+			if v := judgeDub(de720, r, old, false, &curEN); v.Outcome != "refused" {
+				t.Fatalf("lower step should still be refused: %s %+v", v.Outcome, v.Reasons)
+			}
+			// A release with fewer points still replaces a file missing the required language.
+			rLow := r
+			rLow.Traits = []TraitPoints{{Trait: "h264", Points: 75}}
+			curENHigh := CurrentOfTitleFile("The.Lantern.Keepers.2021.1080p.WEB-DL.x264-QUILL", 4<<30, old, []string{"en"}, title, rLow)
+			if v := judgeDub(de, rLow, old, false, &curENHigh); v.Outcome != "chosen" || !hasCode(v, "better.language") {
+				t.Fatalf("lower-point German release should replace English-only copy: %s %+v", v.Outcome, v.Reasons)
+			}
+
+			curDE := CurrentOfTitleFile(en, 4<<30, old, []string{"en", "de"}, title, r)
+			if v := judgeDub(de, r, old, false, &curDE); v.Outcome != "refused" {
+				t.Fatalf("file with German audio should not be replaced: %s %+v", v.Outcome, v.Reasons)
+			}
+
+			if OwnedReachesGoodEnoughFor(en, map[string]any{"audio_languages": []any{"en"}}, title, r) {
+				t.Fatal("English-only file should not reach good enough when German is required")
+			}
+			if !OwnedReachesGoodEnoughFor(en, map[string]any{"audio_languages": []any{"en", "de"}}, title, r) {
+				t.Fatal("file with German audio should reach good enough")
+			}
+			if fp := ScoreTitleFile(en, 4<<30, []string{"en"}, title, r); fp.MeetsLanguage {
+				t.Fatal("ScoreTitleFile should report MeetsLanguage=false for English-only file")
+			}
+			if fp := ScoreTitleFile(en, 4<<30, []string{"en", "de"}, title, r); !fp.MeetsLanguage {
+				t.Fatal("ScoreTitleFile should report MeetsLanguage=true for file with German audio")
+			}
+		})
+	}
+
+	// Third-language file when German is wanted and English (original) is allowed.
+	t.Run("third language replaced when original is allowed", func(t *testing.T) {
+		r := GoodEveryday()
+		r.Language = LanguageRule{Wanted: []string{"de"}, OriginalOK: true, WaitDays: 0}
+		if OwnedReachesGoodEnoughFor(fr, map[string]any{"audio_languages": []any{"fr"}}, title, r) {
+			t.Fatal("French-only file on an English title should not reach good enough")
+		}
+		curFR := CurrentOfTitleFile(fr, 4<<30, old, []string{"fr"}, title, r)
+		if v := judgeDub(de, r, old, false, &curFR); v.Outcome != "chosen" || !hasCode(v, "better.language") {
+			t.Fatalf("German should replace French-only copy: %s %+v", v.Outcome, v.Reasons)
+		}
+		if v := judgeDub(en, r, old, false, &curFR); v.Outcome != "chosen" || !hasCode(v, "better.language") {
+			t.Fatalf("English original should replace French-only copy: %s %+v", v.Outcome, v.Reasons)
+		}
+		// Unconfirmed bare DUAL release should not replace it.
+		dual := "The.Lantern.Keepers.2021.DUAL.1080p.WEB-DL.DDP5.1.H.265-QUILL"
+		if v := judgeDub(dual, r, old, false, &curFR); hasCode(v, "better.language") {
+			t.Fatalf("bare DUAL should not trigger language upgrade without original confirmed: %+v", v.Reasons)
+		}
+	})
 }

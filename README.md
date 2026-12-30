@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.8: fewer stuck downloads.** Dead and stalled torrents, Usenet imports and the metadata banner are fixed. [See what's new](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: missing movies and season packs are found more often.** Search tries the years around a movie, single sign-on fills in your email, and big libraries stay quick. [See what's new](https://holyarrs.com/whats-new/)
 
 > Every poster, trailer and score in your HolyArrs comes from a server I run and pay for myself, so it stays free for everyone. If HolyArrs made movie night a little better, a sponsor keeps the lights on for all of us 💛
 >
@@ -163,8 +163,8 @@ Make HolyArrs yours with add-ons, each in its own repository:
 |---|---|
 | 🔌 **[Plugins](https://holyarrs.com/add-ons/plugins/)** | 14 plugins that add features. [HolyArrs-Plugins](https://github.com/HolyArrs/HolyArrs-Plugins) |
 | 🎨 **[Themes](https://holyarrs.com/add-ons/themes/)** | 5 themes that change the look. [HolyArrs-Themes](https://github.com/HolyArrs/HolyArrs-Themes) |
-| 🌍 **[Languages](https://holyarrs.com/add-ons/languages/)** | 75 languages, English included. [HolyArrs-Languages](https://github.com/HolyArrs/HolyArrs-Languages) |
-| 🔎 **[Indexers](https://holyarrs.com/add-ons/indexers/)** | 11 built-in sites. [HolyArrs-Indexers](https://github.com/HolyArrs/HolyArrs-Indexers) |
+| 🌍 **[Languages](https://holyarrs.com/add-ons/languages/)** | 100 languages, English included. [HolyArrs-Languages](https://github.com/HolyArrs/HolyArrs-Languages) |
+| 🔎 **[Indexers](https://holyarrs.com/add-ons/indexers/)** | Sites from the signed list at [HolyArrs-Indexers](https://github.com/HolyArrs/HolyArrs-Indexers) |
 | 📦 **[Templates](https://holyarrs.com/add-ons/templates/)** | Install templates for your platform. [HolyArrs-Templates](https://github.com/HolyArrs/HolyArrs-Templates) |
 
 <a id="moving"></a>

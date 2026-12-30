@@ -568,6 +568,8 @@
 	}
 	/* First-run setup: wider, so the six-step bar and the way tiles get room; welcome uses the same 672px content width, so steps never jump. */
 	.panel.setup { width: min(calc(740px / var(--z)), calc(100% / var(--z))); }
+	/* The wizard's glass (welcome page): darker, because the setup card has small grey words on it too. */
+	.panel.setup:not(.light) { -webkit-backdrop-filter: blur(40px) saturate(1.7) brightness(0.45); backdrop-filter: blur(40px) saturate(1.7) brightness(0.45); }
 	/* Setup header matches the wizard's: the 28px logo alone, the step bar right under it. */
 	.panel.setup :global(.brand) { margin-bottom: 0; min-height: 28px; }
 	.panel.setup :global(.brand span) { display: none; }
@@ -617,13 +619,7 @@
 	.light :global(.input:hover) { border-color: rgb(0 0 0 / 0.16); }
 	.light :global(.input:focus-visible) { border-color: color-mix(in srgb, var(--text, #fff) 35%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text, #fff) 14%, transparent); }
 	.light :global(.input[aria-invalid='true']) { border-color: var(--fail); }
-	.light .link {
-		color: #1d1d1f;
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		text-decoration-color: rgb(0 0 0 / 0.25);
-	}
+	.light .link { color: #1d1d1f; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(0 0 0 / 0.25); }
 	.light .form-error { background: rgb(255 241 240 / 0.88); border-color: rgb(215 0 21 / 0.35); color: #9b0010; }
 	.light .corner :global(.ui-ibtn.glass) {
 		color: #1d1d1f;
@@ -751,13 +747,13 @@
 		.panel.setup :global(.field label) { font-size: 15px; }
 		.panel.setup :global(.input) { min-height: 52px; height: 52px; font-size: 17px; }
 		.panel.setup :global(.submit .ui-btn) { min-height: 48px; height: 48px; font-size: 17px; } .panel.setup :global(.submit .ui-btn.primary) { border-radius: var(--r-card); }
-		/* Same frame as the wizard steps: the logo and step bar at one spot, the title at one spot, and the main button on the card's foot at the card's full width, so nothing moves between steps. */
+		/* Same frame as the wizard steps: the logo and step bar at one spot, the title at one spot, and the main button on the card's foot at the card's full width, so nothing moves between steps. The card's height is fixed, so a step that does not fit scrolls, with room so focus rings and the button's shadow are not cut. */
 		.panel.setup.welcome-intro :global(.brand) { font-size: inherit; gap: 10px; margin-bottom: 0; }
 		.panel.setup.welcome-intro :global(.brand img) { width: 28px; height: 28px; }
-		.panel.setup > .step, .panel.setup > .step.intro-step, .panel.setup > .step:not(.intro-step) { flex: 1 1 auto; min-height: 0; width: 100%; margin: clamp(24px, 4vh, 56px) 0 0; display: flex; flex-direction: column; justify-content: flex-start; }
-		.panel.setup > .step > :global(form) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+		.panel.setup > .step, .panel.setup > .step.intro-step, .panel.setup > .step:not(.intro-step) { flex: 1 1 auto; min-height: 0; width: calc(100% + 12px); margin: calc(var(--setup-top) - 6px) -6px -18px; padding: 6px 6px 18px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 6px 18px; }
+		.panel.setup > .step > :global(form) { flex: 1 0 auto; display: flex; flex-direction: column; }
 		.panel.setup > .step :global(.acct-grid), .panel.setup > .step :global(.tiles), .panel.setup > .step :global(.provs), .panel.setup > .step > :global(.form-error) { width: min(100%, 900px); margin-inline: auto; box-sizing: border-box; }
-		.panel.setup { padding-bottom: 34px; }
+		.panel.setup { padding-block: var(--setup-pad); } .panel.setup .corner { top: calc(var(--setup-pad) - 2px); }
 		.panel.setup > .step :global(.submit.submit) { margin-top: auto; margin-inline-start: 0; padding-top: var(--s-4); }
 		.panel.setup > .step :global(.input.input) { min-height: 52px; height: 52px; font-size: 17px; border-radius: var(--g-r, 12px); }
 	}

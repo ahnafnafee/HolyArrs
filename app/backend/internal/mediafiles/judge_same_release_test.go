@@ -14,7 +14,7 @@ func TestSameReleaseIsNeverBetter(t *testing.T) {
 	rules.GoodEnoughAt = "2160p_remux"
 	rel := release(row{Name: "Saltwater.Choir.2022.1080p.WEB-DL.H.265-TINCAN"})
 	f := File{Size: 1 << 30, MediaInfo: map[string]any{"torrent_name": "Saltwater Choir 2022 1080p WEB-DL H 265-TINCAN"}}
-	cur := CurrentOfOwnedFile(f, "Saltwater Choir 2022 1080p WEB-DL", nil, Title{}, rules)
+	cur := CurrentOfOwnedFile(f, "Saltwater Choir 2022 1080p WEB-DL", Version{}, Title{}, rules)
 	if cur.Download == "" {
 		t.Fatal("the current file does not keep its download's name")
 	}

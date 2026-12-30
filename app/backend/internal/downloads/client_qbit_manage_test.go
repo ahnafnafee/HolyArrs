@@ -114,7 +114,7 @@ func TestQbitAddTorrentsDuplicatesAndBadFiles(t *testing.T) {
 	q := NewQbittorrent(f.start(t), nil)
 	ctx := context.Background()
 	out, err := q.AddTorrents(ctx, AddBatch{Links: []string{"magnet:?xt=urn:btih:" + hashA, hashA}, Files: []TorrentUpload{{Name: "notes.txt", Data: []byte("hello")}}})
-	if err != nil || out.Duplicates != 2 || out.Failed != 1 || len(out.Bad) != 1 || out.Bad[0] != "notes.txt" {
+	if err != nil || out.Duplicates != 2 || len(out.Hashes) != 2 || out.Failed != 1 || len(out.Bad) != 1 || out.Bad[0] != "notes.txt" {
 		t.Fatalf("%+v %v", out, err)
 	}
 	if n := f.count("torrents/add"); n != 0 {

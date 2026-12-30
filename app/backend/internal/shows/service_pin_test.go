@@ -54,6 +54,7 @@ func TestT10PinSeasonsSummaryGolden(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	giveSlotFiles(t, s)
 	got, err := Seasons(ctx, s.Read(), ti.ID, now)
 	if err != nil {
 		t.Fatal(err)

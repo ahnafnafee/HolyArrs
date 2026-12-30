@@ -70,3 +70,31 @@ func TestKeptTorrentDoesNotHoldTheOthers(t *testing.T) {
 		t.Fatal("a kept torrent counted toward a stuck Downloader")
 	}
 }
+
+// Seeding only means something for a torrent, so a stalled Usenet job is
+// removed even with Remove stalled and dead torrents off.
+func TestRemoveStalledOffStillRemovesAStalledUsenetJob(t *testing.T) {
+	w, m := setup(t)
+	letChange(t, m)
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("INSERT INTO settings (grp, key, value, created_at, created_by, updated_at, updated_by) VALUES ('links', ?, 'false', '', '{}', '', '{}')", SettingRemoveStalled)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	id := grabbed(t, w, m)
+	if err := execSQL(w, "UPDATE downloaders SET protocol = 'usenet'"); err != nil {
+		t.Fatal(err)
+	}
+	w.clock = w.clock.Add(25 * time.Hour)
+	_, _ = m.SyncOnce(context.Background())
+	if got := w.download(t, id); got.State != "failed" {
+		t.Fatalf("state %s, want failed", got.State)
+	}
+	if len(w.fake.deleted) == 0 {
+		t.Fatal("the stalled Usenet job was left in the Downloader")
+	}
+	if countEvents(t, w, "download_changed", id) != 0 {
+		t.Fatal("History says a Usenet job was left to seed")
+	}
+}

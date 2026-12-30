@@ -19,10 +19,14 @@ const (
 // Platforms lists every platform a plugin version is built for.
 var Platforms = []string{PlatformAMD64, PlatformARM64, PlatformARMv7}
 
+// hostArch is the CPU of the running app; the package's tests pin it so
+// their stand-in list servers work on any machine.
+var hostArch = runtime.GOARCH
+
 // HostPlatform is the platform of the running app. The app image is built
 // for arm/v7 only, so any 32-bit arm counts as arm-v7.
 func HostPlatform() string {
-	switch runtime.GOARCH {
+	switch hostArch {
 	case "amd64":
 		return PlatformAMD64
 	case "arm64":
@@ -30,7 +34,7 @@ func HostPlatform() string {
 	case "arm":
 		return PlatformARMv7
 	}
-	return runtime.GOOS + "-" + runtime.GOARCH
+	return runtime.GOOS + "-" + hostArch
 }
 
 // ListName is the signed plugin list file for platform p.

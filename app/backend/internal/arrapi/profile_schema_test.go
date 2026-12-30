@@ -2,6 +2,7 @@ package arrapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -104,5 +105,31 @@ func TestLanguages_List(t *testing.T) {
 				t.Fatalf("%s: not in id order at %d", side, i)
 			}
 		}
+	}
+}
+
+// One language by its id answers in the list's form, on both sides. Any has
+// an id below zero and only the Radarr side has it; an id no language has
+// is a 404.
+func TestLanguages_One(t *testing.T) {
+	h := newHookRig(t)
+	for _, side := range []string{"radarr", "sonarr"} {
+		st, out := h.do(side, "GET", "language/1", "")
+		if en := decodeObj(t, st, out, 200); en["id"].(float64) != 1 || en["name"] != "English" || en["nameLower"] != "english" {
+			t.Fatalf("%s: English %v", side, en)
+		}
+		for _, id := range []string{"9999", "x"} {
+			if st, out := h.do(side, "GET", "language/"+id, ""); st != 404 {
+				t.Fatalf("%s: language %s: %d %s", side, id, st, out)
+			}
+		}
+	}
+	any := byName(h.list("radarr", "language"), "Any")
+	st, out := h.do("radarr", "GET", fmt.Sprintf("language/%v", any["id"]), "")
+	if got := decodeObj(t, st, out, 200); got["name"] != "Any" {
+		t.Fatalf("radarr Any: %v", got)
+	}
+	if st, out := h.do("sonarr", "GET", fmt.Sprintf("language/%v", any["id"]), ""); st != 404 {
+		t.Fatalf("sonarr Any: %d %s", st, out)
 	}
 }

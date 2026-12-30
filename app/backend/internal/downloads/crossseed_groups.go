@@ -84,7 +84,7 @@ func filesSig(j Job) string {
 		case ".nfo", ".txt", ".srt":
 			continue
 		}
-		if strings.Contains(path.Base(name), "sample") {
+		if sampleClip(path.Base(name), f.Size) {
 			continue
 		}
 		parts = append(parts, fmt.Sprintf("%s:%d", name, f.Size))

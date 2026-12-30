@@ -29,8 +29,9 @@ var (
 // every commit, so a one-pass copy (VACUUM INTO) would hold all writes for as
 // long as it runs; between steps the read lock is dropped and writes go on.
 // Each write restarts the copy; after stepRestarts restarts the rest is
-// copied in one pass, which holds writes like the old copy did.
-func steppedCopy(db *sql.DB, dst string) error {
+// copied in one pass, which holds writes like the old copy did. pages is how
+// many go in one step, -1 for all of them.
+func steppedCopy(db *sql.DB, dst string, pages int32) error {
 	conn, err := db.Conn(context.Background())
 	if err != nil {
 		return err
@@ -50,7 +51,7 @@ func steppedCopy(db *sql.DB, dst string) error {
 		restarts, last := 0, -1
 		busySince := time.Time{}
 		for {
-			n := stepPages
+			n := pages
 			if restarts >= stepRestarts {
 				n = -1
 			}

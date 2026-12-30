@@ -34,9 +34,12 @@ func countedRun(t *testing.T, caps, language string, run func(*testing.T, showFi
 			_, _ = w.Write([]byte(caps))
 			return
 		}
-		mu.Lock()
-		asks = append(asks, q)
-		mu.Unlock()
+		// The last try's plain search (search_lasttry_test.go) is not a name search.
+		if q.Get("t") != "search" {
+			mu.Lock()
+			asks = append(asks, q)
+			mu.Unlock()
+		}
 		_, _ = w.Write([]byte(tvRSS()))
 	})
 	f := seedShow(t, srv.URL+"/api", nil)

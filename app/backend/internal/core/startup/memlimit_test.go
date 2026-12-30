@@ -20,7 +20,8 @@ func TestApplyMemoryTarget(t *testing.T) {
 	}
 }
 
-// Low-memory mode aims at a quarter of the machine, between 192 and 384 MiB.
+// The target is an eighth of the memory, between 384 MiB and 1 GiB. Low-memory
+// mode aims at a quarter, between 192 and 384 MiB.
 func TestMemoryTarget(t *testing.T) {
 	const mib = 1 << 20
 	for _, c := range []struct {
@@ -30,6 +31,12 @@ func TestMemoryTarget(t *testing.T) {
 	}{
 		{false, 0, 384 * mib},
 		{false, 1 << 30, 384 * mib},
+		{false, 3 << 30, 384 * mib},
+		{false, 4 << 30, 512 * mib},
+		{false, 6 << 30, 768 * mib},
+		{false, 8 << 30, 1024 * mib},
+		{false, 30 << 30, 1024 * mib},
+		{false, 1 << 62, 1024 * mib},
 		{true, 0, 256 * mib},
 		{true, 512 * mib, 192 * mib},
 		{true, 1 << 30, 256 * mib},

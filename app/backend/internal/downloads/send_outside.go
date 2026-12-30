@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -48,9 +49,13 @@ func (m *Manager) SendOutside(ctx context.Context, downloaderID int64, protocol,
 	if err != nil {
 		return d, fmt.Errorf("%s: %w", d.Name, err)
 	}
-	_, err = e.Add(ctx, AddRequest{URL: link, Name: name, InfoHash: infoHash, AllowLocal: src.AllowLocal, SourceURL: src.URL})
+	added, err := e.Add(ctx, AddRequest{URL: link, Name: name, InfoHash: infoHash, AllowLocal: src.AllowLocal, SourceURL: src.URL})
 	if err != nil {
 		return d, fmt.Errorf("%s: %w", d.Name, err)
+	}
+	// One left there earlier shows on Downloads again.
+	if err := m.ShowItems(ctx, d.ID, []string{added}); err != nil {
+		log.Printf("downloads: showing a sent job again: %v", err)
 	}
 	return d, nil
 }

@@ -92,8 +92,8 @@
 	.ic { display: inline-flex; color: var(--text-muted); }
 	.row.on .ic { color: var(--text); }
 	.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.hit { flex: none; font: 600 12px/1 var(--font-ui); padding: 4px 9px; border-radius: var(--r-pill); color: var(--warn-text, #f5a524); background: color-mix(in srgb, var(--warn-text, #f5a524) 16%, transparent); }
-	.hit.all { color: var(--ok-text); background: color-mix(in srgb, var(--ok-text) 16%, transparent); }
+	.hit { display: inline-flex; align-items: center; flex: none; color: var(--wait-text); background: color-mix(in srgb, var(--wait-text) 16%, transparent); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
+	.hit.all { color: color-mix(in srgb, var(--ok-text) 80%, var(--text)); background: color-mix(in srgb, var(--ok-text) 16%, transparent); }
 	.in { flex: none; width: 48px; display: grid; place-items: center; border: 0; border-inline-start: 1px solid var(--g-line, rgb(255 255 255 / 0.1)); background: none; color: var(--text-muted); cursor: pointer; border-start-end-radius: 12px; border-end-end-radius: 12px; }
 	.row:hover:not(.on) { background: rgb(var(--ink-rgb, 255 255 255) / 0.09); border-color: rgb(var(--ink-rgb, 255 255 255) / 0.18); }
 	.in:hover { color: var(--text, #fff); background: rgb(var(--ink-rgb, 255 255 255) / 0.06); }

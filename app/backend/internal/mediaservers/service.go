@@ -51,7 +51,7 @@ var (
 
 // IsInputError says err is a refusal of what was sent.
 func IsInputError(err error) bool {
-	for _, e := range []error{ErrName, ErrNoUser, ErrNoKodiUser, ErrPlainHTTP, ErrPluginAddress, ErrKind, ErrURL, ErrNoKey, ErrPathMap, ErrWebURL, ErrKeyAgain} {
+	for _, e := range []error{ErrName, ErrNoUser, ErrNoKodiUser, ErrPlainHTTP, ErrPluginAddress, ErrKind, ErrURL, ErrNoKey, ErrPathMap, ErrFirstPath, ErrDuplicatePath, ErrWebURL, ErrKeyAgain} {
 		if errors.Is(err, e) {
 			return true
 		}
@@ -99,15 +99,14 @@ func fill(in Input, m *domain.MediaServer, isNew bool) error {
 	if isNew && in.Token == "" && !isPlugin(*m) {
 		return ErrNoKey
 	}
-	from, to := strings.TrimSpace(in.PathFrom), strings.TrimSpace(in.PathTo)
-	if (from == "") != (to == "") {
-		return ErrPathMap
+	if err := setPathMappings(m, in); err != nil {
+		return err
 	}
 	web := strings.TrimRight(strings.TrimSpace(in.WebURL), "/")
 	if web != "" && checkURL(web) != nil {
 		return ErrWebURL
 	}
-	m.Name, m.PathFrom, m.PathTo, m.WebURL = name, from, to, web
+	m.Name, m.WebURL = name, web
 	m.Enabled = orKeep(in.Enabled, m.Enabled)
 	m.MonitorPlayback = monitorsPlayback(m.Kind) && orKeep(in.MonitorPlayback, m.MonitorPlayback)
 	m.OnImport, m.OnRename, m.OnDelete = orKeep(in.OnImport, m.OnImport), orKeep(in.OnRename, m.OnRename), orKeep(in.OnDelete, m.OnDelete)
@@ -194,7 +193,7 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 			}
 			m.TokenSecretID = &nid
 		}
-		if err := updateServer(tx, &m, by); err != nil {
+		if err := errors.Join(updateServer(tx, &m, by), forgetWatchIfMoved(ctx, tx, old, m)); err != nil {
 			return err
 		}
 		if old.MonitorPlayback != m.MonitorPlayback || (old.MonitorPlayback && (m.URL != old.URL || m.AllowLocal != old.AllowLocal || in.Token != "")) {
@@ -226,7 +225,7 @@ func Remove(ctx context.Context, s *database.Store, v *secrets.Vault, id int64) 
 			}
 		}
 		// A new server may get this id: it starts with a whole history read.
-		if err := database.PutSetting(tx, watchGroup, watchMarkKey+strconv.FormatInt(id, 10), "", domain.System, time.Now().UTC()); err != nil {
+		if err := forgetWatchRead(ctx, tx, id); err != nil {
 			return err
 		}
 		return deleteServer(tx, id)
@@ -293,7 +292,7 @@ type Linker struct {
 	// A first snapshot after startup cannot count time while HolyArrs was stopped.
 	playbackSeen sync.Map
 	// playbackShows keeps each playing show's outside ids, by server and Plex key.
-	playbackShows sync.Map
+	playbackShows playbackCache
 
 	// formPost keeps whether each Subsonic-style server takes form POSTs.
 	formPost sync.Map
@@ -305,6 +304,9 @@ type Linker struct {
 	// jellyTracked keeps, per Jellyfin or Emby server and person, the
 	// default tracks choice they were last checked for and when.
 	jellyTracked sync.Map
+
+	// pictures keeps where each server has its accounts' pictures.
+	pictures sync.Map
 
 	// watch keeps each server's movie and series lists for WatchLinks.
 	watch watchCache
@@ -342,8 +344,11 @@ type Linker struct {
 	// owned runs the owned titles read (owned.go).
 	owned ownedRun
 
-	mu      sync.Mutex
+	mu sync.Mutex
+	// kodiMu keeps Kodi batches one at a time (see kodiTell).
+	kodiMu  sync.Mutex
 	pending map[string]string // folder -> change
+	left    map[string]bool   // folder a title left -> still on disk, known once sent
 	kinds   map[string]string // folder -> title kind (movie, show, artist)
 	timer   *time.Timer
 	wg      sync.WaitGroup
@@ -481,26 +486,19 @@ func (l *Linker) queue(ctx context.Context, folder, change, kind string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.pending == nil {
-		l.pending, l.kinds = map[string]string{}, map[string]string{}
+		l.pending = map[string]string{}
+	}
+	if l.kinds == nil {
+		l.kinds = map[string]string{}
 	}
 	if kind != "" {
 		l.kinds[folder] = kind
 	}
 	if was, ok := l.pending[folder]; ok && was != change {
-		change = Modified // several kinds piled up
+		change = piledUp(was, change)
 	}
 	l.pending[folder] = change
-	if l.timer == nil {
-		d := l.Delay
-		if d <= 0 {
-			d = 10 * time.Second
-		}
-		l.wg.Add(1)
-		l.timer = time.AfterFunc(d, func() {
-			defer l.wg.Done()
-			jobs.Guard("media_servers", func() { l.Flush(context.WithoutCancel(ctx)) })
-		})
-	}
+	l.flushLater(ctx)
 }
 
 // Wait waits for a gathered batch to be sent.
@@ -544,10 +542,10 @@ func (l *Linker) Stop() {
 // wants them.
 func (l *Linker) Flush(ctx context.Context) {
 	l.mu.Lock()
-	batch, kinds := l.pending, l.kinds
-	l.pending, l.kinds, l.timer = nil, nil, nil
+	batch, kinds, left := l.pending, l.kinds, l.left
+	l.pending, l.kinds, l.left, l.timer = nil, nil, nil, nil
 	l.mu.Unlock()
-	if len(batch) == 0 {
+	if len(batch) == 0 && len(left) == 0 {
 		return
 	}
 	ms, err := enabledServers(ctx, l.Store.Read())
@@ -555,16 +553,23 @@ func (l *Linker) Flush(ctx context.Context) {
 		log.Printf("media servers: %v", err)
 		return
 	}
-	folders := make([]string, 0, len(batch))
+	folders, flatRoots := make([]string, 0, len(batch)), mediafiles.FlatRoots(ctx, l.Store.Read())
 	for f := range batch {
 		folders = append(folders, f)
 	}
+	folders = l.lookAtLeft(ctx, folders, batch, left, flatRoots)
 	sort.Strings(folders)
 	for _, m := range ms {
 		var send []Update
+		imported := false
 		for _, f := range folders {
 			ch := batch[f]
-			if ((ch == Created || ch == subtitleWritten) && !m.OnImport) || (ch == Modified && !m.OnRename) || (ch == Deleted && !m.OnDelete) {
+			there, wasLeft := left[f]
+			if wasLeft {
+				if ch = leftChange(m, ch, there); ch == "" {
+					continue
+				}
+			} else if !wants(m, ch) {
 				continue
 			}
 			if isMusicOnly(m) && kinds[f] != "artist" {
@@ -573,20 +578,16 @@ func (l *Linker) Flush(ctx context.Context) {
 			if isVideoOnly(m) && kinds[f] == "artist" {
 				continue // Silo holds no music libraries
 			}
-			send = append(send, Update{Path: MapPath(m, f), Change: sentChange(ch), Kind: kinds[f]})
+			send = append(send, Update{Path: MapPath(m, f), Change: sentChange(ch), Kind: kinds[f], Flat: flatRoots[f], Left: wasLeft})
+			imported = imported || batch[f] == Created || batch[f] == importedToo
 		}
 		if len(send) == 0 {
 			continue
 		}
 		err := l.Tell(ctx, m, send)
 		l.record(ctx, m, send, err)
-		if err == nil && m.Kind == "plex" {
-			for _, u := range send {
-				if u.Change == sentChange(Created) {
-					l.LabelAfterScan() // new in the Library: label it once Plex has it
-					break
-				}
-			}
+		if err == nil && m.Kind == "plex" && imported {
+			l.LabelAfterScan() // new in the Library: label it once Plex has it
 		}
 	}
 }
@@ -595,8 +596,11 @@ func (l *Linker) Flush(ctx context.Context) {
 type Update struct {
 	Path   string `json:"path"`
 	Change string `json:"change"`
-	// Kind is the title kind (movie, show, artist); empty counts as movie.
+	// Kind is the title kind (empty = movie); Flat: Path is a Library folder root that
+	// titles lie in; Left: a title went away from it, and it may be cleared any moment.
 	Kind string `json:"-"`
+	Flat bool   `json:"-"`
+	Left bool   `json:"-"`
 }
 
 func (l *Linker) record(ctx context.Context, m domain.MediaServer, sent []Update, sendErr error) {
@@ -604,9 +608,7 @@ func (l *Linker) record(ctx context.Context, m domain.MediaServer, sent []Update
 	msg := ""
 	if sendErr != nil {
 		msg = sendErr.Error()
-	}
-	if sendErr != nil {
-		markError(ctx, l.Store, m.ID, msg)
+		markError(ctx, l.Store, m.ID, failLine(sendErr))
 	} else {
 		markOK(ctx, l.Store, m.ID, now)
 	}
@@ -636,7 +638,7 @@ func (l *Linker) record(ctx context.Context, m domain.MediaServer, sent []Update
 				e.Data["folder"] = scan.folder
 			}
 		}
-		log.Printf("media servers: %s: %s", m.Name, msg)
+		log.Printf("media servers: %s: %s", m.Name, failLine(sendErr))
 	}
 	_ = l.Store.AddEvent(context.WithoutCancel(ctx), e)
 }
@@ -775,7 +777,7 @@ func (l *Linker) Test(ctx context.Context, m domain.MediaServer) (string, error)
 	if errors.Is(err, outbound.ErrSuppressed) {
 		// Calls are held back after recent failures: say the last known
 		// cause in plain words and keep it stored.
-		if c := doctor.OfText(m.LastError); c != doctor.Unknown {
+		if c := doctor.OfText(m.LastError); c != doctor.Unknown && c != doctor.Folder {
 			return res, &held{doctor.Mark(c, nil)}
 		}
 		return res, &held{doctor.Mark(doctor.Timeout, nil)}

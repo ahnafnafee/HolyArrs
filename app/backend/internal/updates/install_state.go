@@ -105,11 +105,16 @@ func (f folder) skip() []string {
 	return s
 }
 
-func (f folder) addSkip(v string) {
+func (f folder) addSkip(v string) error {
 	s := f.skip()
-	if !slices.Contains(s, v) {
-		_ = f.write(skipFile, append(s, v))
+	if slices.Contains(s, v) {
+		return nil
 	}
+	return f.write(skipFile, append(s, v))
+}
+
+func (f folder) dropSkip(v string) {
+	_ = f.write(skipFile, slices.DeleteFunc(f.skip(), func(s string) bool { return s == v }))
 }
 
 func (f folder) status() LaunchStatus {

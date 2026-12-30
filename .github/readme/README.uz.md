@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Homiylar"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.8: kamroq qotib qolgan yuklab olish.** O'lik va to'xtab qolgan torrentlar, Usenet importlari va metama'lumot banneri tuzatildi. [Yangiliklarni ko‘ring](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: yetishmayotgan filmlar va fasl to‘plamlari tez-tez topiladi.** Qidiruv film yili atrofidagi yillarni ham sinaydi, yagona kirish emailingizni to‘ldiradi va katta kutubxonalar tezligicha qoladi. [Yangiliklarni ko‘ring](https://holyarrs.com/whats-new/)
 
 > HolyArrs’dagi har bir poster, treyler va reyting men o‘zim yuritadigan va o‘zim pul to‘laydigan serverdan keladi, shuning uchun u hamma uchun bepul qoladi. Agar HolyArrs kino kechangizni biroz yaxshiroq qilgan bo‘lsa, homiylik hammamiz uchun chiroqni yoqib turadi 💛
 >

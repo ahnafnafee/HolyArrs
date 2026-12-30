@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
 // State values every engine maps its own states onto.
@@ -54,6 +56,8 @@ type AddRequest struct {
 	// confirmed receives the job when qBittorrent finds it by lookup after an add.
 	// A successful new add leaves it empty, even when intentionally stopped.
 	confirmed *Job
+	// SeedGoal hands the Source's ratio or seeding-time goal to the client on add (qBittorrent, Deluge).
+	SeedGoal *domain.SeedGoal
 }
 
 // File is one file inside a download.
@@ -63,7 +67,7 @@ type File struct {
 	// Progress runs from 0 to 1.
 	// Speed is bytes per second and ETA is seconds, 0 when unknown.
 	Progress float64 `json:"progress"`
-	// Priority is the client's file priority, 0 when skipped (qBittorrent; other clients leave it 0).
+	// Priority is the client's file priority, 0 when skipped (qBittorrent; Transmission, Deluge and rTorrent say only 0 or 1; other clients leave it 0).
 	Priority int `json:"priority"`
 }
 

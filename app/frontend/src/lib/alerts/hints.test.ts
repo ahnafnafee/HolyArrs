@@ -20,7 +20,7 @@ describe('alerts hints', () => {
 	});
 
 	it('offers ntfy, Gotify and Pushover, each with its own fields', () => {
-		for (const kind of ['ntfy', 'gotify', 'pushover']) expect(src).toContain(`<option value="${kind}">`);
+		for (const kind of ['ntfy', 'gotify', 'pushover']) expect(src).toContain(`{ value: '${kind}' as const`);
 		for (const id of ['al-ntfy-server', 'al-ntfy-topic', 'al-ntfy-token', 'al-gotify-server', 'al-gotify-token', 'al-push-user', 'al-push-token']) {
 			expect(src).toContain(`id="${id}"`);
 		}

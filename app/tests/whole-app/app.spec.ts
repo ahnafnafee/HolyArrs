@@ -1,5 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { oldKey, oldRadarrPort } from '../fakes/index.mjs';
+import { axe } from '../helpers/axe.ts';
 import { finishFirstRun, moviesDir, newOwner, owner, plainForm, signIn, signOut, noSidewaysScroll, libraryStatus, libraryView, addFromSearch, reachSetupAccount } from '../helpers/helpers.ts';
 
 test.describe.configure({ mode: 'serial' });
@@ -80,15 +82,68 @@ async function setupSpacing() {
 test('first run makes the owner, adds the key and folder, then returns Home', async () => {
 	// Home's first visit waits (30 s at most) for Explore's lists, which the fake metadata server is slow to give.
 	test.setTimeout(120_000);
+	// The card is see-through, so axe can't judge its words over the pictures, nor words under a row's clear click area: both are hidden. Behind the card goes what makes its words hardest to read: nothing (a near-black page) for the light card, and for the dark card a white picture, as bright as the glass lets it through.
+	const inTheWay = page.locator('[data-testid="signin-art"], .lhit');
+	const card = page.locator('[data-signin-panel]');
+	const readableOnCard = async (text: string) => {
+		await expect(page.locator(text).first()).toBeVisible();
+		await inTheWay.evaluateAll((all) => all.forEach((el) => (el.style.display = 'none')));
+		for (const theme of ['light', 'dark'] as const) {
+			await page.emulateMedia({ colorScheme: theme });
+			await expect.poll(() => card.evaluate((el) => (el.classList.contains('light') ? 'light' : 'dark'))).toBe(theme);
+			await card.evaluate((el) => {
+				const white = 255 * Number(/brightness\((.+?)\)/.exec(getComputedStyle(el).backdropFilter)![1]);
+				el.parentElement!.style.background = el.classList.contains('light') ? '' : `rgb(${white} ${white} ${white})`;
+			});
+			await axe(page, `${text} on the ${theme} setup card`, { include: text, only: ['color-contrast'], strict: true });
+		}
+		await card.evaluate((el) => (el.parentElement!.style.background = ''));
+		await inTheWay.evaluateAll((all) => all.forEach((el) => (el.style.display = '')));
+		await page.emulateMedia({ colorScheme: 'light' });
+	};
+	// In a short window the step's button is in view with nothing to scroll, and no row of the list above it lies over any part of it.
+	const pressable = async (id: string, sizes: [width: number, height: number][]) => {
+		const button = page.getByTestId(id);
+		for (const [width, height] of sizes) {
+			await page.setViewportSize({ width, height });
+			const where = `${id} at ${width}x${height}`;
+			const over = () => button.evaluate((b) => {
+				const r = b.getBoundingClientRect();
+				return [0.1, 0.3, 0.5, 0.7, 0.9].map((y) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y)).filter((e) => !b.contains(e)).map((e) => (e instanceof HTMLElement ? e.dataset.testid || e.className : 'outside the window'));
+			});
+			await expect.soft(button, where).toBeInViewport({ ratio: 0.9 });
+			await expect.soft.poll(over, { message: `what lies over ${where}` }).toEqual([]);
+		}
+		await page.setViewportSize({ width: 1280, height: 720 });
+	};
+	// In a very low window (a browser zoomed far in) the list keeps room for a whole row, so the last one can still be scrolled into view.
+	const reachable = async (id: string) => {
+		await page.setViewportSize({ width: 1280, height: 420 });
+		await page.getByTestId(id).scrollIntoViewIfNeeded();
+		await expect.soft(page.getByTestId(id), `${id} in a very low window`).toBeInViewport({ ratio: 0.9 });
+		await page.setViewportSize({ width: 1280, height: 720 });
+	};
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/login/);
 	// The bar walks Language, Welcome, then Account; each opens with its one button.
 	await expect(page.getByTestId('setup-bar')).toHaveAttribute('data-phase', 'language');
 	await expect(page.getByRole('heading', { name: 'Pick your languages' })).toBeVisible();
+	await readableOnCard('.panel .hint');
 	await page.getByTestId('setup-lang-go').click();
 	await expect(page.getByTestId('setup-bar')).toHaveAttribute('data-phase', 'welcome');
-	await page.getByTestId('setup-start').click();
+	// Get started stays in view on a short window.
+	const start = page.getByTestId('setup-start');
+	await expect(start).toBeInViewport({ ratio: 0.9 });
+	await start.click();
 	await expect(page.getByRole('heading', { name: 'Your HolyArrs account' })).toBeVisible();
+
+	// A laptop window (1080p at 150% leaves about 600 px): every field and the button are in view with nothing to scroll.
+	for (const height of [720, 600]) {
+		await page.setViewportSize({ width: 1280, height });
+		for (const id of ['#name', '#display', '#password', '#pwAgain']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+		await expect(page.getByRole('button', { name: 'Create account and continue' })).toBeInViewport({ ratio: 0.9 });
+	}
+	await page.setViewportSize({ width: 1280, height: 720 });
 
 	// No setup code: whoever opens a fresh HolyArrs first makes the owner.
 	const o = newOwner();
@@ -97,10 +152,18 @@ test('first run makes the owner, adds the key and folder, then returns Home', as
 	// The step bar: Account is lit on the form. Its stops are not links.
 	await expect(page.getByTestId('setup-bar')).toHaveAttribute('data-phase', 'signin');
 	await expect(page.getByTestId('setup-bar').getByRole('link')).toHaveCount(0);
+	await readableOnCard('[data-testid="setup-bar"]');
+	await readableOnCard('.pic .under');
 	await page.getByLabel('Username').fill(o.name);
 	await page.getByLabel('Password', { exact: true }).fill(o.password);
+	// A password typed wrong: the message shows and the button stays in view under it.
+	await page.getByLabel('Confirm password').fill(`${o.password}x`);
+	const create = page.getByRole('button', { name: 'Create account and continue' });
+	await create.click();
+	await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+	await expect(create).toBeInViewport({ ratio: 0.9 });
 	await page.getByLabel('Confirm password').fill(o.password);
-	await page.getByRole('button', { name: 'Create account and continue' }).click();
+	await create.click();
 
 	// The wizard opens at Media server (optional), then Parts with the two ways in (import or start fresh).
 	await expect(page).toHaveURL(/\/welcome\?first=1&step=server$/);
@@ -108,6 +171,11 @@ test('first run makes the owner, adds the key and folder, then returns Home', as
 	await expect(bar).toHaveAttribute('data-phase', 'server');
 	await expect(bar.locator('li.done')).toHaveCount(3);
 	await expect(page.getByRole('heading', { name: 'Connect your media servers', level: 1 })).toBeVisible();
+	await pressable('link-continue', [[1280, 600], [1280, 560]]);
+	await reachable('link-silo');
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await readableOnCard('.lwords .desc');
+	await page.setViewportSize({ width: 1280, height: 720 });
 	await page.getByTestId('link-continue').click();
 	await expect(page).toHaveURL(/\/welcome\?first=1&step=parts$/);
 	await expect(bar).toHaveAttribute('data-phase', 'parts');
@@ -133,13 +201,71 @@ test('first run makes the owner, adds the key and folder, then returns Home', as
 	await expect(page.getByTestId('folders-continue')).toHaveCount(0);
 	await expect(page.getByTestId('folders-hands-off')).toBeVisible();
 	await expect(bar).toHaveAttribute('data-phase', 'folders');
+	await readableOnCard('.tiles .sub');
+	await readableOnCard('.skip-setup');
+	// A folder HolyArrs can't see says so in red, and the folder window follows the theme.
+	const movies = page.getByRole('textbox', { name: 'Movies folder' });
+	await movies.fill('/not/here');
+	await readableOnCard('.seen.bad');
+	await movies.fill('');
+	await page.getByTestId('folder-new-movie-browse').click();
+	await readableOnCard('.fb-title');
+	await page.keyboard.press('Escape');
+	await expect(page.getByTestId('folder-browse')).toHaveCount(0);
+	// While an import still runs, every step says so under its title.
+	await page.route('**/api/v1/migrate/moves', (r) => r.fulfill({ json: { moves: [{ id: 1, state: 'running' }] } }));
+	await page.reload();
+	await readableOnCard('[data-testid="import-running"]');
+	await page.unroute('**/api/v1/migrate/moves');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 	await page.setViewportSize({ width: 1280, height: 720 });
-	// Back walks to Parts.
+	// Back walks to Parts. Import: Continue works in every short window, and the last app can still be reached.
+	await page.getByRole('button', { name: 'Back' }).click();
+	await page.getByTestId('welcome-bring').click();
+	await pressable('apps-continue', [[1280, 600], [1280, 720], [1280, 820], [1440, 789], [1440, 860]]);
+	await reachable('welcome-import-bazarr');
+	// One app's form: a refused key, then what comes over. Clearing the key drops what the check read, so nothing is imported.
+	await page.getByTestId('welcome-import-radarr').click();
+	await page.locator('#rs-host').fill('127.0.0.1');
+	await page.locator('#rs-port').fill(String(oldRadarrPort));
+	await page.locator('#move-key').fill('not-the-key');
+	await page.getByTestId('read-check').click();
+	await readableOnCard('.setup-read .form-error');
+	await page.locator('#move-key').fill(oldKey);
+	await page.getByTestId('read-check').click();
+	await expect(page.getByTestId('read-reconnect')).toBeVisible();
+	await readableOnCard('.setup-read .conn-ok');
+	await readableOnCard('.setup-read .key-get');
+	// Under the pointer it gets darker. axe can't see a brightness filter, so there must be none.
+	await page.locator('.setup-read .key-get').hover();
+	await expect(page.locator('.setup-read .key-get')).toHaveCSS('filter', 'none');
+	await readableOnCard('.setup-read .key-get');
+	await readableOnCard('.setup-read .hint');
+	await readableOnCard('[data-testid="brings-counts"]');
+	const dropped = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/migrate/snapshots/'));
+	await page.locator('#move-key').fill('');
+	await dropped;
+	await page.getByRole('button', { name: 'Back' }).click();
+	await page.getByRole('button', { name: 'Back' }).click();
+	await page.getByTestId('welcome-fresh').click();
+	await expect(page.locator('.tile.on .tile-desc').first()).toBeVisible();
+	await readableOnCard('.tiles');
 	await page.getByRole('button', { name: 'Back' }).click();
 	// The browser tests use every part: Music here, Requests through Invite family.
-	await finishFirstRun(page, moviesDir, { tv: true, music: true, invite: true });
+	await finishFirstRun(page, moviesDir, {
+		tv: true,
+		music: true,
+		invite: true,
+		onSubtitles: async () => {
+			await readableOnCard('.wants .none');
+			// The longest step in a MacBook's browser window.
+			await page.goto('/welcome?first=1&step=sources');
+			await expect(page.getByTestId('suggested-sites')).toBeVisible();
+			await pressable('sources-continue', [[1440, 789]]);
+			await page.goto('/welcome?first=1&step=subtitles');
+		}
+	});
 
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/$/);

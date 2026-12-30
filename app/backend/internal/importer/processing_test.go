@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -281,5 +282,55 @@ func TestStoppedCheckPlacesNothing(t *testing.T) {
 	placed, _ := database.Select[mediafiles.File](context.Background(), w.s.Read(), "files", "")
 	if len(placed) != 0 {
 		t.Fatalf("placed %+v", placed)
+	}
+}
+
+// A video no episode fits keeps its download, also when a plugin hands back
+// only the files HolyArrs would import.
+func TestReplacementKeepsTheExtraVideo(t *testing.T) {
+	for name, c := range map[string]struct {
+		give func(CheckAsk) []string
+		ext  string
+	}{
+		"what would be imported": {func(a CheckAsk) []string { return a.Import }, ".mkv"},
+		"every video":            {func(a CheckAsk) []string { return a.Files }, ".mkv"},
+		"every video, converted": {func(a CheckAsk) []string { return a.Files }, ".mp4"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := showSetup(t, []int{1, 2}, "Copper.Valley.S01E01.mkv", "Copper.Valley.S01E02.mkv", "Copper.Valley.S01E05.mkv")
+			out := mediaTemp(t)
+			im := &Importer{Store: w.s, Check: func(_ context.Context, ask CheckAsk) CheckAnswer {
+				for _, f := range c.give(ask) {
+					write(t, filepath.Join(out, strings.TrimSuffix(filepath.Base(f), ".mkv")+c.ext), 512)
+				}
+				return CheckAnswer{Answer: CheckReplace, Dir: out}
+			}}
+			imp, err := im.Import(context.Background(), w.dlID, false, domain.System)
+			if err != nil || imp.State != "partly_done" {
+				t.Fatalf("import %+v err %v", imp, err)
+			}
+			placed, _ := database.Select[mediafiles.File](context.Background(), w.s.Read(), "files", "")
+			if len(placed) != 2 || placed[0].Size != 512 || placed[1].Size != 512 {
+				t.Fatalf("not the plugin's files: %+v", placed)
+			}
+			left, err := mediafiles.UnmatchedWaiting(context.Background(), w.s.Read(), []int64{w.dlID})
+			if err != nil || !slices.Equal(left[w.dlID], []string{"Copper.Valley.S01E05.mkv"}) {
+				t.Fatalf("still waiting: %v %v", left, err)
+			}
+			// It is the download's own file: placing that by hand ends the wait.
+			for _, st := range imp.Plan {
+				if st.Unmatched && !strings.HasPrefix(st.SourceFile, w.dl) {
+					t.Fatalf("waits for %s, not for the download's file", st.SourceFile)
+				}
+			}
+			extra := filepath.Join(w.dl, packName, "Copper.Valley.S01E05.mkv")
+			rs, err := im.ImportByHand(context.Background(), []ByHandItem{{Path: extra, SlotID: w.slots[3]}}, domain.System)
+			if err != nil || rs[0].Outcome != "placed" {
+				t.Fatalf("by hand %+v %v", rs, err)
+			}
+			if left, err := mediafiles.UnmatchedWaiting(context.Background(), w.s.Read(), []int64{w.dlID}); err != nil || len(left) != 0 {
+				t.Fatalf("placed by hand and still waiting: %v %v", left, err)
+			}
+		})
 	}
 }

@@ -44,14 +44,20 @@ func directClient(m *Modes, standIn bool) *http.Client { return m.Client(standIn
 // so for the current mode (ErrSourceOff otherwise); public addresses only
 // unless standIn (tests).
 func (m *Modes) Client(standIn bool, allow func(Mode) bool) *http.Client {
-	return &http.Client{Timeout: 20 * time.Second, Transport: m.Guard(publicTransport(standIn), allow)}
+	return &http.Client{Timeout: 20 * time.Second, Transport: m.Guard(newFreshRetry(publicTransport(standIn)), allow)}
 }
+
+// sourceIdle is how long an unused connection to an outside source is kept.
+// Some home routers drop a quiet connection without telling either end, and a
+// request sent down one waits out the whole client timeout.
+const sourceIdle = 10 * time.Second
 
 // publicTransport reaches public addresses only, with no proxy (the policy
 // must see the real address); a stand-in (tests) may be on this machine.
 func publicTransport(standIn bool) *http.Transport {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.Proxy = nil
+	t.IdleConnTimeout = sourceIdle
 	if !standIn {
 		t.DialContext = outbound.BuiltinDialer(outbound.PublicOnly)
 	}

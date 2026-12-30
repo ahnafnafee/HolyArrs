@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
@@ -76,6 +77,7 @@ func (h *Handlers) getCheck(w http.ResponseWriter, r *http.Request) {
 	if views == nil {
 		views = []ReleaseView{}
 	}
+	views = limitViews(r.Context(), h.Store.Read(), views, time.Now().UTC())
 	body := map[string]any{"releases": views, "total": len(views), "limit": len(views), "offset": 0, "running_job_ids": []int64{}}
 	if j.State == "queued" || j.State == "running" {
 		body["running_job_ids"] = []int64{id}
@@ -122,4 +124,45 @@ func (h *Handlers) pickCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	h.search().waitSend(r.Context(), &ch)
 	webserver.WriteJSON(w, http.StatusOK, ch)
+}
+
+// checkFiles answers GET /releases/check/{id}/files/{rid}: the files of a
+// checked release, read from that release's own .torrent. A check's
+// releases are not stored, so the stored releases' files route cannot
+// find them.
+func (h *Handlers) checkFiles(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	rid, err := strconv.ParseInt(r.PathValue("rid"), 10, 64)
+	if err != nil || rid < 1 {
+		webserver.Fail(w, http.StatusNotFound, "not found")
+		return
+	}
+	var j domain.Job
+	if err := database.Get(r.Context(), h.Store.Read(), "jobs", id, &j); err != nil || j.Kind != jobs.KindReleaseCheck {
+		webserver.Fail(w, http.StatusNotFound, "not found")
+		return
+	}
+	sr := h.search()
+	// A check still running, or whose results are no longer kept, answers 410 as a pick does.
+	if _, kept := sr.CheckResult(id); !kept {
+		webserver.Fail(w, http.StatusGone, ErrCheckGone.Error())
+		return
+	}
+	rel, ok := sr.CheckRelease(id, rid)
+	if !ok || sr.ReleaseFiles == nil {
+		webserver.Fail(w, http.StatusNotFound, "not found")
+		return
+	}
+	out, err := sr.ReleaseFiles(r.Context(), rel)
+	if r.Context().Err() != nil {
+		return // the sheet was closed
+	}
+	if err != nil {
+		webserver.Internal(w, "sources", err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, out)
 }

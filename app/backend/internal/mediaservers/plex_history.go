@@ -74,11 +74,20 @@ func (l *Linker) plexPlays(ctx context.Context, m domain.MediaServer, since int6
 				Account    string `xml:"accountID,attr"`
 				ViewedAt   int64  `xml:"viewedAt,attr"`
 			} `xml:"Video"`
+			// Plex counts music and other non-video entries towards the page size.
+			Other []struct {
+				ViewedAt int64 `xml:"viewedAt,attr"`
+			} `xml:",any"`
 		}
 		if err := outbound.UnmarshalXML(b, &mc); err != nil {
 			return nil, errors.New("the server's answer was not a Plex watch history")
 		}
 		older := false
+		for _, o := range mc.Other {
+			if o.ViewedAt < since {
+				older = true // music past the cutoff ends the read too
+			}
+		}
 		for _, v := range mc.Videos {
 			if v.ViewedAt < since {
 				older = true // a server that ignores the filter
@@ -106,7 +115,7 @@ func (l *Linker) plexPlays(ctx context.Context, m domain.MediaServer, since int6
 			}
 			out = append(out, p)
 		}
-		if older || len(mc.Videos) < watchPage {
+		if older || len(mc.Videos)+len(mc.Other) < watchPage {
 			return out, nil
 		}
 	}
@@ -166,7 +175,7 @@ func (l *Linker) readPlexWatch(ctx context.Context, m domain.MediaServer, keys m
 		return err
 	}
 	return l.Store.Write(ctx, func(tx *sql.Tx) error {
-		if !WatchHistoryOn(ctx, tx) {
+		if !keepWatchTx(ctx, tx) {
 			return nil
 		}
 		if err := database.PutSetting(tx, watchGroup, watchMarkKey+id, string(raw), domain.System, now); err != nil {

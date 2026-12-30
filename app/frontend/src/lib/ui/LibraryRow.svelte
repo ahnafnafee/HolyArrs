@@ -90,7 +90,7 @@
 	.name { display: grid; gap: 3px; min-width: 0; }
 	.name b { font: 600 15px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.name small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
-	.count { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); font: 700 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.count { flex: none; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text);  white-space: nowrap; min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); font-variant-numeric: tabular-nums; }
 	.count.full { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-text); }
 	.count.part { background: color-mix(in srgb, var(--wait) 16%, transparent); color: var(--wait-text); }
 	.count.none { background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail-text); }

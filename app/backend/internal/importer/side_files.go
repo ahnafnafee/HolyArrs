@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -43,6 +44,9 @@ func UseLanguages(f func(string) string) {
 		languageOf = f
 	}
 }
+
+// Language is the language a word in a file name stands for, or "".
+func Language(word string) string { return languageOf(word) }
 
 // ReadSideFiles loads the side files setting; off with srt when never saved.
 func ReadSideFiles(ctx context.Context, db database.Lister) SideFiles {
@@ -129,16 +133,16 @@ func sideFilesFor(video, target string, candidates []string, onlyVideo, show boo
 		switch {
 		case strings.EqualFold(cstem, stem):
 		case len(cstem) > len(stem) && strings.EqualFold(cstem[:len(stem)+1], stem+"."):
-			tags = cstem[len(stem)+1:]
+			tags = withoutTitleWords(cstem[len(stem)+1:], stem, "") // an episode's title can follow: "Show.S01E05.As.You.Were.en"
 		case short != stem && len(cstem) > len(short) && strings.EqualFold(cstem[:len(short)+1], short+"."):
 			// "x.en.srt" beside "x.mkv.ts" (#1615).
-			tags = cstem[len(short)+1:]
+			tags = withoutTitleWords(cstem[len(short)+1:], short, "")
 		case filepath.Dir(c) != filepath.Dir(video) && strings.EqualFold(filepath.Base(filepath.Dir(c)), stem):
-			tags = cstem
+			tags = withoutTitleWords(cstem, "", stem)
 		case eps != "" && episodeKey(filepath.Base(c)) == eps:
-			tags = cstem
+			tags = withoutTitleWords(cstem, "", stem)
 		case onlyVideo:
-			tags = cstem
+			tags = withoutTitleWords(cstem, "", stem)
 		default:
 			continue
 		}
@@ -151,6 +155,119 @@ func sideFilesFor(video, target string, candidates []string, onlyVideo, show boo
 		out = append(out, sideFile{src: c, target: name})
 	}
 	return out
+}
+
+// titleWords are the language codes and names that film titles and release
+// names are full of ("How to Be Single", "Lo-Fi", "So Long", "[TG]"), each
+// with what may follow it when it does name a language ("ha-NG", "ht_HT").
+var titleWords = map[string]string{
+	"as": "in", "be": "by", "eo": "", "gd": "gb", "ha": "ng ne gh", "hat": "", "hau": "", "hausa": "", "haitian": "creole", "ht": "ht",
+	"ibo": "", "ig": "ng", "igbo": "", "jav": "", "kir": "", "ky": "kg", "lao": "", "lo": "la", "mg": "mg",
+	"mo": "md", "mol": "", "moldavian": "", "moldovan": "", "mt": "mt", "or": "in", "ori": "",
+	"sd": "pk in", "so": "so et ke dj", "som": "", "somali": "", "su": "id", "sun": "", "tg": "tj", "xhosa": "", "yo": "ng bj", "yor": "", "yoruba": "",
+}
+
+// releaseWords of them are also a quality or a group, which stand after a number too.
+var releaseWords = []string{"gd", "ht", "mg", "sd"}
+
+// withoutTitleWords blanks the title and the titleWords that don't name the
+// subtitle's language. before is the part of the name that was cut off already.
+func withoutTitleWords(side, before, video string) string {
+	words, cut, title := sideWords(side), sideWords(before), sideWords(video)
+	own := titleLen(words, title)
+	var out []string
+	for i, w := range words {
+		code, _, _ := strings.Cut(w, "-")
+		if _, ok := titleWords[code]; ok && !namesLanguage(words, i, cut, title) || !ok && i < own {
+			w = "-" // keeps its place, so its neighbours don't look like "pt_BR"
+		}
+		out = append(out, w)
+	}
+	return strings.Join(out, ".")
+}
+
+// titleLen is how many words at the start of a side file's name are the title:
+// all before the year or episode number, or the title the video's name has.
+func titleLen(words, video []string) int {
+	ends := func(in []string) int {
+		return max(0, slices.IndexFunc(in, func(w string) bool { return in[0] != w && (year.MatchString(w) || episodeNo.MatchString(w)) }))
+	}
+	if n := ends(words); n > 0 {
+		return n
+	}
+	n := ends(video)
+	if n == 0 || len(words) < n || !slices.Equal(words[:n], video[:n]) {
+		return 0
+	}
+	if n == 1 && !slices.ContainsFunc(words[1:], func(w string) bool { return languageOf(w) != "" }) {
+		return 0 // "it.srt" beside "It.2017" is Italian
+	}
+	return n
+}
+
+// namesLanguage says whether the title word at i names a language: at the end
+// of the name, alone or after the title, and not one the video's name has too.
+func namesLanguage(words []string, i int, cut, title []string) bool {
+	code, region, _ := strings.Cut(words[i], "-")
+	regions := strings.Fields(titleWords[code])
+	if region != "" && !slices.Contains(regions, region) {
+		return false // "lo-fi", "yo-yo"
+	}
+	if !lastWord(words, i) && (!slices.Contains(regions, words[i+1]) || !lastWord(words, i+1)) {
+		return false
+	}
+	if i == 1 && strings.Trim(words[0], "0123456789") == "" {
+		return true // a track: "2_eo"
+	}
+	other := region != "" && region != code // "be-BY" is no title word, "so-so" can be one
+	if i > 0 && !other && (slices.Contains(releaseWords, code) || !titleIsOver(slices.Concat(cut, words[:i]), title)) {
+		return false
+	}
+	times := func(in []string) int {
+		return len(slices.DeleteFunc(slices.Clone(in), func(w string) bool { return w != words[i] }))
+	}
+	return times(words) > times(title)
+}
+
+// lastWord says whether only tags or a copy number ("so.1") follow the word at i.
+func lastWord(words []string, i int) bool {
+	return !slices.ContainsFunc(words[i+1:], func(w string) bool {
+		_, err := strconv.Atoi(w)
+		return !slices.Contains([]string{"forced", "foreign", "default", "full", "signs", "hi", "cc", "sdh"}, w) && (err != nil || len(w) > 2)
+	})
+}
+
+var (
+	afterTitle = regexp.MustCompile(`^((19|20)\d\d|\d{3,4}[pi]|[xh]26[45]|(blu-?ray|web(-?(dl|rip))?|(bd|br|dvd|hd)rip|hdtv)(-.+)?)$`)
+	year       = regexp.MustCompile(`^(19|20)\d\d$`)
+	episodeNo  = regexp.MustCompile(`^(s\d+)?e\d+|^\d+x\d+$`)
+)
+
+// titleIsOver says whether the title has ended before the next word: after a
+// number or "sub", when all words are the video's own ("Movie.Name.be"), or
+// behind the year, quality or source ("Movie.2016.YTS.be"). An episode's own title
+// can follow its number ("S01E05.Born.to.Be").
+func titleIsOver(before, title []string) bool {
+	last := before[len(before)-1]
+	if strings.ContainsAny(last, "0123456789") || slices.Contains([]string{"sub", "subs", "subtitle", "subtitles"}, last) {
+		return true
+	}
+	for i, w := range slices.Backward(before) {
+		if episodeNo.MatchString(w) {
+			return false
+		}
+		if afterTitle.MatchString(w) && (i > 0 || w[0] > '9') { // "1917" can be the title
+			return true
+		}
+	}
+	return !slices.ContainsFunc(before, func(w string) bool { return !slices.Contains(title, w) })
+}
+
+// sideWords is a file name in lower case, split into words.
+func sideWords(name string) []string {
+	return strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return r == '.' || r == '_' || r == ' ' || r == '[' || r == ']' || r == '(' || r == ')'
+	})
 }
 
 // episodeKey is the season and episode numbers a name carries, or "".
@@ -170,13 +287,15 @@ func episodeKey(name string) string {
 }
 
 // sideSuffix reads a language and the forced or hearing impaired tags from
-// the words of a side file name: ".en", ".en.forced", ".en.hi" or "".
+// the words of a side file name: ".en", ".en.forced", ".en.hi" or "". The
+// language stands behind the title, so a later one counts ("No.Way.eng"), but
+// not right after another ("pt_BR", "Spanish Latin"), and two letters only at
+// the end and over two letters ("English.YTS.LT").
 func sideSuffix(tags string) string {
-	words := strings.FieldsFunc(strings.ToLower(tags), func(r rune) bool {
-		return r == '.' || r == '_' || r == ' ' || r == '[' || r == ']' || r == '(' || r == ')'
-	})
 	lang, forced, hi := "", false, false
-	for _, w := range words {
+	at, short := -1, false // where lang was read, and whether from two letters
+	words := sideWords(tags)
+	for i, w := range words {
 		switch w {
 		case "forced", "foreign":
 			forced = true
@@ -185,9 +304,14 @@ func sideSuffix(tags string) string {
 			hi = true
 			continue
 		}
-		if lang == "" {
-			lang = languageOf(w)
+		l := languageOf(w)
+		if l == "" {
+			continue
 		}
+		if lang == "" || at < i-1 && (len(w) > 2 || short && lastWord(words, i)) {
+			lang, short = l, len(w) == 2
+		}
+		at = i
 	}
 	if lang == "" {
 		return ""
@@ -203,8 +327,13 @@ func sideSuffix(tags string) string {
 }
 
 // sideCandidates lists the files beside a video and in Subs folders under its
-// folder, and how many real and sample videos that folder holds.
-func sideCandidates(dir string) (files []string, real, all int) {
+// folder, and how many real and sample videos that folder holds. A video
+// of plan is a real one whatever its name, unless it was refused as a sample.
+func sideCandidates(dir string, plan []mediafiles.PlanStep) (files []string, real, all int) {
+	kept := map[string]bool{}
+	for _, s := range plan {
+		kept[filepath.Clean(s.SourceFile)] = !slices.ContainsFunc(s.Why, func(w string) bool { return strings.HasPrefix(w, "a sample,") })
+	}
 	var walk func(d string, depth int, inSubs bool)
 	walk = func(d string, depth int, inSubs bool) {
 		ents, err := os.ReadDir(d)
@@ -222,7 +351,7 @@ func sideCandidates(dir string) (files []string, real, all int) {
 			case e.Type().IsRegular():
 				if IsVideo(candidateExt(p)) {
 					all++
-					if !isSample(p, releasename.Parse(e.Name(), releasename.Hints{})) {
+					if kept[p] || !isSample(p, releasename.Parse(e.Name(), releasename.Hints{})) {
 						real++
 					}
 					continue
@@ -258,18 +387,18 @@ func (im *Importer) placeSideFiles(ctx context.Context, from string, plan []medi
 		if i >= len(res) || res[i].Outcome != "placed" || s.TargetPath == "" {
 			continue
 		}
-		for _, sf := range sidesOf(from, s, show, cfg.Types, ready) {
+		for _, sf := range sidesOf(from, s, plan, show, cfg.Types, ready) {
 			placeSideFile(sf, ops)
 		}
 	}
 }
 
-// sidesOf lists the side files that go with one planned video. ready is as
+// sidesOf lists the side files that go with s, one video of plan. ready is as
 // for placeSideFiles.
-func sidesOf(from string, s mediafiles.PlanStep, show bool, types []string, ready func(string) bool) []sideFile {
+func sidesOf(from string, s mediafiles.PlanStep, plan []mediafiles.PlanStep, show bool, types []string, ready func(string) bool) []sideFile {
 	fi, err := os.Stat(from)
 	folder := err == nil && fi.IsDir()
-	cands, real, all := sideCandidates(filepath.Dir(s.SourceFile))
+	cands, real, all := sideCandidates(filepath.Dir(s.SourceFile), plan)
 	if ready != nil {
 		cands = slices.DeleteFunc(cands, func(p string) bool { return !ready(p) })
 	}

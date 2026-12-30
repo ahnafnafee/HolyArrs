@@ -137,6 +137,18 @@ The key's maker must be allowed to change settings and manage the Library, or Pr
 
 Tools that look up the download clients in Sonarr and Radarr can read your Downloaders at `/sonarr/api/v3/downloadclient` and `/radarr/api/v3/downloadclient`. Each one shows its name, address, sign-in name, category and whether it is on. Passwords and keys show as `********`, so type them into the tool yourself. The list is read only, and Downloaders added by plugins are not in it.
 
+## InfiniDysk
+
+1. Add InfiniDysk as an enabled SABnzbd Downloader in HolyArrs. Use the regular SABnzbd API key from InfiniDysk. Its unread key cannot verify a client. Set the show and movie categories to match InfiniDysk.
+2. In InfiniDysk, add a Sonarr instance with the HolyArrs address ending in `/sonarr` and the Sonarr key from Settings > API. For movies use a Radarr instance ending in `/radarr` and the Radarr key.
+3. Check that InfiniDysk lists the client as verified. HolyArrs tests the saved Downloader with a temporary path ending in `/infinidysk-probe-<nonce>/api`. If you use a reverse proxy, make sure it forwards that path to InfiniDysk.
+
+When a file loses articles, InfiniDysk can find its import in History and mark the grab failed. HolyArrs turns down the release and searches again. Older season packs without a record of which episode went into each file may not match.
+
+If you want InfiniDysk to delete a broken file when a replacement takes too long, enable **Let these apps delete files** in Settings > API. This permission applies to other connected apps too. Verification works with it off.
+
+When InfiniDysk removes a dead link, it asks HolyArrs to clear the file record before it searches for a replacement. With **Let these apps delete files** on, the Sonarr and Radarr APIs accept that request even if a rescan already marked the file missing. There is no copy to restore from Recently deleted. Protected files and look-only folders stay protected.
+
 ## Unpackerr
 
 You don't need it. HolyArrs unpacks RAR sets itself during import, and imports only the files the download listed, so files Unpackerr unpacks beside them are never imported.

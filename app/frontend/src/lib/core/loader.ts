@@ -258,3 +258,22 @@ function rememberUser(name: string): string | null {
 	}
 	return last;
 }
+
+/** Runs `read` every `ms` while the tab is on screen. A tab that comes back after missing a turn reads at once, so its counts are never a whole turn old. Returns the stop function. */
+export function pollVisible(read: () => unknown, ms: number): () => void {
+	let missed = false;
+	const timer = setInterval(() => {
+		if (document.visibilityState === 'visible') void read();
+		else missed = true;
+	}, ms);
+	const back = () => {
+		if (!missed || document.visibilityState !== 'visible') return;
+		missed = false;
+		void read();
+	};
+	document.addEventListener('visibilitychange', back);
+	return () => {
+		clearInterval(timer);
+		document.removeEventListener('visibilitychange', back);
+	};
+}

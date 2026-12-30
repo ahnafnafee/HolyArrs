@@ -185,7 +185,8 @@ test('the Connect card fits a phone and passes the accessibility check', async (
 	expect((await new AxeBuilder({ page }).include('#connect-bridge').analyze()).violations).toEqual([]);
 	await page.setViewportSize({ width: 360, height: 760 });
 	await expect(card.getByTestId('bridge-connect')).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+	// The switch's highlight takes its new size one frame after the window shrinks.
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 	await page.setViewportSize({ width: 1280, height: 720 });
 });
 

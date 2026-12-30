@@ -45,7 +45,7 @@ func collectionEntries(ents []os.DirEntry, shared bool) []string {
 	var files []string
 	titles := map[string]bool{}
 	for _, e := range ents {
-		if !e.Type().IsRegular() || importer.IsAppleDouble(e.Name()) || !videoExt[strings.ToLower(filepath.Ext(e.Name()))] || sampleVideo(e.Name()) {
+		if !e.Type().IsRegular() || importer.IsAppleDouble(e.Name()) || !videoExt[strings.ToLower(filepath.Ext(e.Name()))] || sampleVideo(e.Name()) && entrySampleMark(e, ents) {
 			continue
 		}
 		files = append(files, e.Name())

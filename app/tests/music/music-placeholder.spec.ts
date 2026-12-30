@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,6 +49,26 @@ for (const width of [1280, 390, 360]) {
 		await expect(hero).toBeVisible({ timeout: 30_000 });
 		await expect(p.locator('main img[alt$=" cover"]')).toHaveCount(0);
 		await noSidewaysScroll(p);
+		await ctx.close();
+	});
+}
+
+// #2542: the artist About window keeps a dark base under its white text in
+// both themes (the lab artist has no photo, so the page has no tint).
+for (const scheme of ['light', 'dark'] as const) {
+	test(`the artist About window is readable in ${scheme} mode`, async ({ browser }) => {
+		const ctx = await browser.newContext({ colorScheme: scheme, reducedMotion: 'reduce' });
+		const p = await ctx.newPage();
+		await signIn(p, owner());
+		await p.goto(`/music/artist/${artist}`);
+		await p.getByTestId('artist-about-open').click();
+		const sheet = p.getByTestId('artist-about-sheet');
+		await expect(sheet).toBeVisible();
+		const base = await sheet.evaluate((el) => getComputedStyle(el.closest('.ui-sheet')!).backgroundColor);
+		const [r, g, b] = base.match(/[\d.]+/g)!.map(Number);
+		expect(Math.max(r, g, b), `window base ${base}`).toBeLessThan(60);
+		const contrast = await new AxeBuilder({ page: p }).include('[data-testid="artist-about-sheet"]').withRules(['color-contrast']).analyze();
+		expect(contrast.violations).toHaveLength(0);
 		await ctx.close();
 	});
 }

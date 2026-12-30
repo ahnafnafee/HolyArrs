@@ -16,10 +16,16 @@ type FileMatch struct {
 // MatchPresentMainFile finds a unique file whose full path matches. The caller
 // supplies the comparison because a connected server may see a different path.
 func MatchPresentMainFile(ctx context.Context, q database.Lister, titleID *int64, matchesPath func(string) bool) (FileMatch, error) {
-	rows, err := q.QueryContext(ctx, `SELECT f.id, v.title_id, v.id, lf.path, f.relative_path
+	query := `SELECT f.id, v.title_id, v.id, lf.path, f.relative_path
 		FROM versions v JOIN files f ON f.version_id = v.id
 		JOIN library_folders lf ON lf.id = v.library_folder_id
-		WHERE f.state = 'present' AND f.role = 'main' AND (? IS NULL OR v.title_id = ?)`, titleID, titleID)
+		WHERE f.state = 'present' AND f.role = 'main'`
+	var args []any
+	if titleID != nil {
+		query += ` AND v.title_id = ?`
+		args = append(args, *titleID)
+	}
+	rows, err := q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return FileMatch{}, err
 	}

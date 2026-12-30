@@ -47,9 +47,9 @@ export async function reachSetupAccount(page: Page) {
  * fresh, TV shows off unless asked, Music on when asked), then a folder for
  * every part that is on, then Sources, Downloads, Subtitles and Address left
  * as they are (Continue / Skip for now), then opens Home, or Users when family is invited (which also
- * turns on Requests).
+ * turns on Requests). onSubtitles runs on the Subtitles step, before it is skipped.
  */
-export async function finishFirstRun(page: Page, moviesPath: string, o: { tv?: boolean; music?: boolean; invite?: boolean } = {}) {
+export async function finishFirstRun(page: Page, moviesPath: string, o: { tv?: boolean; music?: boolean; invite?: boolean; onSubtitles?: () => Promise<void> } = {}) {
 	// Media server comes first and is optional: Skip (no server linked) moves on to Parts.
 	// A caller that stepped Back may already be past it, at Parts.
 	const link = page.getByTestId('link-continue');
@@ -91,7 +91,10 @@ export async function finishFirstRun(page: Page, moviesPath: string, o: { tv?: b
 	const subs = page.getByTestId('welcome-subtitles');
 	const access = page.getByTestId('welcome-access');
 	await expect(subs.or(access)).toBeVisible();
-	if (await subs.isVisible()) await subs.getByRole('button', { name: 'Skip for now' }).click();
+	if (o.onSubtitles || (await subs.isVisible())) {
+		await o.onSubtitles?.();
+		await subs.getByRole('button', { name: 'Skip for now' }).click();
+	}
 	await page.getByTestId('access-continue').click();
 	await expect(page.getByTestId('welcome-done')).toBeVisible({ timeout: 20_000 });
 	await page.getByRole('button', { name: 'Open Home' }).click();

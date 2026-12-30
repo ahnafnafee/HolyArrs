@@ -195,6 +195,56 @@ func TestStoreEpisodeLists(t *testing.T) {
 		t.Fatalf("empty items %v %v", mf, err)
 	}
 
+	// A File gone from disk is no file, as for movies.
+	mark := func(state string) {
+		t.Helper()
+		if err := st.Write(ctx, func(tx *sql.Tx) error {
+			_, err := tx.Exec("UPDATE files SET state = ? WHERE id = ?", state, sh.FileID)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	look := func() (missing int, queueHas bool, calendar string) {
+		t.Helper()
+		p, err := MissingEpisodes(ctx, db, true, "i.air_date", true, now, 1, 50)
+		if err != nil {
+			t.Fatal(err)
+		}
+		its, err := SlotItems(ctx, db, []int64{e("S01E01").Slot})
+		if err != nil || len(its) != 1 {
+			t.Fatalf("%+v %v", its, err)
+		}
+		es, err := Calendar(ctx, db, now.AddDate(-10, 0, 0), now.AddDate(1, 0, 0), CalendarShows)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range es {
+			if c.ItemID == e("S01E01").Item {
+				calendar = c.State
+			}
+		}
+		return p.Total, its[0].HasFile, calendar
+	}
+	if err := st.Write(ctx, func(tx *sql.Tx) error { // the calendar lists by air day
+		_, err := tx.Exec("UPDATE items SET air_day = substr(air_date, 1, 10) WHERE title_id = ?", sh.Title)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	had, has, cal := look()
+	if !has || cal != "in_library" {
+		t.Fatalf("file there: %v %q", has, cal)
+	}
+	mark("missing")
+	if mf, err := MainFileOfItems(ctx, db, allItems); err != nil || len(mf) != 0 {
+		t.Fatalf("gone file still listed: %v %v", mf, err)
+	}
+	if n, has, cal := look(); n != had+1 || has || cal != "wanted" {
+		t.Fatalf("gone file: %d missing (was %d), queue has file %v, calendar %q", n, had, has, cal)
+	}
+	mark("present")
+
 	// Episode rows: in season and episode order; KeptShows narrows.
 	rows, err := EpisodeRows(ctx, db, EpisodeFilter{Where: "1 = 1"})
 	if err != nil || len(rows) != 4 || *rows[0].Numbers.Episode != 1 || *rows[3].Numbers.Season != 2 || *rows[3].Numbers.Episode != 2 {
@@ -260,6 +310,26 @@ func TestStoreMovieLists(t *testing.T) {
 	}
 	if fs, err := MovieMainFiles(ctx, db, []int64{id}); err != nil || len(fs) != 1 || fs[0].ID != fid {
 		t.Fatalf("movie files %v %v", fs, err)
+	}
+	missing := func() int {
+		t.Helper()
+		p, err := MissingMovies(ctx, db, true, "t.sort_name", false, 1, 50)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Total
+	}
+	if n := missing(); n != 0 {
+		t.Fatalf("%d missing with the file there", n)
+	}
+	if err := st.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE files SET state = 'missing' WHERE id = ?", fid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n := missing(); n != 1 {
+		t.Fatalf("%d missing with the file gone, want 1", n)
 	}
 	if fs, err := MovieMainFiles(ctx, db, nil); err != nil || len(fs) != 0 {
 		t.Fatalf("empty ids %v %v", fs, err)

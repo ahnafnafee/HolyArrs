@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -18,15 +19,26 @@ import (
 
 // Version is the card format this code understands. HolyArrs skips cards
 // with a higher number, so older installs never break on newer cards.
-const Version = 1
+const Version = 2
+
+// Uses are the types HolyArrs reads itself. A format 2 card names one with
+// "uses" in place of its own search and reader.
+var Uses = []string{"torznab", "newznab", "unit3d", "rss", "avistaz"}
 
 // MaxBytes is the largest card file.
 const MaxBytes = 32 << 10
 
 // Card is one site, as data.
 type Card struct {
-	Schema    string   `json:"$schema,omitempty"`
-	Format    int      `json:"format"`
+	Schema string `json:"$schema,omitempty"`
+	Format int    `json:"format"`
+	// Uses is "" for a card with its own search and reader, else one of Uses
+	// (format 2): the site is read as that type, and the card gives only its
+	// name, address, sign-in and pacing.
+	Uses string `json:"uses,omitempty"`
+	// Feed is the path of the feed of a card that uses "rss". {key} may stand
+	// in its query, never in its path, so the key is kept as a secret.
+	Feed      string   `json:"feed,omitempty"`
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
 	About     string   `json:"about"`
@@ -39,8 +51,15 @@ type Card struct {
 	Search    Request  `json:"search"`
 	// SearchText says what {text} holds: "" (title with the episode or
 	// year), "title", "episode_number" (Show 05) or "imdb" (the IMDb id,
-	// else the title).
-	SearchText  string              `json:"search_text,omitempty"`
+	// else the title), "imdb_then_title" (a movie by IMDb id, and by title
+	// when that finds nothing) or "episode_plain" (as episode_number, but 05
+	// where that asks for either of 05 and 5).
+	SearchText string `json:"search_text,omitempty"`
+	// CategoryJoin goes between the ids of {categories}; a comma without it.
+	CategoryJoin string `json:"category_join,omitempty"`
+	// MovedFrom are addresses the site left: a Source saved with one is called
+	// at the first of Addresses.
+	MovedFrom   []string            `json:"moved_from,omitempty"`
 	Latest      *Request            `json:"latest,omitempty"`
 	Categories  map[string][]string `json:"categories,omitempty"`
 	Reader      readers.Spec        `json:"reader"`
@@ -50,7 +69,19 @@ type Card struct {
 // SignIn says what a person gives HolyArrs for this site. The values go
 // into HolyArrs' secret store, never into the card.
 type SignIn struct {
-	Type string `json:"type"` // none, key, cookie
+	Type string `json:"type"` // none, key, cookie, password
+	// Name is what the site calls its key or cookie (or, for a password, the
+	// user name), and Where says how to find it there. Both are optional and
+	// need format 2.
+	Name  string `json:"name,omitempty"`
+	Where string `json:"where,omitempty"`
+	// User is what the site calls a user id asked beside the key, which is not
+	// a secret; it fills {user}.
+	User string `json:"user,omitempty"`
+	// Refused404 says the site answers a key it doesn't know with "404 Not Found".
+	Refused404 bool `json:"refused_404,omitempty"`
+	// Login is the site's sign-in page, for type "password" (see login.go).
+	Login *Login `json:"login,omitempty"`
 }
 
 // Pacing keeps HolyArrs gentle with the site.
@@ -70,7 +101,7 @@ type Request struct {
 }
 
 // Slots are the names a request may use.
-var Slots = []string{"text", "imdb", "imdb_number", "tmdb", "tvdb", "season", "episode", "category", "categories", "key", "cookie", "page", "limit"}
+var Slots = []string{"user", "text", "imdb", "imdb_number", "tmdb", "tvdb", "season", "episode", "category", "categories", "key", "cookie", "page", "limit"}
 
 // Kinds are the kinds of media a site can hold.
 var Kinds = []string{"movie", "tv", "music", "book"}
@@ -89,12 +120,16 @@ func Load(path string) (*Card, error) {
 
 // Parse reads and checks a card. Unknown keys are refused, so a typo
 // never goes unnoticed.
-func Parse(b []byte) (*Card, error) {
+func Parse(b []byte) (*Card, error) { return parse(b, true) }
+
+func parse(b []byte, strict bool) (*Card, error) {
 	if len(b) > MaxBytes {
 		return nil, fmt.Errorf("the card is %d KB; the most is %d KB", len(b)>>10, MaxBytes>>10)
 	}
 	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
+	if strict {
+		d.DisallowUnknownFields()
+	}
 	var c Card
 	if err := d.Decode(&c); err != nil {
 		return nil, fmt.Errorf("not a card: %w", err)
@@ -109,8 +144,14 @@ func Parse(b []byte) (*Card, error) {
 func (c *Card) Check() error {
 	var errs []error
 	bad := func(f string, a ...any) { errs = append(errs, fmt.Errorf(f, a...)) }
-	if c.Format != Version {
-		bad("format must be %d", Version)
+	if c.Format < 1 || c.Format > Version {
+		bad("format must be 1 to %d", Version)
+	}
+	if c.Format == 1 && (c.Uses != "" || c.Feed != "" || c.SignIn.Name != "" || c.SignIn.Where != "") {
+		bad("uses, feed, sign_in.name and sign_in.where need format 2")
+	}
+	if _, free := c.Reader.Fields["free"]; c.Format == 1 && (free || c.Reader.UTCOffset != 0 || c.Reader.ErrorFrom != "") {
+		bad("reader: free, utc_offset and error_from need format 2")
 	}
 	if !idRe.MatchString(c.ID) {
 		bad("id %q: use 1-40 lowercase letters, numbers and dashes", c.ID)
@@ -147,8 +188,21 @@ func (c *Card) Check() error {
 			bad("sign_in: a private site needs a sign-in type")
 		}
 	case "key", "cookie":
+	case "password":
+		if c.Uses == "" {
+			c.checkLogin(bad)
+		}
 	default:
-		bad(`sign_in.type: "none", "key" or "cookie"`)
+		bad(`sign_in.type: "none", "key", "cookie" or "password"`)
+	}
+	if c.SignIn.Type != "password" && c.SignIn.Login != nil {
+		bad(`sign_in.login: only with type "password"`)
+	}
+	if len(c.SignIn.Name) > 40 || len(c.SignIn.Where) > 160 {
+		bad("sign_in: name up to 40 characters, where up to 160")
+	}
+	if c.SignIn.Type == "none" && (c.SignIn.Name != "" || c.SignIn.Where != "") {
+		bad("sign_in: name and where are for a site that asks for something")
 	}
 	if c.Pacing.GapMS < 500 || c.Pacing.GapMS > 600000 {
 		bad("pacing.gap_ms: 500 to 600000")
@@ -158,6 +212,16 @@ func (c *Card) Check() error {
 	}
 	if c.Pacing.TimeoutMS < 2000 || c.Pacing.TimeoutMS > 60000 {
 		bad("pacing.timeout_ms: 2000 to 60000")
+	}
+	if c.Uses == "" && c.Feed != "" {
+		bad(`feed: only for a card that uses "rss"`)
+	}
+	if c.Uses != "" {
+		c.checkUses(bad)
+		if len(c.Maintainers) == 0 {
+			bad("maintainers: at least one GitHub name")
+		}
+		return errors.Join(errs...)
 	}
 	need := map[string]bool{}
 	checkReq := func(name string, r *Request) {
@@ -186,8 +250,8 @@ func (c *Card) Check() error {
 			}
 		}
 	}
-	if !has([]string{"", "title", "episode_number", "imdb"}, c.SearchText) {
-		bad(`search_text: "title", "episode_number" or "imdb"`)
+	if !has([]string{"", "title", "episode_number", "episode_plain", "imdb", "imdb_then_title"}, c.SearchText) {
+		bad(`search_text: "title", "episode_number", "episode_plain", "imdb" or "imdb_then_title"`)
 	}
 	checkReq("search", &c.Search)
 	if !strings.Contains(c.Search.Path+string(c.Search.Body), "{text}") && !strings.Contains(c.Search.Path+string(c.Search.Body), "{imdb") {
@@ -196,17 +260,22 @@ func (c *Card) Check() error {
 	if c.Latest != nil {
 		checkReq("latest", c.Latest)
 	}
+	if need["user"] != (c.SignIn.User != "") || c.SignIn.User != "" && (c.SignIn.Type != "key" || len(c.SignIn.User) > 40) {
+		bad(`{user} and sign_in.user (up to 40 characters) go together, with sign_in.type "key"`)
+	}
 	if need["key"] && c.SignIn.Type != "key" {
 		bad(`{key} needs sign_in.type "key"`)
 	}
-	if need["cookie"] && c.SignIn.Type != "cookie" {
-		bad(`{cookie} needs sign_in.type "cookie"`)
+	// A password is traded for the cookie the site then asks for.
+	byCookie := c.SignIn.Type == "cookie" || c.SignIn.Type == "password"
+	if need["cookie"] && !byCookie {
+		bad(`{cookie} needs sign_in.type "cookie" or "password"`)
 	}
 	if c.SignIn.Type == "key" && !need["key"] {
 		bad(`sign_in.type "key" but no request uses {key}`)
 	}
-	if c.SignIn.Type == "cookie" && !need["cookie"] {
-		bad(`sign_in.type "cookie" but no request uses {cookie}`)
+	if byCookie && !need["cookie"] {
+		bad(`sign_in.type %q but no request uses {cookie}`, c.SignIn.Type)
 	}
 	for k := range c.Categories {
 		if !has(c.Kinds, k) {
@@ -227,6 +296,40 @@ func (c *Card) Check() error {
 	return errors.Join(errs...)
 }
 
+// checkUses checks what only a card that names a type must hold to.
+func (c *Card) checkUses(bad func(string, ...any)) {
+	if !has(Uses, c.Uses) {
+		bad("uses: one of %s", strings.Join(Uses, ", "))
+		return
+	}
+	if has(c.Kinds, "book") {
+		bad("kinds: a card with uses has movie, tv or music")
+	}
+	if c.Uses == "rss" {
+		_, query, _ := strings.Cut(c.Feed, "?")
+		if !strings.HasPrefix(c.Feed, "/") || strings.Contains(c.Feed, "#") {
+			bad("feed: the path of the feed, starting with /")
+		}
+		slots := slotRe.FindAllString(c.Feed, -1)
+		if c.SignIn.Type == "key" && (len(slots) != 1 || !strings.Contains(query, "{key}")) || c.SignIn.Type == "none" && len(slots) > 0 {
+			bad(`feed: {key} once, after the ?, with sign_in.type "key", and no slot without it`)
+		}
+	} else if c.Feed != "" {
+		bad(`feed: only for a card that uses "rss"`)
+	}
+	if c.Uses == "avistaz" {
+		if c.SignIn.Type != "password" || c.SignIn.Login != nil || c.SignIn.Name != "" {
+			bad(`sign_in: "password" with no login and no name; HolyArrs knows how an avistaz site signs in, and where says where to find the PID`)
+		}
+	} else if c.SignIn.Type != "key" && (c.SignIn.Type != "none" || c.Uses == "unit3d") {
+		bad("sign_in.type: a %s site takes a key", c.Uses)
+	}
+	if c.Search.Path != "" || c.Search.Method != "" || len(c.Search.Body) > 0 || len(c.Search.Headers) > 0 ||
+		c.Latest != nil || c.SearchText != "" || len(c.Categories) > 0 || !reflect.DeepEqual(c.Reader, readers.Spec{}) {
+		bad("a card with uses has no search, latest, search_text, categories or reader")
+	}
+}
+
 // Query is what HolyArrs is looking for.
 type Query struct {
 	Text            string
@@ -237,6 +340,7 @@ type Query struct {
 	// Kinds asks for several at once, as a newest list does.
 	Kinds       []string
 	Key, Cookie string // from the secret store
+	User        string // the person's user id on the site
 	Page, Limit int
 }
 
@@ -259,7 +363,7 @@ func (c *Card) Build(r *Request, address string, q Query) (Built, error) {
 			for i, v := range parts {
 				out[i] = esc(v)
 			}
-			return strings.Join(out, ",")
+			return strings.Join(out, c.join(m))
 		})
 	}
 	path, query, hasQ := strings.Cut(r.Path, "?")
@@ -289,8 +393,16 @@ func (c *Card) Build(r *Request, address string, q Query) (Built, error) {
 	return out, nil
 }
 
+// join is what goes between the values of one slot.
+func (c *Card) join(slot string) string {
+	if slot == "{categories}" && c.CategoryJoin != "" {
+		return c.CategoryJoin
+	}
+	return ","
+}
+
 func (c *Card) values(q Query) map[string][]string {
-	v := map[string][]string{"text": {q.Text}, "key": {q.Key}, "cookie": {q.Cookie}, "tmdb": {q.TMDB}, "tvdb": {q.TVDB}}
+	v := map[string][]string{"user": {q.User}, "text": {q.Text}, "key": {q.Key}, "cookie": {q.Cookie}, "tmdb": {q.TMDB}, "tvdb": {q.TVDB}}
 	if n := readers.IMDb(q.IMDb); n != "" {
 		v["imdb_number"] = []string{fmt.Sprintf("%07s", n)}
 		v["imdb"] = []string{fmt.Sprintf("tt%07s", n)}

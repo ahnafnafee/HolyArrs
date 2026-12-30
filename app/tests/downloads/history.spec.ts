@@ -61,7 +61,7 @@ test('history: day by day, with a Filter, one title and a details panel', async 
 	for (const t of await page.getByTestId('history-title').allTextContents()) expect(t).toMatch(/^Cinder Waltz/);
 });
 
-test('history shows the rejected Silo folder and a path mapping hint', async () => {
+test('history shows the rejected Silo folder and a path pair hint', async () => {
 	const events = [{
 		ID: 1, Kind: 'media_server_failed', At: new Date().toISOString(), TitleID: null, Summary: 'Could not tell Silo',
 		Data: { media_server_kind: 'silo', http_status: 400, error: 'the server answered 400', error_code: 'malformed_request', paths: ['/tv/First', '/tv/Second'], folder: '/tv/Second' }
@@ -76,7 +76,7 @@ test('history shows the rejected Silo folder and a path mapping hint', async () 
 		await expect(panel).toContainText('/tv/Second');
 		await expect(panel).not.toContainText('/tv/First');
 		await expect(panel).toContainText('malformed_request');
-		await expect(panel).toContainText('path mapping');
+		await expect(panel).toContainText('path pair');
 	} finally {
 		await page.unroute('**/api/v1/events?*');
 	}
@@ -162,8 +162,8 @@ test('calendar: cards and list views, a movie on the day it is out to watch', as
 test('alerts: add a webhook with Library moments, send a test, the receiver gets a signed message', async () => {
 	await page.goto('/settings/alerts');
 	await page.getByRole('button', { name: 'Add an Alert' }).first().click();
+	await page.getByRole('radio', { name: 'Webhook (JSON)', exact: true }).check();
 	await page.getByLabel('Name', { exact: true }).fill('Home server hook');
-	await page.getByLabel('Kind').selectOption('webhook');
 	await page.getByLabel('Webhook link').fill(`http://127.0.0.1:${discordPort}/hook`);
 	await page.getByLabel('Secret', { exact: true }).fill(['e2e', 'hook'].join('-'));
 	await expect(page.getByLabel('What the secret does')).toHaveValue('sign');
@@ -193,8 +193,8 @@ test('alerts: add a webhook with Library moments, send a test, the receiver gets
 test('alerts: add a Telegram bot, send a test, the chat gets the text', async () => {
 	await page.goto('/settings/alerts');
 	await page.getByRole('button', { name: 'Add an Alert' }).first().click();
+	await page.getByRole('radio', { name: 'Telegram', exact: true }).check();
 	await page.getByLabel('Name', { exact: true }).fill('Family Telegram');
-	await page.getByLabel('Kind').selectOption('telegram');
 	await page.getByLabel('Bot token').fill(['123456789', 'AAHstandInTokenForE2eTests_0123'].join(':'));
 	await page.getByLabel('Chat ID').fill('-1001234567890');
 	await page.getByRole('checkbox', { name: /Reach the local network/ }).check();
@@ -218,8 +218,8 @@ test('alerts: add a Telegram bot, send a test, the chat gets the text', async ()
 test('alerts: add an ntfy topic, send a test, the topic gets the text', async () => {
 	await page.goto('/settings/alerts');
 	await page.getByRole('button', { name: 'Add an Alert' }).first().click();
+	await page.getByRole('radio', { name: 'ntfy', exact: true }).check();
 	await page.getByLabel('Name', { exact: true }).fill('Phone ntfy');
-	await page.getByLabel('Kind').selectOption('ntfy');
 	await page.getByLabel('Server address').fill(`http://127.0.0.1:${discordPort}`);
 	await page.getByLabel('Topic').fill('holyarrs-e2e');
 	await page.getByRole('checkbox', { name: /Reach the local network/ }).check();
@@ -249,8 +249,8 @@ test('media servers: add Jellyfin, test it, a wrong key is said plainly', async 
 	await page.locator('main').getByRole('link', { name: /^Media Servers/ }).first().click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Media Servers' })).toBeVisible();
 	await page.getByRole('button', { name: 'Add a media server' }).first().click();
+	await page.getByRole('radio', { name: 'Jellyfin' }).check();
 	await page.getByLabel('Name', { exact: true }).fill('Lab Jellyfin');
-	await page.getByLabel('Kind').selectOption('jellyfin');
 	await page.getByLabel('Address', { exact: true }).fill(`http://127.0.0.1:${jellyfinPort}`);
 	await page.getByLabel('API key').fill(jellyKey);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -261,7 +261,7 @@ test('media servers: add Jellyfin, test it, a wrong key is said plainly', async 
 	await expect(card.getByTestId('media-result')).toContainText('Last checked');
 	await card.getByRole('button', { name: 'Change' }).click();
 	await page.getByLabel('API key').fill('wrong-key');
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.locator('form.sc-form').getByRole('button', { name: 'Save', exact: true }).click();
 	await card.getByRole('button', { name: 'Test' }).click();
 	await expect(card.getByTestId('media-test')).toHaveText('Not connected');
 	await expect(card.getByTestId('media-result')).toContainText(/Key or password refused/i);

@@ -4,13 +4,17 @@ package plugins
 
 import (
 	"errors"
+	"fmt"
+	"log"
 	"net"
 	"net/netip"
 	"os"
 	"os/exec"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 	"unsafe"
 
@@ -19,6 +23,12 @@ import (
 
 // netProbeArg starts this binary as the network lock probe child.
 const netProbeArg = "__holyarrs-netlock-probe"
+
+// netProbeEnv marks the probe child. A binary that never hands netProbeArg to
+// RunSandboxHelper (a test binary whose TestMain forgot it) would run its own
+// code instead; with this mark set it refuses to start another probe, so the
+// probe can never spawn probes.
+const netProbeEnv = "HOLYARRS_NETLOCK_PROBE_CHILD=1"
 
 // Exit codes of the probe child.
 const (
@@ -52,6 +62,13 @@ func NetLockReason() string {
 	return r
 }
 
+// probeUnknown logs the step that failed and gives the neutral reason: the
+// check itself broke, which says nothing about the kernel.
+func probeUnknown(step string, err error) (bool, string) {
+	log.Printf("plugins: network lock check failed at %s: %v", step, err)
+	return false, NetLockUnknown
+}
+
 func errnoReason(err error) string {
 	switch {
 	case errors.Is(err, unix.EPERM), errors.Is(err, unix.EACCES):
@@ -61,17 +78,20 @@ func errnoReason(err error) string {
 }
 
 func runNetProbe() (bool, string) {
+	if os.Getenv("HOLYARRS_NETLOCK_PROBE_CHILD") != "" {
+		return false, FileLockOldKernel
+	}
 	helper := netProbeHelper
 	if helper == "" {
 		self, err := os.Executable()
 		if err != nil {
-			return false, FileLockOldKernel
+			return probeUnknown("own program path", err)
 		}
 		helper = self
 	}
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
-		return false, FileLockOldKernel
+		return probeUnknown("local listener", err)
 	}
 	defer ln.Close()
 	go func() {
@@ -85,16 +105,20 @@ func runNetProbe() (bool, string) {
 	}()
 	fds, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
 	if err != nil {
-		return false, FileLockOldKernel
+		return probeUnknown("socket pair", err)
 	}
 	parent, child := os.NewFile(uintptr(fds[0]), "probe-parent"), os.NewFile(uintptr(fds[1]), "probe-child")
 	defer parent.Close()
 	cmd := exec.Command(helper, netProbeArg, strconv.Itoa(ln.Addr().(*net.TCPAddr).Port))
-	cmd.Env = []string{}
+	cmd.Env = []string{netProbeEnv}
 	cmd.ExtraFiles = []*os.File{child}
+	var why strings.Builder // the helper names the call that failed here
+	cmd.Stderr = &limitWriter{w: &why, n: 512}
+	// The child dies with us, so a probe is never left behind holding ports.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	if err := cmd.Start(); err != nil {
 		child.Close()
-		return false, FileLockOldKernel
+		return probeUnknown("helper start", err)
 	}
 	child.Close()
 	exited := make(chan int, 1)
@@ -118,15 +142,17 @@ func runNetProbe() (bool, string) {
 	if err != nil {
 		select {
 		case code := <-exited:
-			return false, probeReason(code)
+			return false, probeReason(code, &why)
 		case <-time.After(time.Second):
-			return fail(FileLockOldKernel)
+			log.Printf("plugins: network lock check: helper did not hand over its filter: %v", err)
+			return fail(NetLockUnknown)
 		}
 	}
 	defer unix.Close(lfd)
 	pfds := []unix.PollFd{{Fd: int32(lfd), Events: unix.POLLIN}}
 	if n, err := unix.Poll(pfds, 5000); err != nil || n == 0 {
-		return fail(FileLockOldKernel)
+		log.Printf("plugins: network lock check: helper never tried to connect (%v)", err)
+		return fail(NetLockUnknown)
 	}
 	var req seccompNotif
 	if err := ioctlPtr(lfd, unix.SECCOMP_IOCTL_NOTIF_RECV, unsafe.Pointer(&req)); err != nil {
@@ -142,7 +168,8 @@ func runNetProbe() (bool, string) {
 		if errno == unix.EFAULT {
 			return fail(FileLockBlocked)
 		}
-		return fail(FileLockOldKernel)
+		log.Printf("plugins: network lock check: could not read the helper's address (errno %v)", errno)
+		return fail(NetLockUnknown)
 	}
 	sockfd := int(int32(req.Args[0]))
 	flags, err := fdFlags(int(req.Pid), sockfd)
@@ -153,26 +180,36 @@ func runNetProbe() (bool, string) {
 	to := netip.MustParseAddrPort(ln.Addr().String())
 	// ADDFD needs Linux 5.9; an older kernel refuses it and the child's connect fails.
 	errno = placeSocket(lfd, req.ID, sockfd, flags, false, to, dst.Port(), false, nil)
+	if errno != 0 {
+		log.Printf("plugins: network lock check: putting the socket in place failed: %v", errno)
+	}
 	reply(errno)
 	select {
 	case code := <-exited:
 		if code == probeOK {
 			return true, ""
 		}
-		return false, probeReason(code)
+		return false, probeReason(code, &why)
 	case <-time.After(5 * time.Second):
-		return fail(FileLockOldKernel)
+		log.Printf("plugins: network lock check: helper did not finish in time")
+		return fail(NetLockUnknown)
 	}
 }
 
-func probeReason(code int) string {
+func probeReason(code int, why *strings.Builder) string {
+	if why.Len() > 0 {
+		log.Printf("plugins: network lock check: helper said: %s", strings.TrimSpace(why.String()))
+	}
 	switch code {
 	case probeBlocked:
 		return FileLockBlocked
 	case probeTurnedOff:
 		return FileLockTurnedOff
+	case probeOldKernel:
+		return FileLockOldKernel
 	}
-	return FileLockOldKernel
+	log.Printf("plugins: network lock check: helper stopped with code %d", code)
+	return NetLockUnknown
 }
 
 // netProbeChild is the probe's child side: it installs a notify filter,
@@ -187,12 +224,14 @@ func netProbeChild() int {
 	}
 	lfd, err := installFilter(netNotify, false)
 	if err != nil {
+		fmt.Fprintf(os.Stderr, "installing the seccomp notify filter: %v\n", err)
 		if errnoReason(err) == FileLockBlocked {
 			return probeBlocked
 		}
 		return probeOldKernel
 	}
 	if err := unix.Sendmsg(3, []byte{1}, unix.UnixRights(lfd), nil, 0); err != nil {
+		fmt.Fprintf(os.Stderr, "handing over the filter: %v\n", err)
 		return probeFailed
 	}
 	unix.Close(lfd)
@@ -200,10 +239,29 @@ func netProbeChild() int {
 	port, _ := strconv.Atoi(os.Args[len(os.Args)-1])
 	s, err := unix.Socket(unix.AF_INET, unix.SOCK_STREAM, 0)
 	if err != nil {
+		fmt.Fprintf(os.Stderr, "opening a socket: %v\n", err)
 		return probeFailed
 	}
 	if err := unix.Connect(s, &unix.SockaddrInet4{Port: port, Addr: [4]byte{127, 0, 0, 1}}); err != nil {
+		fmt.Fprintf(os.Stderr, "connecting through the lock: %v\n", err)
 		return probeFailed
 	}
 	return probeOK
+}
+
+// limitWriter keeps at most n bytes, so a chatty helper cannot fill memory.
+type limitWriter struct {
+	w *strings.Builder
+	n int
+}
+
+func (l *limitWriter) Write(p []byte) (int, error) {
+	if room := l.n - l.w.Len(); room > 0 {
+		if len(p) > room {
+			l.w.Write(p[:room])
+		} else {
+			l.w.Write(p)
+		}
+	}
+	return len(p), nil
 }

@@ -4,6 +4,8 @@ export interface HubItem {
 	name: string;
 	/** The words under the name. */
 	about: string;
+	/** A second line, shown in the item's own window. */
+	note?: string;
 	/** Two or three letters in the icon square. */
 	mark: string;
 	/** The middle and right columns of the list, and the card's chip. */

@@ -131,7 +131,7 @@ func TestLinuxSandboxGPUGuards(t *testing.T) {
 		t.Error("the plugin listened where the network reaches it")
 	}
 	if os.Geteuid() == 0 {
-		return // as root the plugin gets no card (gpuGrant); not dumpable does not stop root
+		return // not dumpable does not stop root: no card there (gpuGrant), except in a rootless container
 	}
 	if d, _ := unix.PrctlRetInt(unix.PR_GET_DUMPABLE, 0, 0, 0, 0); d != 0 {
 		t.Errorf("HolyArrs still dumpable: %d", d)

@@ -17,7 +17,7 @@ import (
 
 // sourceSeedGoal is the goal d gets from its Source, or nil when the Source
 // sets none or is gone. Whole-season and discography packs use the pack
-// minutes when the Source has them.
+// minutes and ratio when the Source has them.
 func sourceSeedGoal(ctx context.Context, db database.Querier, d domain.Download) *domain.SeedGoal {
 	if d.ReleaseID == nil {
 		return nil
@@ -31,12 +31,18 @@ func sourceSeedGoal(ctx context.Context, db database.Querier, d domain.Download)
 }
 
 func goalOf(g *domain.SourceSeedGoal, pack bool) *domain.SeedGoal {
-	if g == nil || g.Ratio == nil && g.Minutes == nil && g.PackMinutes == nil {
+	if g == nil {
 		return nil
 	}
 	out := domain.SeedGoal{Ratio: g.Ratio, Minutes: g.Minutes}
 	if pack && g.PackMinutes != nil {
 		out.Minutes = g.PackMinutes
+	}
+	if pack && g.PackRatio != nil {
+		out.Ratio = g.PackRatio
+	}
+	if out.Ratio == nil && out.Minutes == nil {
+		return nil // a goal for packs alone leaves the rest the Downloader's
 	}
 	return &out
 }
@@ -60,32 +66,56 @@ func releaseIsPack(rel domain.Release) bool {
 	return false
 }
 
+// seedGoalSetter sets a torrent's own seeding goal (Transmission, built in or
+// served by a plugin).
+type seedGoalSetter interface {
+	SetSeedGoal(ctx context.Context, id string, g domain.SeedGoal) error
+}
+
+// SetSeedGoal is setSeedGoal for the built-in Transmission, under the name an
+// engine served by a plugin has too.
+func (tr *Transmission) SetSeedGoal(ctx context.Context, id string, g domain.SeedGoal) error {
+	return tr.setSeedGoal(ctx, id, g)
+}
+
 // pushSeedGoal hands a new torrent its Source's goal, so the client stops
-// seeding there. Only qBittorrent takes it; a failure changes nothing else.
+// seeding there. qBittorrent and Transmission take it here (qBittorrent also on
+// add); Deluge takes the ratio on add.
 func (m *Manager) pushSeedGoal(ctx context.Context, dr domain.Downloader, d domain.Download) {
-	if dr.Adapter != "qbittorrent" || d.ExternalID == "" || readOnlyFor(dr) {
+	if (dr.Adapter != "qbittorrent" && dr.Adapter != "transmission") || d.ExternalID == "" || readOnlyFor(dr) {
 		return
 	}
 	g := sourceSeedGoal(ctx, m.Store.Read(), d)
 	if g == nil {
 		return
 	}
-	l := ShareLimits{Ratio: -2, SeedingMinutes: -2, InactiveMinutes: -2}
-	if g.Ratio != nil {
-		l.Ratio = *g.Ratio
-	}
-	if g.Minutes != nil {
-		l.SeedingMinutes = int64(*g.Minutes)
-	}
-	// ControlEngine reaches the client itself under the outbound guard, as
-	// the share-limits route does; the guard alone has no SetShareLimits.
-	err := m.ControlEngine(ctx, dr, func(e Engine) error {
-		sl, ok := e.(ShareLimiter)
-		if !ok {
-			return nil
+	var err error
+	if dr.Adapter == "transmission" {
+		err = m.ControlEngine(ctx, dr, func(e Engine) error {
+			sg, ok := e.(seedGoalSetter)
+			if !ok {
+				return nil
+			}
+			return sg.SetSeedGoal(ctx, d.ExternalID, *g)
+		})
+	} else {
+		l := ShareLimits{Ratio: -2, SeedingMinutes: -2, InactiveMinutes: -2}
+		if g.Ratio != nil {
+			l.Ratio = *g.Ratio
 		}
-		return sl.SetShareLimits(ctx, []string{d.ExternalID}, l)
-	})
+		if g.Minutes != nil {
+			l.SeedingMinutes = int64(*g.Minutes)
+		}
+		// ControlEngine reaches the client itself under the outbound guard, as
+		// the share-limits route does; the guard alone has no SetShareLimits.
+		err = m.ControlEngine(ctx, dr, func(e Engine) error {
+			sl, ok := e.(ShareLimiter)
+			if !ok {
+				return nil
+			}
+			return sl.SetShareLimits(ctx, []string{d.ExternalID}, l)
+		})
+	}
 	if err != nil {
 		m.event(ctx, &d, "download_seed_goal", "Could not set the Source's seed goal in "+dr.Name+": "+firstLine(err.Error()))
 	}
@@ -183,8 +213,9 @@ func qbitLimitMet(j Job, g *qbitGlobalLimits, now time.Time) (met, ok bool) {
 	return false, true
 }
 
-// The real qBittorrent client takes the goal and reports its own limits.
+// The real qBittorrent and Transmission clients take the goal.
 var (
 	_ ShareLimiter      = (*Qbittorrent)(nil)
 	_ globalShareReader = (*Qbittorrent)(nil)
+	_ seedGoalSetter    = (*Transmission)(nil)
 )

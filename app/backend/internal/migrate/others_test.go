@@ -123,6 +123,69 @@ func TestProwlarrAPIAndBackup(t *testing.T) {
 	}
 }
 
+// Prowlarr indexers carry query/grab limits in baseSettings and RSS/search
+// toggles in their AppSyncProfile.
+func TestProwlarrPlanLimitsAndAppProfile(t *testing.T) {
+	s := &Snapshot{
+		Kind: Prowlarr,
+		AppProfiles: []map[string]any{
+			{"id": int64(2), "name": "Interactive Only", "enablerss": false, "enableautomaticsearch": false, "enableinteractivesearch": true},
+			{"id": int64(3), "name": "Hourly", "enablerss": true, "enableautomaticsearch": true, "enableinteractivesearch": true},
+		},
+		Indexers: []Provider{
+			{
+				ID: 1, Name: "CapDay", Kind: "Newznab", Protocol: "usenet", Enabled: true, Priority: 25,
+				Settings: map[string]any{
+					"baseUrl":                 "https://capday.example",
+					"link.appprofileid":       int64(2),
+					"baseSettings.queryLimit": int64(100),
+					"baseSettings.grabLimit":  int64(20),
+					"baseSettings.limitsUnit": "day",
+				},
+			},
+			{
+				ID: 2, Name: "CapHour", Kind: "Torznab", Protocol: "torrent", Enabled: true, Priority: 25,
+				Settings: map[string]any{
+					"baseUrl":                 "https://caphour.example",
+					"link.appprofileid":       int64(3),
+					"baseSettings.queryLimit": int64(50),
+					"baseSettings.grabLimit":  int64(10),
+					"baseSettings.limitsUnit": int64(1),
+				},
+			},
+		},
+	}
+	p := BuildPlan([]Input{{Snap: s}}, Choices{})
+	got := map[string]*SourcePlan{}
+	for _, g := range p.Groups {
+		if g.Name != GroupSources {
+			continue
+		}
+		for _, it := range g.Items {
+			got[it.Name] = it.Source
+		}
+	}
+	day := got["CapDay"]
+	if day == nil || day.Limits == nil || day.Limits.SearchesPerWindow != 100 || day.Limits.GrabsPerWindow != 20 || day.Limits.WindowSeconds != 86400 {
+		t.Fatalf("CapDay limits = %+v", day)
+	}
+	if day.UseFor == nil || day.UseFor.Feed || day.UseFor.AutoSearch || !day.UseFor.HandSearch {
+		t.Fatalf("CapDay use_for = %+v, want interactive only", day.UseFor)
+	}
+	hour := got["CapHour"]
+	if hour == nil || hour.Limits == nil || hour.Limits.SearchesPerWindow != 50 || hour.Limits.GrabsPerWindow != 10 || hour.Limits.WindowSeconds != 3600 {
+		t.Fatalf("CapHour limits = %+v", hour)
+	}
+	if hour.UseFor == nil || !hour.UseFor.Feed || !hour.UseFor.AutoSearch || !hour.UseFor.HandSearch {
+		t.Fatalf("CapHour use_for = %+v, want all enabled", hour.UseFor)
+	}
+	for _, ni := range p.NotMoved {
+		if strings.Contains(ni.From, "queryLimit") || strings.Contains(ni.From, "grabLimit") || strings.Contains(ni.From, "limitsUnit") {
+			t.Fatalf("limit key still reported as not imported: %+v", ni)
+		}
+	}
+}
+
 func TestBazarr(t *testing.T) {
 	key := "S3CR3T_BAZARR"
 	settings := map[string]any{

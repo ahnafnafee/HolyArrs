@@ -229,7 +229,7 @@
 	@keyframes rs-pop { from { opacity: 0; transform: scale(0.6); } }
 	@keyframes rs-tick { from { opacity: 0; transform: scale(0.7); } }
 	.rs-what { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; color: var(--text-muted); }
-	.rs-tag { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px 0 9px; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: 600 13px/1 var(--font-ui); }
+	.rs-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	@media (pointer: coarse) { .rs-field select { height: 44px; } }
 	@media (max-width: 400px) { .rs-tiles { gap: 6px; } .rs-tile { font-size: 11.5px; } }
 	@media (prefers-reduced-motion: reduce) { .rs-ok, .rs-ok :global(svg) { animation: none; } .rs-tile { transition: none; } .rs-tile:active { transform: none; } }

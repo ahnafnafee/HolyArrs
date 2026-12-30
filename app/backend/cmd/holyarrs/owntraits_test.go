@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -119,6 +120,61 @@ func TestOwnTraitFieldErrors(t *testing.T) {
 		_ = json.Unmarshal(lbDo(t, "POST", srv.URL+"/api/v1/own-traits", c.body, 400), &got)
 		if got.Field != c.field {
 			t.Errorf("%s: field %q, want %q", c.body, got.Field, c.field)
+		}
+	}
+}
+
+// An own trait made of conditions: saved, changed, and refused when a
+// condition cannot be read.
+//
+// route: POST /api/v1/own-traits
+// route: PUT /api/v1/own-traits/{id}
+func TestOwnTraitSpecsSavedAndChanged(t *testing.T) {
+	srv, _, _ := lbLibSetup(t)
+	t.Cleanup(func() { mediafiles.SetOwnTraits(nil) })
+
+	var tr downloads.OwnTraitView
+	_ = json.Unmarshal(lbDo(t, "POST", srv.URL+"/api/v1/own-traits", `{"name":"Spanish audio","match":"specs","specs":[{"kind":"language","value":"es"}]}`, 201), &tr)
+	if tr.ID == 0 || tr.Match != "specs" || len(tr.Specs) != 1 || tr.Specs[0].Value != "es" {
+		t.Fatalf("create %+v", tr)
+	}
+	path := fmt.Sprintf("%s/api/v1/own-traits/%d", srv.URL, tr.ID)
+	_ = json.Unmarshal(lbDo(t, "PUT", path, `{"name":"Spanish audio","match":"specs","specs":[{"kind":"language","value":"es-419"},{"kind":"resolution","value":"1080"}]}`, 200), &tr)
+	if len(tr.Specs) != 2 || tr.Specs[0].Value != "es-419" {
+		t.Fatalf("change %+v", tr)
+	}
+	lbDo(t, "POST", srv.URL+"/api/v1/own-traits", `{"name":"Broken","match":"specs","specs":[{"kind":"language","value":"xx"}]}`, 400)
+	lbDo(t, "POST", srv.URL+"/api/v1/own-traits", `{"name":"Empty","match":"specs","specs":[]}`, 400)
+}
+
+// TestOwnTraitPatternLimits: a hand-made release group condition holds up
+// to 2000 bytes and a title one up to 1000, on create and on change; the
+// refusal gives the length and the limit.
+func TestOwnTraitPatternLimits(t *testing.T) {
+	srv, _, _ := lbLibSetup(t)
+	t.Cleanup(func() { mediafiles.SetOwnTraits(nil) })
+	body := func(name, kind string, n int) string {
+		return fmt.Sprintf(`{"name":%q,"match":"specs","specs":[{"kind":%q,"value":%q}]}`, name, kind, strings.Repeat("a", n))
+	}
+	var tr mediafiles.OwnTrait
+	_ = json.Unmarshal(lbDo(t, "POST", srv.URL+"/api/v1/own-traits", body("Long group", "group", 2000), 201), &tr)
+	if len(tr.Specs) != 1 || len(tr.Specs[0].Value) != 2000 {
+		t.Fatalf("saved: %+v", tr)
+	}
+	path := fmt.Sprintf("%s/api/v1/own-traits/%d", srv.URL, tr.ID)
+	lbDo(t, "PUT", path, body("Long group", "group", 1001), 200)
+	for _, c := range []struct {
+		kind     string
+		n, limit int
+	}{{"group", 2001, 2000}, {"name", 1001, 1000}, {"name", 2000, 1000}, {"edition", 1001, 1000}} {
+		want := fmt.Sprintf("Condition 1: the pattern is %d bytes long; the limit is %d.", c.n, c.limit)
+		for _, got := range [][]byte{
+			lbDo(t, "POST", srv.URL+"/api/v1/own-traits", body("Too long", c.kind, c.n), 400),
+			lbDo(t, "PUT", path, body("Long group", c.kind, c.n), 400),
+		} {
+			if !strings.Contains(string(got), want) {
+				t.Errorf("%s of %d bytes: %s, want %q", c.kind, c.n, got, want)
+			}
 		}
 	}
 }

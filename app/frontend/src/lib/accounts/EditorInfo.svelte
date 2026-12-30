@@ -1,6 +1,6 @@
 <!-- The info card in the theme editor's close-up box: name, author, tags and description. Only your own themes (or a new copy) can change the name and description; the rest belong to the author. -->
 <script lang="ts" module>
-	export type EditInfo = { name: string; author: string; avatar?: string; bare?: boolean; contact?: string; cats: string[]; builtin: boolean; customized: boolean; version: string; downloads?: number; owned: boolean; modes?: 'both' | 'dark' | 'light' };
+	export type EditInfo = { name: string; author: string; avatar?: string; bare?: boolean; contact?: string; link?: string; cats: string[]; builtin: boolean; customized: boolean; version: string; downloads?: number; owned: boolean; modes?: 'both' | 'dark' | 'light' };
 </script>
 
 <script lang="ts">
@@ -27,7 +27,7 @@
 	{#if canName}<input class="zi-name zi-in" type="text" autocomplete="off" aria-label={t('accounts.theme.name')} placeholder={t('accounts.theme.ed.namePlaceholder')} maxlength={SCHEMA.nameMax} bind:value={name} data-testid="theme-editor-name" />{:else}<h3 class="zi-name" dir="auto">{info?.name ?? name}</h3>{/if}
 	{#if info}
 		<div class="zi-row">
-			<div class="zi-by small"><Avatar name={info.author} src={info.avatar} bare={info.bare} size={20} /><span dir="auto">{info.author}</span>
+			<div class="zi-by small">{#if info.author}<Avatar name={info.author} src={info.avatar} bare={info.bare} size={20} />{#if info.link}<a class="zi-dev" dir="auto" href={info.link} target="_blank" rel="noopener noreferrer">{info.author}</a>{:else}<span dir="auto">{info.author}</span>{/if}{/if}
 				{#if info.contact}{#if info.contact.startsWith('https://')}<a class="zi-ct" href={info.contact} target="_blank" rel="noopener noreferrer">{t('accounts.theme.ed.contact')}</a>{:else}<button type="button" class="zi-ct" title={info.contact} onclick={() => copyContact(info.contact ?? '')}>{copied ? t('accounts.theme.ed.copied') : t('accounts.theme.ed.contact')}</button>{/if}{/if}
 			</div>
 			<div class="zi-tags" data-testid="editor-tags">
@@ -50,10 +50,12 @@
 	.zi-name { margin: 0; font: 650 22px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.zi-row { display: contents; }
 	.zi-by { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); }
+	.zi-dev { color: inherit; text-decoration: none; }
+	.zi-dev:hover { text-decoration: underline; }
 	.zi-ct { margin-inline-start: 4px; padding: 2px 10px; border: 0; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: 600 12px/1.4 var(--font-ui); text-decoration: none; cursor: pointer; }
 	/* Tags wrap to a second line instead of cutting a name short. */
 	.zi-tags { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-	.zi-tag { flex: none; height: 20px; padding: 0 8px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); font: 600 11px/20px var(--font-ui); white-space: nowrap; }
+	.zi-tag { display: inline-flex; align-items: center; flex: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.zi-mode { display: inline-flex; align-items: center; gap: 2px; }
 	.zi-meta { display: flex; gap: 12px; color: var(--text-muted); }
 	.zi-desc { margin: 0; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

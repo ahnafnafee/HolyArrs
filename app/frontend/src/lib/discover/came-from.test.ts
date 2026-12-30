@@ -15,8 +15,14 @@ describe('came-from history index', () => {
 		g.history = { state: { 'sveltekit:metadata': { historyIndex: 7 } } };
 		const { arrived, cameFrom, leaving } = await import('./came-from.svelte.ts');
 		leaving();
+		g.history = { state: { 'sveltekit:metadata': { historyIndex: 8 } } };
 		arrived('link');
 		expect(cameFrom()).toEqual({ path: '/title/show/124364', label: 'FROM', y: 0 });
+		// A page that replaces this one keeps where this one came from.
+		g.location = { pathname: '/title/movie/1', search: '' };
+		leaving();
+		arrived('goto');
+		expect(cameFrom()?.path).toBe('/title/show/124364');
 		for (const k of ['sessionStorage', 'document', 'location', 'history']) delete g[k];
 	});
 	it('gives Back to Search the same index under either key', async () => {

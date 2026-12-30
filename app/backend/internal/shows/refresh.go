@@ -81,6 +81,9 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 		// "Not found" fetched nothing, so the fetch time stays as it was,
 		// as for movies and music: a never-fetched show is asked again.
 		err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+			if err := library.StillMatchedTx(ctx, tx, &t); err != nil {
+				return err
+			}
 			_, err := tx.Exec("UPDATE titles SET dropped_at = COALESCE(dropped_at, ?), updated_at = ?, updated_by = ? WHERE id = ?",
 				database.FormatTime(now), database.FormatTime(now), library.ActorText(by), titleID)
 			return err
@@ -110,11 +113,19 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 	s.fillFromTMDB(ctx, &sh, refused)
 	s.applyEpisodeGroup(metadata.NoCache(ctx), t, &sh)
 	out.AltStale = sh.AltStale
-	was := t.MetadataSource
+	was, wasTMDB := t.MetadataSource, t.TrustedTMDB()
+	if was != source { // files may move between episodes
+		unlock, err := s.Store.LockFilesCtx(ctx)
+		if err != nil {
+			return out, err
+		}
+		defer unlock()
+	}
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		if err := database.Get(ctx, tx, "titles", titleID, &t); err != nil {
+		if err := library.StillMatchedTx(ctx, tx, &t); err != nil {
 			return err
 		}
+		original := t.Original()
 		applyShow(&t, sh)
 		t.MetadataSource = source
 		if was != source && source != "tmdb" {
@@ -125,9 +136,27 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 		if err := database.Update(tx, "titles", &t, by); err != nil {
 			return err
 		}
+		if was != source {
+			if err := mediafiles.ForgetSeasonWordsTx(tx, titleID); err != nil {
+				return err
+			}
+		}
+		if t.Original() != original {
+			if err := mediafiles.RepickMainAudioTx(ctx, tx, t, now, by); err != nil {
+				return err
+			}
+		}
+		var plan *switchPlan
 		var err error
-		out.ShowSync, err = syncShowTx(ctx, tx, t, sh, defs, "", now, by)
-		return err
+		if was != source {
+			if plan, err = planSwitchTx(ctx, tx, titleID, sh, by); err != nil {
+				return err
+			}
+		}
+		if out.ShowSync, err = syncShowTx(ctx, tx, t, sh, defs, "", now, by); err != nil {
+			return err
+		}
+		return plan.finishTx(ctx, tx, titleID, by)
 	})
 	if err != nil {
 		return out, err
@@ -137,10 +166,13 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventSourceSwitched, TitleID: &titleID, JobID: jobID,
 			Summary: t.Name + " now follows " + sourceName(source), Data: map[string]any{"from": was, "to": source}, GroupKey: library.GroupKey(titleID)})
 	}
+	data := map[string]any{"details_source": source, "status": t.Status, "seasons_added": out.SeasonsAdded, "episodes_added": out.EpisodesAdded,
+		"episodes_changed": out.EpisodesChanged, "episodes_removed": out.EpisodesRemoved, "episodes_dropped": out.EpisodesDropped}
+	if v := t.TrustedTMDB(); v != "" && v != wasTMDB {
+		data["new_tmdb"] = v // people may wait for the show under this id
+	}
 	s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventTitleRefreshed, TitleID: &titleID, JobID: jobID,
-		Summary: "Refreshed details of " + t.Name + " from " + sourceName(source), GroupKey: library.GroupKey(titleID),
-		Data: map[string]any{"details_source": source, "status": t.Status, "seasons_added": out.SeasonsAdded, "episodes_added": out.EpisodesAdded,
-			"episodes_changed": out.EpisodesChanged, "episodes_removed": out.EpisodesRemoved, "episodes_dropped": out.EpisodesDropped}})
+		Summary: "Refreshed details of " + t.Name + " from " + sourceName(source), GroupKey: library.GroupKey(titleID), Data: data})
 	if out.SeasonsAdded+out.EpisodesAdded+out.EpisodesRemoved+out.EpisodesDropped > 0 {
 		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventEpisodesChanged, TitleID: &titleID, JobID: jobID,
 			Summary: fmt.Sprintf("%s: %d new seasons, %d new episodes, %d removed, %d no longer listed but kept", t.Name,
@@ -210,10 +242,17 @@ func (s *Service) Regroup(ctx context.Context, titleID int64, prev *string, by d
 	if err == nil && out.AltStale {
 		err = library.ErrEpisodeGroupUnread
 	}
+	if errors.Is(err, library.ErrMatchChanged) {
+		return out, err // it is another show now: the old order is not its own
+	}
 	if err != nil {
 		if rerr := library.SetEpisodeGroup(ctx, s.Store, titleID, prev, by); rerr != nil {
 			return out, errors.Join(err, rerr)
 		}
+		return out, err
+	}
+	// The seasons are counted another way now.
+	if err := s.Store.Write(ctx, func(tx *sql.Tx) error { return mediafiles.ForgetSeasonWordsTx(tx, titleID) }); err != nil {
 		return out, err
 	}
 	// Files that matched no episode by the old numbers may match by the

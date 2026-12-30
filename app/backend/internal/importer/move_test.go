@@ -159,20 +159,21 @@ func TestMoveRetryAfterStop(t *testing.T) {
 // A file at the target that does not match the recorded size and time is
 // someone else's and never moves into the download folder.
 func TestRestoreLeavesOtherFiles(t *testing.T) {
-	dir := t.TempDir()
-	src, dst := filepath.Join(dir, "dl", "a.mkv"), filepath.Join(dir, "lib", "a.mkv")
+	w := setup(t)
+	im, lf := &Importer{Store: w.s}, folderAt(t, w.s, w.lib)
+	src, dst := filepath.Join(w.dl, "a.mkv"), filepath.Join(w.lib, "a.mkv")
 	write(t, dst, 10)
 	fi, _ := os.Stat(dst)
 	prior := &mediafiles.Import{
 		Plan:   []mediafiles.PlanStep{{SourceFile: src, TargetPath: dst, Method: "hardlink", Move: true}},
 		Result: []mediafiles.PlaceResult{{SourceFile: src, Outcome: "placing", MoveSize: 11, MoveMod: fi.ModTime().UnixNano()}},
 	}
-	restoreMoves(prior)
+	im.restoreMoves(context.Background(), lf, prior)
 	if _, err := os.Stat(dst); err != nil {
 		t.Fatal("another file was taken from the Library")
 	}
 	prior.Result[0].MoveSize = 10
-	restoreMoves(prior)
+	im.restoreMoves(context.Background(), lf, prior)
 	if _, err := os.Stat(src); err != nil {
 		t.Fatalf("the moved file was not put back: %v", err)
 	}

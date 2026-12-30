@@ -62,7 +62,7 @@
 		background: rgb(255 255 255 / 0.03);
 		color: #f5f5f7;
 		font: 500 15px/1.2 var(--font-ui);
-		text-align: left;
+		text-align: start;
 		cursor: pointer;
 		transition: background-color var(--dur-fast) var(--ease-out);
 	}
@@ -71,14 +71,14 @@
 	@media (hover: hover) {
 		.acct-pick:hover { background: rgb(255 255 255 / 0.12); }
 		/* The arrow of the row under the pointer steps forward and darkens or brightens. */
-		.acct-pick:hover .acct-end { color: currentColor; transform: translateX(2px); }
+		.acct-pick:hover .acct-end { color: currentColor; transform: translateX(calc(2px * var(--dir, 1))); }
 }
 	.acct-pick:active { background: rgb(255 255 255 / 0.16); }
 	.acct-end { transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.acct-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 	.acct-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.acct-way { font: 400 12px/1.2 var(--font-ui); color: rgb(255 255 255 / 0.55); white-space: nowrap; }
-	.acct-end { margin-left: auto; flex: none; color: rgb(255 255 255 / 0.4); font-size: 18px; }
+	.acct-end { margin-inline-start: auto; flex: none; color: rgb(255 255 255 / 0.4); font-size: 18px; }
 	.accts.editing .acct-end { color: var(--accent-text); font: 500 13px/1 var(--font-ui); }
 	/* Phones: the desktop card, floating low over full-bleed art with 24 px of art on every side; it rides above the keyboard (--kb) with a smooth lift. */
 	@media (max-width: 600px) {

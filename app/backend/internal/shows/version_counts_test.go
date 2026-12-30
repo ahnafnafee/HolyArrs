@@ -63,6 +63,7 @@ func TestSeasonsCountEachVersion(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	giveSlotFiles(t, s)
 	two, err := counted()
 	if err != nil {
 		t.Fatal(err)
@@ -132,6 +133,7 @@ func TestVersionCountsFollowEpisodeOrder(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	giveSlotFiles(t, s)
 	var ti mediafiles.Title
 	if err := mediafiles.LoadTitle(ctx, s.Read(), id, &ti); err != nil {
 		t.Fatal(err)

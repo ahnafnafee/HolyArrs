@@ -195,7 +195,8 @@ func (m *Manager) Create(ctx context.Context, kind string) (Info, error) {
 	if err != nil {
 		return Info{}, err
 	}
-	return m.write(ctx, kind, map[string]string{database.MainFile: mainCopy, database.EventsFile: evCopy}, nil)
+	leaveOutAnswers(ctx, mainCopy)
+	return m.write(ctx, kind, m.now(), map[string]string{database.MainFile: mainCopy, database.EventsFile: evCopy}, nil)
 }
 
 // ctxReader stops a copy once ctx ends.
@@ -261,13 +262,14 @@ func sizeOf(p string) int64 {
 	return n
 }
 
-// write zips the files with a backup.json into the backups folder.
-// edit, when set, changes the backup.json before it is written.
-func (m *Manager) write(ctx context.Context, kind string, files map[string]string, edit func(*Meta)) (Info, error) {
+// write zips the files with a backup.json into the backups folder, named
+// after at, the time of their data. edit, when set, changes the backup.json
+// before it is written.
+func (m *Manager) write(ctx context.Context, kind string, at time.Time, files map[string]string, edit func(*Meta)) (Info, error) {
 	if err := os.MkdirAll(m.backupDir(), 0o750); err != nil {
 		return Info{}, err
 	}
-	at := m.now().UTC().Truncate(time.Millisecond)
+	at = at.UTC().Truncate(time.Millisecond)
 	for { // never replace an existing backup
 		if _, err := os.Stat(filepath.Join(m.backupDir(), fileName(kind, at))); errors.Is(err, os.ErrNotExist) {
 			break
@@ -403,7 +405,10 @@ func (m *Manager) Prune(p Preset) error {
 
 const (
 	settingPreset  = "backup_preset"
-	settingVersion = "app_version"
+	settingVersion = database.VersionSetting
+	// settingUpdateDue is the version before this one while the update backup
+	// is still to be made, "" once it is.
+	settingUpdateDue = "update_backup_due"
 )
 
 func (m *Manager) setting(ctx context.Context, key string) (string, error) {
@@ -481,25 +486,27 @@ func (m *Manager) Tick(ctx context.Context) error {
 // copy of the databases and the zip, so about twice their size. Unknown free
 // space never refuses.
 func (m *Manager) roomFor() error {
-	free := m.FreeSpace
-	if free == nil {
-		free = importer.FreeSpace
-	}
-	n := free(m.Dir)
-	if n < 0 {
-		return nil
-	}
 	var need int64
 	for _, f := range []string{database.MainFile, database.MainFile + "-wal", database.EventsFile, database.EventsFile + "-wal"} {
 		if st, err := os.Stat(filepath.Join(m.Dir, f)); err == nil {
 			need += st.Size()
 		}
 	}
-	need *= 2
-	if n >= need {
+	return m.room(m.Dir, "config", 2*need)
+}
+
+// room refuses when less than need is free on the disk that holds dir, the
+// folder it calls name.
+func (m *Manager) room(dir, name string, need int64) error {
+	free := m.FreeSpace
+	if free == nil {
+		free = importer.FreeSpace
+	}
+	n := free(dir)
+	if n < 0 || n >= need {
 		return nil
 	}
-	return fmt.Errorf("Not enough free space: it needs about %d MB but only %d MB are free on the disk that holds the config folder. Free some space there", (need>>20)+1, n>>20)
+	return fmt.Errorf("Not enough free space: it needs about %d MB but only %d MB are free on the disk that holds the %s folder. Free some space there", (need>>20)+1, n>>20, name)
 }
 
 // noSpace is said when the disk filled up during a backup.

@@ -57,17 +57,18 @@
 	.ui-act {
 		position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; min-width: 44px; padding: 0 20px 0 16px;
 		border-radius: var(--r-btn); border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); color: #fff;
-		backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
+		-webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
 		font: 600 15px/1 var(--font-ui); letter-spacing: -0.005em; white-space: nowrap; cursor: pointer;
 		transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 	}
 	.ui-act:hover { background: rgb(255 255 255 / 24%); border-color: rgb(255 255 255 / 34%); }
 	.round { width: 44px; padding: 0; }
-	.primary { background: #fff; border-color: #fff; color: #111; padding: 0 24px 0 20px; box-shadow: 0 6px 20px color-mix(in srgb, var(--shade, #000) 22%, transparent); backdrop-filter: none; -webkit-backdrop-filter: none; }
+	.primary { background: #fff; border-color: #fff; color: #111; padding: 0 24px 0 20px; box-shadow: 0 6px 20px color-mix(in srgb, var(--shade, #000) 22%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
 	.primary:hover { background: rgb(255 255 255 / 88%); border-color: transparent; }
 	.round[aria-pressed='true'] { background: rgb(255 255 255 / 92%); border-color: transparent; color: #111; }
 	.round[aria-pressed='true']:hover { background: #fff; }
-	.cap { overflow: hidden; text-overflow: ellipsis; }
+	/* Cut at the side only: letters with marks on top stand taller than this line. */
+	.cap { min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	.ui-act:focus-visible { outline: none; box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
 	.ui-act:disabled { cursor: not-allowed; opacity: var(--disabled-opacity); }
 	.ui-act[aria-busy='true'] { animation: ui-act-busy 1.2s var(--ease-in-out) infinite; }

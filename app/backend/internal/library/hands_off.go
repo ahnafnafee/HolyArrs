@@ -3,8 +3,10 @@ package library
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -72,4 +74,18 @@ func handsOffChoice(ctx context.Context, db database.Querier, c RemoveChoice) Re
 		c.DeleteFiles = false
 	}
 	return c
+}
+
+// scanHandsOff is scan_title in hands-off mode: no folder is looked at, and
+// the chain goes on, since the search after the scan was asked for and needs
+// no file. An artist's scan also takes in the files on disk, so that part is
+// left to a rescan, which waits until the mode is turned off.
+func (s *Service) scanHandsOff(ctx context.Context, r *jobs.Run, titleID int64, kind string) error {
+	if kind == "artist" {
+		if _, _, err := s.Queue.Enqueue(ctx, KindRescanTitle, &domain.Subject{Type: "title", ID: titleID}, nil,
+			KindRescanTitle+":"+strconv.FormatInt(titleID, 10), JobActor(r)); err != nil {
+			return err
+		}
+	}
+	return s.RunNextStep(ctx, r, titleID)
 }

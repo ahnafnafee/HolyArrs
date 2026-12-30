@@ -69,7 +69,8 @@ test('the owner adds a music folder and looks at Settings > Music', async () => 
 	await own.getByLabel('Folder path').fill(musicDir);
 	await own.locator('#lf-label').fill('Music');
 	await own.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(own.getByTestId('folder-kind').filter({ hasText: 'For music' })).toHaveCount(1);
+	// change-match.spec.ts leaves its own music folder when it ran first, so this one is found by its path.
+	await expect.poll(async () => ((await (await own.request.get('/api/v1/library-folders')).json()) as { library_folders: { path: string; kind: string }[] }).library_folders.filter((f) => f.kind === 'music' && f.path === musicDir).length).toBe(1);
 
 	await own.goto('/settings/music');
 	await expect(own.getByLabel('Albums to keep up to date')).toHaveValue('all');

@@ -60,7 +60,7 @@ func (m *Mover) BringDownloaders(ctx context.Context, snaps []int64, by domain.A
 		res, detail := r.one(GroupDownloaders, it)
 		needs := ""
 		if res == ResCreated {
-			needs = it.Needs
+			needs = r.needsOf(it)
 		}
 		r.line(GroupDownloaders, it, res, detail, needs)
 		b := Brought{App: strings.Fields(it.From + " ")[0], Name: it.Name, Result: res, Detail: detail, Kind: it.Downloader.Adapter}
@@ -157,12 +157,15 @@ func (m *Mover) undoDownloaderMaps(ctx context.Context, x madeRow, by domain.Act
 }
 
 // downloaderAgain fills in what a Downloader imported before still lacks (its
-// kinds' categories, then empty folder maps) and says what it did, or "".
+// kinds' categories, empty folder maps, then the key typed since) and says what it did, or "".
 func (r *run) downloaderAgain(it Item, id int64) string {
 	added := r.addKindCategoriesTo(it.Downloader, id)
 	maps, _ := safeMaps(it.Downloader.PathMap, r.m.Store.Dir())
 	if filled := r.fillEmptyMaps(it.Key, it.Downloader, maps); filled != "" {
 		added = strings.TrimPrefix(added+"; "+filled, "; ")
+	}
+	if kept := r.fillKey(it.Key, id); kept != "" {
+		added = strings.TrimPrefix(added+"; "+kept, "; ")
 	}
 	return added
 }

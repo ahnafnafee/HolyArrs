@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FALLBACK_MS, nearView, releaseImg, whenIdle, whenLoaded } from './lazy-art.ts';
+import { FALLBACK_MS, nearView, pauseOffscreen, releaseImg, whenIdle, whenLoaded } from './lazy-art.ts';
 
 describe('nearView', () => {
 	it('loads at once where there is no IntersectionObserver', () => {
@@ -69,6 +69,35 @@ describe('whenLoaded', () => {
 		expect(done).toHaveBeenCalledOnce();
 		a.destroy?.();
 		expect(remove).toHaveBeenCalled();
+	});
+});
+
+describe('pauseOffscreen', () => {
+	it('marks a loading tile off while it is off screen, and lets go once loaded', () => {
+		let fire: (es: { target: Element; isIntersecting: boolean }[]) => void = () => {};
+		const watched = new Set<Element>();
+		vi.stubGlobal('IntersectionObserver', class {
+			constructor(cb: typeof fire) { fire = cb; }
+			observe(el: Element) { watched.add(el); }
+			unobserve(el: Element) { watched.delete(el); }
+		});
+		const attrs = new Set<string>();
+		const el = {
+			hasAttribute: (n: string) => attrs.has(n),
+			toggleAttribute: (n: string, on: boolean) => (on ? attrs.add(n) : attrs.delete(n), on),
+			removeAttribute: (n: string) => void attrs.delete(n)
+		} as unknown as Element;
+		const a = pauseOffscreen(el, true);
+		expect(watched.has(el)).toBe(true);
+		fire([{ target: el, isIntersecting: false }]);
+		expect(el.hasAttribute('data-off')).toBe(true);
+		fire([{ target: el, isIntersecting: true }]);
+		expect(el.hasAttribute('data-off')).toBe(false);
+		fire([{ target: el, isIntersecting: false }]);
+		a.update(false);
+		expect(watched.has(el)).toBe(false);
+		expect(el.hasAttribute('data-off')).toBe(false);
+		vi.unstubAllGlobals();
 	});
 });
 

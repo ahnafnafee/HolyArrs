@@ -109,6 +109,12 @@ func importSecrets(args []string, stdout, stderr io.Writer) int {
 			warn("opening the vault: %s", hide(err.Error()))
 			return 2
 		}
+		if !*dry {
+			if err := s.MarkWork(ctx); err != nil {
+				warn("%s", hide(err.Error()))
+				return 1
+			}
+		}
 		if *forget {
 			n, err := secretsfile.ForgetMoveCredential(ctx, s, "")
 			if err != nil {

@@ -72,3 +72,8 @@ func LiveOf(ctx context.Context, db *sql.DB, kind string) ([]LiveJob, error) {
 	}
 	return out, rows.Err()
 }
+
+// QueuedSlotSearches lists pending searches for clients waiting for a replacement.
+func QueuedSlotSearches(ctx context.Context, db *sql.DB) ([]Job, error) {
+	return database.Select[Job](ctx, db, "jobs", "state = 'queued' AND kind = ? ORDER BY id LIMIT 500", KindSearchSlot)
+}

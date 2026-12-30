@@ -79,7 +79,8 @@ func newRig(t *testing.T, s *database.Store, o rigOpts) *rig {
 	if eng == nil {
 		eng = &Engine{Store: s, Version: "test"}
 	}
-	uc := &updates.Checker{Store: s, Version: "test"}
+	// No list keys: a test never asks the live update list.
+	uc := &updates.Checker{Store: s, Version: "test", ListKeys: []updates.PublicKey{}}
 	if eng.UpdateCheck == nil {
 		eng.UpdateState = func(ctx context.Context) UpdateState {
 			i := uc.Update(ctx)

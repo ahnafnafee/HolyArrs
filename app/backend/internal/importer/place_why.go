@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -35,6 +36,10 @@ const (
 // link points. Mounting it and importing again is the fix.
 const deadLinkWhy = "the downloaded file is a link to a file that is not there; check that the drive it points to is mounted in HolyArrs, then import again"
 
+// notPlainWhy refuses a source that is no file. A download stored before
+// 1.4.20 may list a folder as one file, and Import again reads it again.
+const notPlainWhy = "the source is not a plain file (a symlink or something else)"
+
 // fileTakenWhy is the reason for a file that is gone while its download folder is still there.
 const fileTakenWhy = "the file could not be placed: " + notInFolderWhy
 
@@ -48,7 +53,13 @@ const SlowReadWhy = "reading the download folder took too long; try again"
 // be imported again. So can one that matched no file: by hand finds nothing
 // in a download that holds only archives.
 func CanImportAgain(reason string) bool {
-	return reason == noMovieWhy || reason == deadLinkWhy || reason == noTrackWhy || reason == noEpisodeWhy || FilesPending(reason) || reason == noReadWhy || reason == noWriteWhy || reason == gaveUpWhy || reason == SlowReadWhy || strings.Contains(reason, "HOLYARRS_SAVE_PATH") || strings.HasPrefix(reason, ReviewHeldPrefix)
+	return reason == noMovieWhy || reason == deadLinkWhy || reason == noTrackWhy || reason == noEpisodeWhy || FilesPending(reason) || reason == noReadWhy || reason == noWriteWhy || reason == gaveUpWhy || reason == SlowReadWhy || strings.Contains(WithoutRulesName(reason), "HOLYARRS_SAVE_PATH") || strings.HasPrefix(reason, unreadFolderLead) || NotPlain(reason) || strings.HasPrefix(reason, ReviewHeldPrefix)
+}
+
+// NotPlain reports whether an import was refused because its source is no file.
+// Import again helps when an old row lists a folder so, not for a link.
+func NotPlain(reason string) bool {
+	return strings.HasSuffix(reason, "could not be placed: "+notPlainWhy)
 }
 
 // goneWhy is the reason for a file that is not there: the path pair and the
@@ -103,8 +114,11 @@ func couldNotPlace(why string) string {
 // unseenWhy is the reason nothing was matched because the download's folder
 // root was never seen: the path pair and the mount to check when it is not
 // there, the read access to give when it gave no file (noFiles) and may not be
-// listed. It is "" when a file of the plan is there, so a match was tried.
-func (im *Importer) unseenWhy(dr domain.Downloader, files []domain.SeenFile, root string, rootOK bool, plan []mediafiles.PlanStep, noFiles bool) string {
+// listed, the path pair to add when no file was listed because HolyArrs does
+// not read the folder (theirs is its path as the Downloader has it, release
+// the name of what was sent to it). It is ""
+// when a file of the plan is there, so a match was tried.
+func (im *Importer) unseenWhy(dr domain.Downloader, theirs, release string, files []domain.SeenFile, root string, rootOK bool, plan []mediafiles.PlanStep, noFiles bool) string {
 	if !rootOK || root == "" || im.unreadReason(dr, files) != "" {
 		return ""
 	}
@@ -119,13 +133,16 @@ func (im *Importer) unseenWhy(dr domain.Downloader, files []domain.SeenFile, roo
 	if _, err := os.ReadDir(root); noFiles && errors.Is(err, fs.ErrPermission) {
 		return noReadWhy
 	}
+	if len(files) == 0 {
+		return im.unreadFolderWhy(dr, theirs, release, root)
+	}
 	return ""
 }
 
 // nothingMatchedIn is an episode or album import's reason when no file
 // matched: that the download's folder was never seen, when that is why.
-func (im *Importer) nothingMatchedIn(dr domain.Downloader, files []domain.SeenFile, music bool, root string, rootOK bool, plan []mediafiles.PlanStep, noFiles bool) string {
-	if why := im.unseenWhy(dr, files, root, rootOK, plan, noFiles); why != "" {
+func (im *Importer) nothingMatchedIn(dr domain.Downloader, theirs, release string, files []domain.SeenFile, music bool, root string, rootOK bool, plan []mediafiles.PlanStep, noFiles bool) string {
+	if why := im.unseenWhy(dr, theirs, release, files, root, rootOK, plan, noFiles); why != "" {
 		return why
 	}
 	return im.nothingMatched(dr, files, music, plan)
@@ -167,6 +184,25 @@ func slotRefusedWhy(root, label string, plan []mediafiles.PlanStep, slotID int64
 		}
 	}
 	return why, ok
+}
+
+// slotWaitsWhy is slotRefusedWhy for a whole download, and also the reason of
+// a file named by the Slot's air day when several episodes aired then: it may
+// be this one, so a person picks and the episode is not searched again. An
+// episode that has a file keeps it and goes on looking for a better one.
+func slotWaitsWhy(root string, it mediafiles.Item, plan []mediafiles.PlanStep, sl mediafiles.Slot) (string, bool) {
+	if why, ok := slotRefusedWhy(root, refLabel(it), plan, sl.ID); ok || it.AirDay == nil || sl.FileID != nil {
+		return why, ok
+	}
+	for _, st := range plan {
+		if !st.Unmatched {
+			continue
+		}
+		if p := releasename.Parse(filepath.Base(st.SourceFile), releasename.Hints{Show: true}); p.Show != nil && p.Show.AirDate == *it.AirDay {
+			return episodeRefusedWhy(root, refLabel(it), st.Why), true
+		}
+	}
+	return "", false
 }
 
 // episodeRefusedWhy is the reason of an episode or track file the plan
@@ -232,10 +268,11 @@ func notPlacedWhy(root string, plan []mediafiles.PlanStep, res []mediafiles.Plac
 // again on its own, the way Sonarr and Radarr look at a blocked download
 // again on each pass: the files may not be there yet (a sync from a seedbox
 // still copying them in), the folder read was too slow, or the import gave
-// up on a passing fault. A permission, a setting or a match by hand waits
+// up on a passing fault. An import the disk had no room for is tried once
+// there is room (RoomAgain). A permission, a setting or a match by hand waits
 // for a person.
 func RetriesOnItsOwn(reason string) bool {
-	if FilesPending(reason) {
+	if FilesPending(reason) || NoRoom(reason) {
 		return true
 	}
 	switch reason {

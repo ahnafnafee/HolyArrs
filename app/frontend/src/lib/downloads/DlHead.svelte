@@ -9,7 +9,7 @@
 </script>
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="dline chead" data-testid="dl-colhead" oncontextmenu={cols.headMenu}>
-	<span class="hk">{#if !watch}<input type="checkbox" class="hpk" checked={list.length > 0 && picked.size === list.length} indeterminate={picked.size > 0 && picked.size < list.length} aria-label={t('downloads.list.selectAll')} title={t('downloads.list.selectAllTitle')} onchange={() => (picked.size === list.length ? onclear() : onall())} data-testid="dl-head-pick" />{/if}</span>
+	<span class="hk">{#if !watch}<input type="checkbox" class="hpk" disabled={!list.length} checked={list.length > 0 && picked.size === list.length} indeterminate={picked.size > 0 && picked.size < list.length} aria-label={t('downloads.list.selectAll')} title={t('downloads.list.selectAllTitle')} onchange={() => (picked.size === list.length ? onclear() : onall())} data-testid="dl-head-pick" />{/if}</span>
 	{#each cols.vis as id (id)}
 		{@const c = COL[id]}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -26,20 +26,17 @@
 	.ch[data-col='proto'] .lbl, .ch[data-col='kind'] .lbl { display: flex; }
 	.ch[data-col='poster'] { justify-content: center; } .ch[data-col='poster'] .lbl { display: flex; }
 	@media (min-width: 641px) {
-		.ch[data-col='proto']:has(:global(svg)) .lbl, .ch[data-col='poster'] .lbl, .ch[data-col='kind']:has(:global(svg)) .lbl { transform: translateX(calc(var(--gap) / 2 - 4px)); }
+		.ch[data-col='proto']:has(:global(svg)) .lbl, .ch[data-col='kind']:has(:global(svg)) .lbl { transform: translateX(calc(var(--gap) / 2 - 4px)); }
 	}
 	.ch[data-col='proto'] .lbl { overflow: visible; text-overflow: clip; }
 	.hk { position: relative; align-self: stretch; display: flex; align-items: center; }
 	.hpk { width: 16px; height: 16px; margin: 0 0 0 4px; accent-color: var(--accent); cursor: pointer; }
 	.hpk:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.dline { display: grid; grid-template-columns: var(--tpl); align-items: center; column-gap: var(--gap); height: max(54px, calc(var(--pi, 26px) * 1.5 + 6px)); }
+	.dline { display: grid; grid-template-columns: var(--tpl); align-items: center; column-gap: var(--gap); }
 	@media (min-width: 641px) { .dline { box-sizing: border-box; padding-inline: 10px; } }
-	@media (min-width: 641px) {
-		.dline:not(.chead) > [data-col] { min-width: 0; overflow: hidden; }
-	}
 	:global(html.col-resizing), :global(html.col-resizing *) { cursor: col-resize !important; user-select: none !important; }
-	/* The header row is exactly 28px so every divider stays inside it. */
-	.chead { grid-template-rows: minmax(0, 1fr); position: relative; height: 40px; border-bottom: 1px solid var(--line); color: color-mix(in srgb, var(--text) 78%, transparent); font: var(--t-caption); font-size: 12px; font-weight: 600; }
+	/* The header row has a fixed height so every divider stays inside it. */
+	.chead { grid-template-rows: minmax(0, 1fr); position: relative; height: var(--chead-h); border-bottom: 1px solid var(--line); color: color-mix(in srgb, var(--text) 78%, transparent); font: var(--t-caption); font-size: 12px; font-weight: 600; }
 	.chead:hover { background: none; }
 	.ch { position: relative; align-self: stretch; display: flex; align-items: center; min-width: 0; }
 	.ch { cursor: grab; user-select: none; touch-action: none; }
@@ -56,31 +53,18 @@
 	.grip:hover::after, .grip:focus-visible::after, .grip:global(.drag)::after { background: var(--accent); width: 2px; }
 	.grip:focus-visible { outline: none; }
 	.cm { display: flex; justify-content: flex-end; }
-	.dline :global(.num) { text-align: start; font-variant-numeric: tabular-nums; }
 	.grip:active::after { background: var(--accent); width: 2px; }
-		.chead { display: none; }
-	.dline { grid-template-columns: 8px 36px minmax(0, 1fr) 40px auto 44px; grid-template-areas: 'tg post nm nm nm mn' 'tg post st bar time mn'; grid-template-rows: auto 18px; column-gap: 10px; row-gap: 2px; height: auto; min-height: 64px; padding: 4px 12px 4px 0; box-sizing: border-box; align-items: center; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
-		.dline:global([data-pressing]) { transform: scale(0.985); background: color-mix(in srgb, var(--text) 7%, transparent); transition-duration: 450ms; }
-		.dline > [data-col] { display: none; }
-		.dline > [data-col='poster'] { display: block; grid-area: post; align-self: start; }
-		.dline > [data-col='title'] { display: flex; grid-area: nm; }
-		.dline > [data-col='progress'] { display: flex; grid-area: bar; }
-		.dline > [data-col='status'] { display: flex; grid-area: st; }
-		.dline > [data-col='time'] { display: block; grid-area: time; }
-		.dline > [data-col='title'] { flex-direction: column; justify-content: center; gap: 1px; min-width: 0; }
-		.dline > [data-col='time'] { justify-self: end; color: var(--text-muted); font: var(--t-footnote); }
-	.dline > [data-col='bin'] { display: flex; grid-area: mn; align-self: center; justify-content: center; }
-		.dline > [data-col='poster'] { width: 36px; height: 54px; }
-		.dline > [data-col='status'] { font: 400 12px/16px var(--font-ui); }
-		.dline > [data-col='time'] { font-variant-numeric: tabular-nums; white-space: nowrap; }
-		.dline > [data-col='progress'] { height: 4px; align-self: center; }
-		:global(.tin) .chead { background: color-mix(in srgb, var(--surface-3) 70%, var(--surface-2)); border-bottom-color: var(--line-strong); }
+	/* A phone shows the rows as cards, with no header row. */
+	@media (max-width: 640px) { .chead { display: none; } }
 	.facets { display: grid; grid-template-columns: 42px 42px auto; column-gap: 4px; align-items: center; justify-content: start; }
 	.fc { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--text-muted); font: var(--t-caption); cursor: pointer; }
 	.fc.on { color: var(--text); font-weight: 600; }
 	.fc:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(3px * var(--radius-scale, 1)); }
 	.fc .sbar { right: 0; bottom: -7px; }
-	.hk { display: flex !important; align-items: center; justify-content: center; min-width: 28px; padding: 0 !important; }
+	@media (min-width: 641px) {
+		.hk { display: flex !important; align-items: center; justify-content: center; min-width: 28px; padding: 0 !important; }
 		.hk .hpk { margin: 0; translate: none; transform: none; }
-	.ch[data-col='poster'] .lbl { transform: translateX(calc(var(--gap) / 2 + 0.5px)); }
+		.ch[data-col='poster'] .lbl { transform: translateX(calc(var(--gap) / 2 + 0.5px)); }
+		:global(.tin) .chead { border-bottom-color: var(--line-strong); }
+	}
 </style>

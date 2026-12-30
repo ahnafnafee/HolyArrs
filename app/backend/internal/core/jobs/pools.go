@@ -51,6 +51,7 @@ var kindPools = map[string]Pool{
 	"feed_check":              PoolIO,
 	"grab_held":               PoolIO,
 	"grab":                    PoolIO,
+	"send_group":              PoolIO,
 	"subtitle_search":         PoolIO,
 	"subtitle_missing":        PoolIO,
 	"subtitle_better":         PoolIO,

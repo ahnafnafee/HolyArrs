@@ -33,6 +33,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/migrate"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources/cards"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
@@ -50,9 +51,9 @@ type services struct {
 	// PluginStreamFile replaces the check of a plugin's granted folders in
 	// tests that have no installed plugin; nil in the real program.
 	PluginStreamFile func(ctx context.Context, plugin string, fileID int64) (string, error)
-	// PluginFolderOf replaces Plugins.FolderOf in tests that have no
+	// PluginFoldersOf replaces Plugins.FoldersOf in tests that have no
 	// installed plugin; nil in the real program.
-	PluginFolderOf func(plugin, file string) (name, rel string, ok bool)
+	PluginFoldersOf func(plugin string) func(file string) (name, rel string, ok bool)
 	// Languages keeps the language packs; nil answers that they are not set up.
 	Languages *plugins.Languages
 	// ThemePacks keeps the installed theme packs; nil answers that they are not set up.
@@ -76,6 +77,8 @@ type services struct {
 	Secrets *secrets.Vault
 	// Bridges keeps the connected Jackett and Prowlarr; nil makes one.
 	Bridges *sources.BridgeService
+	// SiteCards fetches the signed list of built-in sites; nil never looks.
+	SiteCards *cards.Updater
 	// TraktBase is the Trakt API address for reviews; empty is the real one.
 	TraktBase string
 	// MetadataUp reports whether the metadata server answers (cached
@@ -265,7 +268,10 @@ func (s *services) fill() {
 			}}
 		if s.Downloads != nil {
 			s.Search.PackReady = s.Downloads.PackReady
+			s.Search.OnTurnedDown = s.Downloads.OnTurnedDown
 			s.Search.HasDownloader = s.Downloads.HasDownloader
+			s.Search.LiveTorrents, s.Search.DownloadLive = s.Downloads.LiveTorrents, s.Downloads.IsLive
+			s.Search.SharesTorrent = s.Downloads.SharesTorrent
 			s.Search.SendOutside = sendOutside(s.Downloads)
 		}
 		if s.Metadata != nil {

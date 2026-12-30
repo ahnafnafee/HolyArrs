@@ -464,5 +464,7 @@
 	"music.linkNFiles": "Link {n} files",
 	"music.linkedCount": "linked",
 	"music.notMatchedCount": "not matched",
-	"music.linkDone": "Done"
+	"music.linkDone": "Done",
+	"music.genreShown": "shown",
+	"music.genreHidden": "hidden"
 }

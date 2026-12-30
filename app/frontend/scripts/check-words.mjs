@@ -1,5 +1,5 @@
 // Fails the build when the app's source or built files use an upstream
-// coined word on the banned list.
+// coined word on the banned list, or has its two blur lines in the wrong order.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
@@ -32,6 +32,11 @@ function walk(dir) {
 		if (statSync(p).isDirectory()) { if (name !== 'vendor') walk(p); }
 		else if (exts.has(extname(p)) && !p.endsWith('.test.ts')) {
 			let text = readFileSync(p, 'utf8');
+			// With the -webkit- line second, the build keeps only that one, and Chrome and Edge then ignore the whole blur rule.
+			if (/[^-]backdrop-filter:[^;{}]*;[^{}]*-webkit-backdrop-filter:/.test(text)) {
+				console.error(`${p}: put -webkit-backdrop-filter before backdrop-filter`);
+				bad++;
+			}
 			for (const v of translated) text = text.split(v).join('');
 			for (const w of banned) {
 				if (text.includes(w)) {
@@ -45,7 +50,7 @@ function walk(dir) {
 
 for (const r of roots) walk(r);
 if (bad) {
-	console.error(`${bad} banned word(s) found; see glossary.md`);
+	console.error(`${bad} problem(s) found; for words see glossary.md`);
 	process.exit(1);
 }
 console.log('word check: clean');

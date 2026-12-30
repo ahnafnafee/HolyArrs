@@ -21,11 +21,32 @@ import (
 // AnotherVersion marks the scanned folder c, whose match is the title id
 // already in the Library from another Library folder, to come in as another
 // Version of it. A loose file, or a title with a Version in lf already,
-// stays in_library.
+// stays in_library. A match that is only a guess is unsure instead: a person
+// says first whether the folder is that title.
 func AnotherVersion(ctx context.Context, db Reader, c *AdoptCandidate, lf mediafiles.LibraryFolder, id int64, kind string) {
 	c.Status, c.Why, c.TitleID = "in_library", "this "+kind+" is already in the Library in another folder", id
 	vs, err := database.Select[mediafiles.Version](ctx, db, "versions", "title_id = ? ORDER BY id", id)
-	if err != nil || c.Loose {
+	doubt := matchDoubt(c)
+	if doubt != "" {
+		c.Match.TitleID = id
+	}
+	// A single file can't come in as a copy of its own: of a guess nothing is
+	// picked, a sure one is at most an extra copy.
+	single := c.Loose || c.Main != "" && c.Main == c.Folder
+	switch {
+	case single && doubt != "":
+		c.Status, c.Why, c.TitleID, c.Others, c.Match = "unsure", doubt, 0, append([]AdoptMatch{*c.Match}, c.Others...), nil
+		return
+	case kind == "movie" && c.Main == "" || len(c.Videos) == 0:
+		// Nothing to copy: a sure match stays in_library.
+		if doubt != "" {
+			c.Status, c.Why, c.TitleID = "no_video", "no video file in the folder; adopting adds the movie as missing", 0
+			if kind == "show" {
+				c.Why = "no video file in the folder; adopting adds the show with every episode missing"
+			}
+		}
+		return
+	case err != nil || c.Loose:
 		return
 	}
 	label := cmp.Or(lf.Label, filepath.Base(lf.Path))
@@ -43,6 +64,10 @@ func AnotherVersion(ctx context.Context, db Reader, c *AdoptCandidate, lf mediaf
 			continue
 		}
 		if v.LibraryFolderID == lf.ID {
+			if doubt != "" {
+				c.Status, c.Why, c.TitleID, c.replaces = "unsure", doubt, 0, 0
+				return
+			}
 			c.Why = "this " + kind + " already has a Version in this Library folder; its videos are recorded as extra copies"
 			c.extraOf = v
 			return
@@ -50,6 +75,13 @@ func AnotherVersion(ctx context.Context, db Reader, c *AdoptCandidate, lf mediaf
 		if strings.EqualFold(v.Label, label) {
 			label = cmp.Or(lf.Label, filepath.Base(lf.Path)) // a third folder on 4K Pick rules
 		}
+	}
+	if doubt != "" {
+		c.Status, c.Why, c.TitleID, c.replaces = "unsure", doubt, 0, 0
+		return
+	}
+	if single {
+		return
 	}
 	c.Status, c.Version = "version", label
 	c.Why = fmt.Sprintf("this %s is already in the Library in another folder; adopting brings this folder in as its %s Version", kind, label)
@@ -86,16 +118,24 @@ func pointCopy(ctx context.Context, s *database.Store, versionID, folderID int64
 // AdoptVersion brings folder in lf in as another Version of the title id,
 // as AnotherVersion marked it, and links the files in it as a rescan does.
 // Nothing on disk changes. A title AnotherVersion leaves in_library is an
-// AlreadyAddedError, as adding it again would be.
-func (s *Service) AdoptVersion(ctx context.Context, lf mediafiles.LibraryFolder, id int64, folder string, by domain.Actor) error {
-	c := AdoptCandidate{Folder: folder}
+// AlreadyAddedError, as adding it again would be, and so is a folder without a
+// video: only the move from an old app (empty) brings a copy that waits for one.
+func (s *Service) AdoptVersion(ctx context.Context, lf mediafiles.LibraryFolder, id int64, folder string, empty bool, by domain.Actor) error {
+	c := AdoptCandidate{Folder: folder, Videos: ListVideosN(lf.Path, folder, 1)}
+	if empty && len(c.Videos) == 0 {
+		c.Videos = []AdoptVideo{{}}
+	}
 	AnotherVersion(ctx, s.Store.Read(), &c, lf, id, "title")
 	if c.Status != "version" {
 		if c.extraOf.ID != 0 && !c.Loose {
 			if _, err := s.recordExtraCopies(ctx, lf, c.extraOf, folder, by); err != nil {
 				return err
 			}
-			return &ExtraCopiesError{TitleID: id}
+			// Hard links and the parts of a split movie are left out.
+			on, err := database.Select[mediafiles.File](ctx, s.Store.Read(), "files", "version_id = ? AND substr(relative_path, 1, length(?) + 1) = ? || '/' LIMIT 1", c.extraOf.ID, folder, folder)
+			if err == nil && len(on) > 0 {
+				return &ExtraCopiesError{TitleID: id}
+			}
 		}
 		return &AlreadyAddedError{TitleID: id}
 	}
@@ -146,7 +186,10 @@ func (s *Service) folderInLibrary(ctx context.Context, lf mediafiles.LibraryFold
 	if err != nil || id == 0 {
 		return id, err
 	}
-	return id, s.AdoptVersion(ctx, lf, id, c.Folder, by)
+	if _, ok := mainMovieVideo(lf.Path, c.Folder); !ok && !c.FromMove {
+		return id, &AlreadyAddedError{TitleID: id}
+	}
+	return id, s.AdoptVersion(ctx, lf, id, c.Folder, c.FromMove, by)
 }
 
 // recordExtraCopies records the videos of folder, a second folder of v's
@@ -163,7 +206,7 @@ func (s *Service) recordExtraCopies(ctx context.Context, lf mediafiles.LibraryFo
 		return s.showParts().RecordFound(ctx, lf, v, map[string]bool{}, by)
 	}
 	n := 0
-	for _, vid := range listVideos(lf.Path, folder) {
+	for _, vid := range withLookOnlyImages(lf, mediafiles.Version{FolderName: folder}, listVideos(lf.Path, folder)) {
 		rel := strings.TrimPrefix(vid.Path, folder+"/")
 		if movieExtraIn(folder, rel) || partFile(folder, rel) || s.linkedTwin(ctx, lf, v.ID, vid.Path) {
 			continue
@@ -174,7 +217,7 @@ func (s *Service) recordExtraCopies(ctx context.Context, lf mediafiles.LibraryFo
 			continue
 		}
 		release := strings.TrimSuffix(filepath.Base(vid.Path), filepath.Ext(vid.Path))
-		info, _ := InspectLibraryVideo(lf.Path, vid.Path, nil, false)
+		info, _ := InspectLibraryVideo(lf.Path, vid.Path, nil, false, mediafiles.OriginalLanguageOf(ctx, s.Store.Read(), v.ID))
 		if info == nil {
 			info = map[string]any{}
 		}

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -533,10 +534,9 @@ func RemoveVersion(ctx context.Context, s *database.Store, titleID, versionID in
 }
 
 // RemoveVersionByHand is RemoveVersion for a person who asked: files that
-// are really gone from a readable Library folder no longer hold the Version.
-// A main Version with such a file may go when the title has another; the
-// oldest one holding a file, else the oldest, becomes main. A main Version
-// that never held a file may go when another one holds a file present.
+// are really gone from a readable Library folder no longer hold the Version,
+// nor do extras a scan noted; those stay on disk.
+// A main Version goes too when MainHandover names the one that takes over.
 func RemoveVersionByHand(ctx context.Context, s *database.Store, titleID, versionID int64, by domain.Actor) error {
 	return removeVersion(ctx, s, titleID, versionID, true, false, by)
 }
@@ -557,14 +557,54 @@ func (e *HeldFilesError) Error() string {
 	return fmt.Sprintf("%d of this Version's files wait in Recently deleted; once it is removed they can no longer be put back", e.N)
 }
 
+// versionMayGo refuses a Version that cannot be removed (RemoveVersion), and
+// says which one becomes the main one when it can. Nothing changes.
+func versionMayGo(ctx context.Context, q Reader, titleID, versionID int64, byHand bool) (v mediafiles.Version, next int64, err error) {
+	if v, err = versionOf(ctx, q, titleID, versionID); err != nil {
+		return v, 0, err
+	}
+	holds, err := versionHolds(ctx, q, titleID)
+	if err != nil {
+		return v, 0, err
+	}
+	next = handover(holds)
+	if v.IsMain && (!byHand || len(holds) < 2) {
+		return v, 0, ErrMainVersion
+	}
+	if v.IsMain && next == 0 {
+		return v, 0, ErrVersionHasFiles
+	}
+	if err := versionIdle(ctx, q, v.ID); err != nil {
+		return v, 0, err
+	}
+	var n int
+	if err := q.QueryRowContext(ctx, "SELECT count(*) FROM files WHERE version_id = ? AND state IN ('present', 'missing') AND NOT ?", v.ID, byHand).Scan(&n); err != nil {
+		return v, 0, err
+	}
+	if n > 0 || byHand && slices.ContainsFunc(holds, func(h mediafiles.VersionHold) bool { return h.ID == v.ID && holdsFiles(h) }) {
+		return v, 0, ErrVersionHasFiles
+	}
+	return v, next, nil
+}
+
 func removeVersion(ctx context.Context, s *database.Store, titleID, versionID int64, byHand, guardHeld bool, by domain.Actor) error {
 	unlock, err := s.LockFilesCtx(ctx)
 	if err != nil {
 		return err
 	}
 	defer unlock()
+	if byHand {
+		// First everything that refuses: a refused Version changes nothing.
+		if _, _, err := versionMayGo(ctx, s.Read(), titleID, versionID, true); err != nil {
+			return err
+		}
+		// Its rows go with it, and with them the only trace of a copy set aside.
+		if _, err := (&Service{Store: s}).putBackAside(ctx, titleID, versionID, true, by); err != nil {
+			return err
+		}
+	}
 	return s.Write(ctx, func(tx *sql.Tx) error {
-		v, err := versionOf(ctx, tx, titleID, versionID)
+		v, next, err := versionMayGo(ctx, tx, titleID, versionID, byHand)
 		if err != nil {
 			return err
 		}
@@ -574,32 +614,8 @@ func removeVersion(ctx context.Context, s *database.Store, titleID, versionID in
 				return err
 			}
 		}
-		if v.IsMain {
-			var others, filled, own int
-			if err := tx.QueryRow(`SELECT count(*), coalesce(sum(EXISTS (SELECT 1 FROM files f WHERE f.version_id = v.id AND f.state = 'present')), 0)
-				FROM versions v WHERE v.title_id = ? AND v.id != ?`, titleID, v.ID).Scan(&others, &filled); err != nil {
-				return err
-			}
-			if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ?", v.ID).Scan(&own); err != nil {
-				return err
-			}
-			// A main that never held a file gives way to one that holds a file.
-			empty := byHand && own == 0 && filled > 0
-			if !empty && (len(gone) == 0 || others == 0) {
-				return ErrMainVersion
-			}
-		}
-		if err := versionIdle(ctx, tx, v.ID); err != nil {
-			return err
-		}
-		var n int
-		if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ? AND (state = 'present' OR state = 'missing' AND NOT ?)", v.ID, byHand).Scan(&n); err != nil {
-			return err
-		}
-		if n > 0 {
-			return ErrVersionHasFiles
-		}
 		if guardHeld {
+			var n int
 			prefix := importer.HoldingDir + "/"
 			if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ? AND state IN ('gone', 'replaced') AND substr(relative_path, 1, ?) = ?", v.ID, len(prefix), prefix).Scan(&n); err != nil {
 				return err
@@ -616,22 +632,33 @@ func removeVersion(ctx context.Context, s *database.Store, titleID, versionID in
 		if _, err := tx.Exec("DELETE FROM files WHERE version_id = ?", v.ID); err != nil {
 			return err
 		}
-		if _, err = tx.Exec("DELETE FROM versions WHERE id = ?", v.ID); err != nil || !v.IsMain {
+		if _, err = tx.Exec("DELETE FROM versions WHERE id = ?", v.ID); err != nil {
 			return err
 		}
-		_, err = tx.Exec(`UPDATE versions SET is_main = 1 WHERE id = (SELECT id FROM versions v WHERE title_id = ?
-			ORDER BY EXISTS (SELECT 1 FROM files f WHERE f.version_id = v.id AND f.state = 'present') DESC, id LIMIT 1)`, titleID)
+		if v.SharedFolder {
+			if err := unshareLast(ctx, tx, v); err != nil {
+				return err
+			}
+		}
+		if !v.IsMain {
+			return nil
+		}
+		_, err = tx.Exec("UPDATE versions SET is_main = 1 WHERE id = ?", next)
 		return err
 	})
 }
 
-// versionIdle refuses a Version with a download or import under way.
+// versionIdle refuses a Version with a download or import under way. A
+// finished download still counts while a Slot waits for a person, also when it
+// is searched again meanwhile, or an import of it began and did not end. Any
+// other does not: hands-off mode lets go of its download and records no import.
 func versionIdle(ctx context.Context, q database.Querier, versionID int64) error {
 	var busy int
 	err := q.QueryRowContext(ctx, `SELECT count(*) FROM slots sl WHERE sl.version_id = ? AND (sl.state IN ('chosen', 'downloading', 'stalled', 'importing')
 		OR EXISTS (SELECT 1 FROM downloads d, json_each(d.slot_ids) j WHERE j.value = sl.id
 			AND (d.state IN ('sent', 'queued', 'downloading', 'stalled', 'paused')
-				OR d.state IN ('finished', 'seeding') AND NOT EXISTS (SELECT 1 FROM imports im WHERE im.download_id = d.id AND im.state IN ('done', 'rejected')))))`, versionID).Scan(&busy)
+				OR d.state IN ('finished', 'seeding') AND (sl.state = 'needs_a_decision' OR sl.state = 'searching' AND sl.active_download_id = d.id OR EXISTS (SELECT 1 FROM imports im WHERE im.download_id = d.id))
+				AND NOT EXISTS (SELECT 1 FROM imports im WHERE im.download_id = d.id AND im.state IN ('done', 'rejected')))))`, versionID).Scan(&busy)
 	if err == nil && busy > 0 {
 		return ErrVersionBusy
 	}
@@ -648,14 +675,14 @@ func dropKeptEpisodes(ctx context.Context, tx *sql.Tx, versionID int64, by domai
 
 // reallyGone checks on disk that the files recorded as missing are not
 // there, in a Library folder that can be read and holds something: an empty
-// or unreadable one may be a drive that is not mounted.
+// or unreadable one, or one on another drive, may be a drive not mounted.
 func reallyGone(ctx context.Context, q database.Querier, folderID int64, paths []string) error {
 	var lf mediafiles.LibraryFolder
 	if err := database.Get(ctx, q, "library_folders", folderID, &lf); err != nil {
 		return err
 	}
 	// One name is enough: a big folder is not listed while the database waits.
-	if !holdsSomething(lf.Path) {
+	if !holdsSomething(lf.Path) || importer.FolderThere(ctx, q, lf) != nil {
 		return ErrFolderUnread
 	}
 	for _, p := range paths {
@@ -669,15 +696,16 @@ func reallyGone(ctx context.Context, q database.Querier, folderID int64, paths [
 	return nil
 }
 
-// holdsSomething says whether the folder can be read and has an entry.
+// holdsSomething says whether the folder can be read and has an entry that is
+// not HolyArrs's marker file.
 func holdsSomething(dir string) bool {
 	f, err := os.Open(dir)
 	if err != nil {
 		return false
 	}
 	defer f.Close()
-	names, _ := f.Readdirnames(1)
-	return len(names) > 0
+	names, _ := f.Readdirnames(8)
+	return slices.ContainsFunc(names, func(n string) bool { return !importer.IsMarker(n) })
 }
 
 // Clock is the service's time now.

@@ -32,7 +32,7 @@
 	let busy = $state(false);
 	// What was loaded or last saved, so Save turns red only once something changed, as on the pages with a save bar.
 	let saved = $state('');
-	// The owner's caps for this plugin; an empty box keeps what it asks for.
+	// The owner's caps for this plugin; an empty box keeps what it asks for, shown in grey as far as the server has it.
 	const limitKeys = [['memory_mib', 'plugins.limitMemory'], ['cpus', 'plugins.limitCpus'], ['processes', 'plugins.limitProcesses'], ['open_files', 'plugins.limitOpenFiles']] as const;
 	let limits = $state<Record<string, string>>({});
 	// The Library's folders are the ones worth offering; if the list cannot be read, every box stays free text.
@@ -48,8 +48,14 @@
 			live = false;
 		};
 	});
+	// The plugin list is read again while this form is open: only another saved answer refills it, so choices not saved yet stay.
+	const stored = $derived(JSON.stringify([p.id, folders.map((f) => [f.name, p.grants?.[f.name]?.path]), p.owner_hosts, p.import_check_hold, p.owner_limits, library]));
 	// With the Library's folders in hand the owner picks one, and a grant already saved shows as the path it is; without them every box stays free text.
 	$effect(() => {
+		void stored;
+		untrack(fill);
+	});
+	function fill() {
 		const next: Record<string, string> = {};
 		const boxes: Record<string, string> = {};
 		for (const f of folders) {
@@ -62,8 +68,8 @@
 		hosts = (p.owner_hosts ?? []).join(', ');
 		hold = !!p.import_check_hold;
 		limits = Object.fromEntries(limitKeys.map(([k]) => [k, String(p.owner_limits?.[k] ?? '')]));
-		saved = untrack(snapshot);
-	});
+		saved = snapshot();
+	}
 	const value = (name: string) => (picks[name] === other ? (typed[name] ?? '') : (picks[name] ?? ''));
 	const snapshot = () => approveSnapshot(folders.map((f) => value(f.name)), ownHosts ? hosts : '', checksImports && hold, limitKeys.map(([k]) => limits[k] ?? ''));
 	const dirty = $derived(saved !== '' && snapshot() !== saved);
@@ -81,6 +87,8 @@
 		busy = true;
 		// What this save sends; a box changed while it is on the way stays unsaved.
 		const sent = snapshot();
+		const was = p;
+		let ok = false;
 		try {
 			// Every folder is sent, so a cleared one is cleared on the server rather than left as it was.
 			const chosen = Object.fromEntries(folders.map((f) => [f.name, value(f.name)]));
@@ -95,11 +103,14 @@
 			body.limits = own;
 			await api.post(`/plugins/${encodeURIComponent(p.id)}/approve`, body);
 			saved = sent;
+			ok = true;
 			toasts.push(t('plugins.accessSaved'), 'ok');
 		} catch (e) {
 			toasts.push(t('plugins.accessFailed'), 'fail', { body: message(e) });
 		} finally {
 			await reload();
+			// The boxes show what the server kept (it tidies hosts and drops a limit of 0), unless the list could not be read.
+			if (ok && p !== was && snapshot() === sent) fill();
 			busy = false;
 		}
 	}
@@ -158,7 +169,7 @@
 			{#each limitKeys as [k, label] (k)}
 				<label class="row lim">
 					<span class="small lab">{t(label)}</span>
-					<input class="input" type="number" inputmode="numeric" min="1" dir="ltr" bind:value={limits[k]} data-testid={`plugin-limit-${k}`} />
+					<input class="input" type="number" inputmode="numeric" min="1" dir="ltr" placeholder={String(p.default_limits?.[k] ?? '')} bind:value={limits[k]} data-testid={`plugin-limit-${k}`} />
 				</label>
 			{/each}
 			{#if p.installed}

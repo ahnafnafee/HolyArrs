@@ -70,3 +70,14 @@ func (im *Importer) markShowUpgrade(ctx context.Context, data map[string]any, ne
 		im.markUpgrade(ctx, data, upgraded)
 	}
 }
+
+// noteReplaces records on a step the files it replaces.
+func noteReplaces(step *mediafiles.PlanStep, olds []mediafiles.File) {
+	for i, f := range olds {
+		if i == 0 {
+			step.ReplacesFileID = &f.ID
+		} else {
+			step.ReplacesMore = append(step.ReplacesMore, f.ID)
+		}
+	}
+}

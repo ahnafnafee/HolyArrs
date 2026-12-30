@@ -109,7 +109,7 @@ func (m *Manager) movedOut(ctx context.Context, dr domain.Downloader, d domain.D
 	next.CleanedAt = &now
 	rest := map[int64]mediafiles.SlotState{}
 	err := m.Store.Write(ctx, func(tx *sql.Tx) error {
-		cur, err := downloadStateTx(tx, d.ID)
+		cur, err := asStoredTx(tx, &next)
 		if err != nil {
 			return err
 		}

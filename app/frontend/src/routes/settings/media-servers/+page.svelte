@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { editForm, withoutEditing } from '#lib/ui/edit-in-place.ts';
+	import { changed, firstField, formOpenings } from '#lib/ui/sheet-form.ts';
 	import { ask } from '#lib/ui/ask.svelte.ts';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import Field from '#lib/ui/Field.svelte';
@@ -10,14 +10,16 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import FormActions from '#lib/ui/FormActions.svelte';
+	import { AppTiles } from '#lib/downloads/index.ts';
+	import Sheet from '#lib/ui/Sheet.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import TestTag from '#lib/ui/TestTag.svelte';
-	import { OwnedLibraries, PlexServerPick, ReadLibraries, TautulliImport, monitorsPlayback, ownsKind, setPlaybackSources, type MediaServerView } from '#lib/mediaservers/index.ts';
+	import { OwnedLibraries, PlexServerPick, ReadLibraries, TautulliImport, monitorsPlayback, ownsKind, setPlaybackSources, serverKindGroups, blankServer, type MediaServerPath, type MediaServerView } from '#lib/mediaservers/index.ts';
 	import { to } from '#lib/core/paths.ts';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -38,25 +40,18 @@
 	let hasData = $state(false);
 	let error = $state('');
 	let editing = $state<MediaServerView | null>(null);
+	let formOpen = $state(false); // `editing` is let go only once the sheet has closed
+	const forms = formOpenings(() => formOpen, () => [form, paths]);
+	// Counts saved changes: the library lists on the cards close, so they are read again from the server as it is now.
+	let changes = $state(0);
 	let isNew = $state(false);
-	const blank = () => ({
-		name: '',
-		kind: 'jellyfin' as Kind,
-		url: '',
-		token: '',
-		username: '',
-		enabled: true,
-		on_import: true,
-		on_rename: true,
-		on_delete: true,
-		path_from: '',
-		path_to: '',
-		allow_local_network: true,
-		web_url: '',
-		plain_password: false,
-		use_plex_sign_in: false
-	});
-	let form = $state(blank());
+	let kindChosen = $state(false);
+	const kindGroups = $derived(serverKindGroups());
+	function pickKind(k: Kind) {
+		form.kind = k;
+		kindChosen = true;
+	}
+	let form = $state(blankServer());
 	let busy = $state(false);
 	let formError = $state('');
 	let testing = $state(0);
@@ -99,7 +94,7 @@
 		if (code === 'off') return t('settings.mediaServers.tracksOff');
 		const fallback = trackLangs.find((l) => l.code === code)?.name ?? code;
 		try {
-			return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(code === 'zh-yue' ? 'yue' : code) ?? fallback;
+			return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language' }).of(code === 'zh-yue' ? 'yue' : code) ?? fallback;
 		} catch {
 			return fallback;
 		}
@@ -294,43 +289,83 @@
 		if (p && !form.name.trim()) form.name = p.name ?? p.id;
 	}
 
+	const emptyPath = (): MediaServerPath => ({ path_from: '', path_to: '' });
+	let paths = $state([emptyPath()]);
+
+	function serverPaths(m: MediaServerView): MediaServerPath[] {
+		const first = m.path_from ? [{ path_from: m.path_from, path_to: m.path_to }] : [];
+		return [...first, ...(m.extra_path_mappings ?? [])];
+	}
+
+	async function changePaths(remove?: number) {
+		if (remove === undefined) paths.push(emptyPath());
+		else paths.splice(remove, 1);
+		if (!paths.length) paths.push(emptyPath());
+		await tick();
+		const focus = Math.min(remove ?? paths.length - 1, paths.length - 1);
+		document.getElementById(`ms-from-${focus}`)?.focus();
+	}
+
 	function startAdd() {
-		isNew = true;
-		editing = { ...blank(), id: 0 } as MediaServerView;
-		form = blank();
+		forms.opened();
+		busy = false;
+		isNew = formOpen = true;
+		kindChosen = false;
+		editing = { ...blankServer(), ...emptyPath(), id: 0 } as MediaServerView;
+		form = blankServer();
+		paths = [emptyPath()];
 		pluginPick = '';
 		providers = null;
 		formError = '';
 	}
 
 	function startChange(m: MediaServerView) {
+		forms.opened();
+		busy = false;
 		isNew = false;
 		editing = m;
+		paths = serverPaths(m).map((pair) => ({ ...pair }));
+		if (!paths.length) paths.push(emptyPath());
 		const { monitor_playback: _monitor, ...server } = m;
 		form = { ...server, token: '', username: '', use_plex_sign_in: false }; // Empty keeps the stored token.
 		formError = '';
+		formOpen = true;
 	}
 
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
+		if (!formOpen) return;
 		busy = true;
 		formError = '';
+		const saved = editing?.id;
+		const sent = forms.sent();
+		const name = form.name;
 		try {
+			const rows = paths.filter((p) => p.path_from.trim() || p.path_to.trim()); // a blank row counts as none
+			const [first = emptyPath(), ...extra_path_mappings] = isNew && form.kind === 'subsonic' ? [] : rows;
+			const data = { ...form, ...first, extra_path_mappings };
 			// The Plex sign-in stands in for the token only for a picked Plex server.
-			if (isNew) await api.post('/media-servers', { ...form, use_plex_sign_in: form.kind === 'plex' && form.use_plex_sign_in });
+			if (isNew) await api.post('/media-servers', { ...data, use_plex_sign_in: form.kind === 'plex' && form.use_plex_sign_in });
 			else {
-				await api.put(`/media-servers/${editing!.id}`, form);
-				const id = editing!.id;
-				results = Object.fromEntries(Object.entries(results).filter(([k]) => Number(k) !== id));
+				await api.put(`/media-servers/${editing!.id}`, data);
+				results = Object.fromEntries(Object.entries(results).filter(([k]) => Number(k) !== saved));
+				changes++;
 			}
-			toasts.push(t('settings.mediaServers.saved', { name: form.name }), 'ok');
-			editing = null;
+			toasts.push(t('settings.mediaServers.saved', { name }), 'ok');
+			if (sent.shown()) formOpen = false;
 			await load();
+			// The same one opened again before the answer: show what was saved, not what was there before.
+			const now = servers.find((m) => m.id === saved);
+			if (now && !busy && editing?.id === now.id && sent.reopened()) startChange(now);
+			// The error on the card is from before this change: look again.
+			const failing = servers.find((m) => m.id === saved && m.enabled && m.last_error);
+			if (failing) void test(failing);
 			void recheckSettingsStatus();
 		} catch (err) {
-			formError = message(err);
+			if (sent.shown()) formError = message(err);
+			else toasts.push(t('ui.form.saveFailed', { name }), 'fail', { body: message(err) });
 		} finally {
-			busy = false;
+			if (sent.latest()) busy = false;
 		}
 	}
 
@@ -373,29 +408,22 @@
 
 <PageHeader title={t('core.settings.mediaServers.label')}>
 	{#snippet actions()}
-		{#if !editing && servers.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.mediaServers.add')}</Button>{/if}
+		{#if servers.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.mediaServers.add')}</Button>{/if}
 	{/snippet}
 </PageHeader>
 
+<Sheet bind:open={formOpen} keepTyped title={isNew || !editing ? t('settings.mediaServers.add') : t('settings.mediaServers.change', { name: editing.name })} placement="center" size="lg" onclose={() => (editing = null)}>
 {#if editing}
-	<form class="sc-form" use:editForm={isNew ? null : editing.id} onsubmit={save} aria-label={isNew ? t('settings.mediaServers.add') : t('settings.mediaServers.change', { name: editing.name })}>
+	<form class="sc-form" use:firstField onsubmit={save} aria-label={isNew ? t('settings.mediaServers.add') : t('settings.mediaServers.change', { name: editing.name })}>
 		<SettingsCard title={isNew ? t('settings.mediaServers.add') : t('settings.mediaServers.change', { name: editing.name })}>
-			<Field id="ms-name" label={t('settings.mediaServers.name')} style="margin-top: var(--s-4)">
+			{#if isNew}
+				<!-- Picked from tiles, as a downloader is: the rest of the form follows the server chosen. -->
+				<AppTiles name="ms-kind" groups={kindGroups} value={kindChosen ? form.kind : undefined} onpick={pickKind} />
+			{/if}
+			{#if !isNew || kindChosen}
+			<Field id="ms-name" label={t('settings.mediaServers.name')}>
 				<input id="ms-name" class="input" bind:value={form.name} maxlength="80" required />
 			</Field>
-			{#if isNew}
-				<Field id="ms-kind" label={t('settings.mediaServers.kind')}>
-					<select id="ms-kind" class="input" bind:value={form.kind}>
-						<option value="plex">Plex</option>
-						<option value="jellyfin">Jellyfin</option>
-						<option value="emby">Emby</option>
-						<option value="subsonic">Navidrome / Subsonic</option>
-						<option value="kodi">Kodi</option>
-						<option value="silo">Silo</option>
-						<option value="plugin">{t('plugins.fromPlugin')}</option>
-					</select>
-				</Field>
-			{/if}
 			{#if isNew && form.kind === 'plugin'}
 				{#if providers?.length}
 					<Field id="ms-plugin" label={t('settings.mediaServers.pluginLabel')}>
@@ -461,15 +489,21 @@
 				<label class="checkline"><input type="checkbox" bind:checked={form.on_delete} /><span><b>{t('settings.mediaServers.aDelete')}</b><br /><span class="hint">{t('settings.mediaServers.aDeleteHint')}</span></span></label>
 			</fieldset>
 			{#if form.kind !== 'subsonic'}
-				<div class="two">
-					<Field id="ms-from" label={t('settings.mediaServers.pathFrom')}>
-						<input id="ms-from" class="input mono" bind:value={form.path_from} placeholder="/data/movies" autocomplete="off" />
-					</Field>
-					<Field id="ms-to" label={t('settings.mediaServers.pathTo')}>
-						<input id="ms-to" class="input mono" bind:value={form.path_to} placeholder="/movies" autocomplete="off" />
-					</Field>
-				</div>
+				{#each paths as pair, i (pair)}
+					<div class="mapping" role="group" aria-label={t('settings.mediaServers.pathPair', { n: i + 1 })}>
+						<div class="two">
+							<Field id={`ms-from-${i}`} label={t('settings.mediaServers.pathFrom')}>
+								<input id={`ms-from-${i}`} class="input mono" bind:value={pair.path_from} required={!!pair.path_to.trim()} placeholder="/data/movies" autocomplete="off" />
+							</Field>
+							<Field id={`ms-to-${i}`} label={t('settings.mediaServers.pathTo')}>
+								<input id={`ms-to-${i}`} class="input mono" bind:value={pair.path_to} required={!!pair.path_from.trim()} placeholder="/movies" autocomplete="off" />
+							</Field>
+						</div>
+						<IconButton icon="x" tipSide="below-end" label={t('settings.mediaServers.removePath', { n: i + 1 })} disabled={paths.length === 1 && !pair.path_from && !pair.path_to} onclick={(e: MouseEvent) => (void changePaths(i), changed(e.target))} />
+					</div>
+				{/each}
 				<p class="hint">{t('settings.mediaServers.pathHint')}</p>
+				<div class="add-pair"><Button type="button" variant="secondary" size="sm" icon="plus" onclick={() => changePaths()}>{t('settings.downloaders.addPair')}</Button></div>
 			{/if}
 			{#if form.kind !== 'plugin'}
 			<label class="checkline">
@@ -481,32 +515,37 @@
 				<input type="checkbox" bind:checked={form.enabled} />
 				<span><b>{t('settings.mediaServers.send')}</b></span>
 			</label>
+			{/if}
 			{#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
-			<FormActions save={t('settings.mediaServers.save')} disabled={!form.name.trim() || (isNew && form.kind === 'plugin' && !form.url)} {busy} oncancel={() => (editing = null)} cancelLabel={t('settings.mediaServers.cancel')} />
+			<FormActions save={t('settings.mediaServers.save')} disabled={!form.name.trim() || (isNew && form.kind === 'plugin' && !form.url)} {busy} oncancel={() => (formOpen = false)} cancelLabel={t('settings.mediaServers.cancel')} />
 		</SettingsCard>
 	</form>
 {/if}
+</Sheet>
 
 {#if !loaded}
 	<SkSettings rows={2} />
 {:else if !hasData}
 	<LoadError hasData={false} message={error} onretry={load} />
-{:else if servers.length === 0 && !editing}
+{:else if servers.length === 0}
 	{#if error}<LoadError hasData={true} message={error} onretry={load} />{/if}
 	<EmptyState icon="tv" title={t('settings.mediaServers.none')} text={t('settings.mediaServers.noneText')} action={{ label: t('settings.mediaServers.add'), onclick: startAdd, icon: 'plus' }} />
 {:else}
 	{#if error}<LoadError hasData={true} message={error} onretry={load} />{/if}
-	<ul class="list">
-		{#each withoutEditing(servers, editing?.id) as m (m.id)}
-			<li class="card" data-testid="media-server" data-edit-row={m.id}>
+	<ul class="list item-cards">
+		{#each servers as m (m.id)}
+			<li class="card item-card" data-testid="media-server">
 				<div class="head">
 					<h2 class="h3">{m.name}</h2>
 					<span class="chip">{kindName(m.kind)}</span>
 					{#if !m.enabled}<span class="chip">{t('settings.mediaServers.off')}</span>{/if}
-					{#if results[m.id]}<TestTag ok={results[m.id].ok} text={results[m.id].text} hover={results[m.id].hover} app={kindName(m.kind)} extra={results[m.id].extra} testid="media-test" />{/if}
+					{#if results[m.id] && !results[m.id].text.startsWith('Not found on the server: ')}<TestTag ok={results[m.id].ok} text={results[m.id].text} hover={results[m.id].hover} app={kindName(m.kind)} extra={results[m.id].extra} testid="media-test" />{/if}
 				</div>
 				<p class="small muted mono addr">{m.url}</p>
-				<p class="small muted">{moments(m)}{m.path_from ? ` · ${t('settings.mediaServers.pathMap', { from: m.path_from, to: m.path_to })}` : ''}</p>
+				<p class="small muted">{moments(m)}</p>
+				{#each serverPaths(m) as pair (pair.path_from)}
+					<p class="small muted addr">{t('settings.mediaServers.pathMap', { from: pair.path_from, to: pair.path_to })}</p>
+				{/each}
 				{#if results[m.id] && !results[m.id].ok}
 					<p class="small bad-text" data-testid="media-result">{serverWords(results[m.id].text)}<ConnectHelp text={results[m.id].text} /></p>
 				{:else if m.last_error}
@@ -514,14 +553,16 @@
 				{:else if m.last_ok_at}
 					<p class="small muted" data-testid="media-result">{t('settings.mediaServers.lastChecked', { ago: ago(m.last_ok_at) })}</p>
 				{/if}
-				{#if ownsKind(m.kind) && m.token}<OwnedLibraries server={m} />{/if}
-				{#if m.kind === 'plex' && m.token}<ReadLibraries server={m} />{/if}
-				<div class="row actions">
+				{#key changes}
+					{#if ownsKind(m.kind) && m.token}<OwnedLibraries server={m} />{/if}
+					{#if m.kind === 'plex' && m.token}<ReadLibraries server={m} />{/if}
+				{/key}
+				<div class="row actions item-acts">
 					<Button type="button" disabled={testing === m.id} aria-busy={testing === m.id} onclick={() => test(m)}>{t('settings.mediaServers.test')}</Button>
 					{#if isOwner && monitorsPlayback(m.kind) && m.monitor_playback}
 						<Button href={to(`/activity/playback?server=${m.id}`)}>{t('settings.mediaServers.playback.title')}</Button>
 					{/if}
-					<Button variant="secondary" type="button" data-edit-change onclick={() => startChange(m)}>{t('settings.mediaServers.changeButton')}</Button>
+					<Button variant="secondary" type="button" onclick={() => startChange(m)}>{t('settings.mediaServers.changeButton')}</Button>
 					<Button variant="secondary" type="button" onclick={() => remove(m)} aria-label={t('settings.mediaServers.removeName', { name: m.name })}>{t('settings.mediaServers.remove')}</Button>
 				</div>
 			</li>
@@ -529,7 +570,7 @@
 	</ul>
 {/if}
 
-{#if loaded && isOwner && playbackServers.length && !editing}
+{#if loaded && isOwner && playbackServers.length}
 	<section class="card watch" id="playback-monitoring" data-testid="playback-monitoring">
 		<h2 class="h3">{t('settings.mediaServers.playback.monitor')}</h2>
 		<p class="hint">{t('settings.mediaServers.playback.monitorHint')}</p>
@@ -546,7 +587,7 @@
 	</section>
 {/if}
 
-{#if loaded && isOwner && watchOn !== null && !editing}
+{#if loaded && isOwner && watchOn !== null}
 	<section class="card watch" data-testid="watch-history">
 		<h2 class="h3">{t('settings.mediaServers.watchTitle')}</h2>
 		<label class="checkline">
@@ -556,7 +597,7 @@
 	</section>
 {/if}
 
-{#if loaded && isOwner && hasPlex && labels && !editing}
+{#if loaded && isOwner && hasPlex && labels}
 	<form class="card watch" data-testid="plex-labels" onsubmit={saveLabels} aria-label={t('settings.mediaServers.labelTitle')}>
 		<h2 class="h3">{t('settings.mediaServers.labelTitle')}</h2>
 		<label class="checkline">
@@ -581,7 +622,7 @@
 	</form>
 {/if}
 
-{#if loaded && isOwner && hasPlex && artwork && !editing}
+{#if loaded && isOwner && hasPlex && artwork}
 	<form class="card watch" data-testid="plex-artwork" onsubmit={saveArtwork} aria-label={t('settings.mediaServers.artworkTitle')}>
 		<h2 class="h3">{t('settings.mediaServers.artworkTitle')}</h2>
 		<Field id="ms-artwork" label={t('settings.mediaServers.artworkPick')}>
@@ -598,7 +639,7 @@
 	</form>
 {/if}
 
-{#if loaded && isOwner && hasTrackServer && tracks && !editing}
+{#if loaded && isOwner && hasTrackServer && tracks}
 	<form class="card watch" data-testid="default-tracks" onsubmit={saveTracks} aria-label={t('settings.mediaServers.tracksTitle')}>
 		<h2 class="h3">{t('settings.mediaServers.tracksTitle')}</h2>
 		<label class="checkline">
@@ -666,9 +707,29 @@
 		padding: 0;
 		margin: var(--s-5) 0 0;
 	}
+	/* No wider than a path box and its label, so the remove button stands beside the pair. */
+	.mapping {
+		display: grid;
+		grid-template-columns: minmax(0, calc(var(--l-w) + var(--c-gap) + var(--c-wide))) auto;
+		justify-content: start;
+		align-items: end;
+		gap: var(--s-2);
+	}
+	/* The space a settings row keeps under its box. */
+	.mapping > :global(button) {
+		margin-bottom: 8px;
+	}
+	.add-pair {
+		margin-block: var(--s-2);
+	}
+	@container settings (min-width: 600px) {
+		.add-pair {
+			margin-inline-start: calc(var(--l-w) + var(--c-gap));
+		}
+	}
 	.two {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--s-3);
 		margin-top: var(--s-4);
 	}
@@ -718,7 +779,7 @@
 	}
 	@media (max-width: 600px) {
 		.two {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>

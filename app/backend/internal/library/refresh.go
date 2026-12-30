@@ -72,6 +72,9 @@ func (s *Service) RefreshTitle(ctx context.Context, titleID int64, by domain.Act
 		// brought the poster back. Left nil, the next scheduled refresh
 		// picks it up again.
 		err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+			if err := StillMatchedTx(ctx, tx, &t); err != nil {
+				return err
+			}
 			_, err := tx.Exec("UPDATE titles SET dropped_at = COALESCE(dropped_at, ?), updated_at = ?, updated_by = ? WHERE id = ?",
 				database.FormatTime(now), database.FormatTime(now), ActorText(by), titleID)
 			return err
@@ -89,7 +92,7 @@ func (s *Service) RefreshTitle(ctx context.Context, titleID int64, by domain.Act
 	// never holds up a refresh.
 	var opened, closed []int64
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		if err := database.Get(ctx, tx, "titles", titleID, &t); err != nil {
+		if err := StillMatchedTx(ctx, tx, &t); err != nil {
 			return err
 		}
 		if t.State == "removed" {
@@ -98,12 +101,18 @@ func (s *Service) RefreshTitle(ctx context.Context, titleID int64, by domain.Act
 		if err := syncMovieCollection(ctx, tx, t.ID, m); err != nil {
 			return err
 		}
+		original := t.Original()
 		applyMovie(&t, m, now)
 		t.DroppedAt = nil
 		t.RefreshedAt = &now
 		t.GateDriver, t.GateOpensAt = Gate(t.ReleaseGate, t.GateDelayDays, DatesOf(t))
 		if err := database.Update(tx, "titles", &t, by); err != nil {
 			return err
+		}
+		if t.Original() != original {
+			if err := mediafiles.RepickMainAudioTx(ctx, tx, t, now, by); err != nil {
+				return err
+			}
 		}
 		if m.Runtime > 0 {
 			if _, err := tx.Exec("UPDATE items SET runtime = ? WHERE title_id = ? AND kind = 'movie'", m.Runtime, titleID); err != nil {

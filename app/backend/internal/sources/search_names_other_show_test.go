@@ -46,9 +46,12 @@ func otherNameSearch(t *testing.T, language, otherName, held, release string, pr
 			_, _ = w.Write([]byte(wordCaps))
 			return
 		}
-		mu.Lock()
-		asks = append(asks, q)
-		mu.Unlock()
+		// The last try's plain search (search_lasttry_test.go) is not a name search.
+		if q.Get("t") != "search" {
+			mu.Lock()
+			asks = append(asks, q)
+			mu.Unlock()
+		}
 		if q.Get("q") == held {
 			_, _ = w.Write([]byte(tvRSS(release)))
 			return

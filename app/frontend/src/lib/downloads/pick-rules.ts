@@ -21,7 +21,7 @@ export const videoLadder = [
 /** The music quality ladder, low to high. */
 export const musicLadder = ['lossy_low', 'lossy_mid', 'lossy_high', 'lossless', 'lossless_hires'];
 
-const videoTraits = ['hevc', 'ddp_audio', 'web_dl', 'upscaled', 'dubbed_only', 'audio_description', 'hardcoded_subs', '3d', 'cam', 'telesync', 'remux', 'av1', 'dv', 'hdr10', 'hdr10plus', 'atmos', 'h264', 'dts_audio', 'truehd_audio', 'dv_no_fallback', 'sdr_4k'];
+const videoTraits = ['hevc', 'ddp_audio', 'web_dl', 'upscaled', 'dubbed_only', 'audio_description', 'hardcoded_subs', '3d', 'cam', 'telesync', 'remux', 'av1', 'dv', 'hdr10', 'hdr10plus', 'atmos', 'h264', 'dts_audio', 'truehd_audio', 'dv_no_fallback', 'sdr_4k', 'h264_4k'];
 const musicTraits = ['cd_source', 'web_source', 'vinyl_source', 'log_cue', 'hires', 'mp3', 'aac', 'opus', 'vorbis', 'flac', 'alac', 'single_image', 'lossy_transcode', 'deluxe'];
 
 /** Traits that can only be in Never. */
@@ -197,11 +197,12 @@ export function checkOwnTrait(name: string, terms: string[]): Record<string, str
 }
 
 /** Condition kinds a person may build a trait from, in the order shown. */
-export const specKinds = ['name', 'group', 'language', 'source', 'resolution', 'size', 'release_type', 'edition', 'year'] as const;
+export const specKinds = ['name', 'group', 'language', 'source', 'resolution', 'size', 'release_type', 'edition', 'year', 'indexer_flag'] as const;
 export type SpecKind = (typeof specKinds)[number];
 export const specSources = ['cam', 'telesync', 'telecine', 'workprint', 'dvd', 'tv', 'web_dl', 'web_rip', 'bluray', 'remux', 'disc_image'] as const;
 export const specResolutions = ['2160', '1080', '720', '576', '540', '480', '360'] as const;
 export const releaseTypes = ['single', 'multi', 'season_pack'] as const;
+export const indexerFlags = ['freeleech', 'freeleech_75', 'halfleech', 'freeleech_25', 'double_upload', 'internal', 'scene', 'nuked', 'subtitles', 'golden', 'approved'] as const;
 /** Language values a condition takes besides the plain languages. */
 export const specLanguageExtras = ['original', 'es-es', 'es-419'] as const;
 export const maxConditions = 20;
@@ -218,7 +219,7 @@ export interface SpecRow {
 
 /** A blank row of a kind, with a usable first value for the pick lists. */
 export function blankSpec(kind: SpecKind = 'name'): SpecRow {
-	const first: Partial<Record<SpecKind, string>> = { language: 'original', source: 'web_dl', resolution: '1080', release_type: 'season_pack' };
+	const first: Partial<Record<SpecKind, string>> = { language: 'original', source: 'web_dl', resolution: '1080', release_type: 'season_pack', indexer_flag: 'freeleech' };
 	return { kind, value: first[kind] ?? '', lo: '', hi: '', negate: false, required: false };
 }
 
@@ -420,6 +421,19 @@ export function tidyBody(body: PickRulesBody): PickRulesBody {
 	return b;
 }
 
+/**
+ * What saving the body would store, as text: two bodies that mean the same give
+ * the same text. Off, empty and left out are one, only the steps have an order,
+ * and steps that rank equal count as the page shows them.
+ */
+export function rulesKey(body: PickRulesBody): string {
+	const b = { ...tidyBody(body), steps: JSON.stringify(stepBlocks(body)), equal_steps: undefined };
+	return JSON.stringify(b, (_, v: unknown) => {
+		if (v === false || (Array.isArray(v) && !v.length)) return undefined;
+		return Array.isArray(v) ? v.map((x) => JSON.stringify(x)).sort() : v;
+	});
+}
+
 /** The server's ceiling for a size; as the largest size it means no limit at the top. */
 const open = 2 ** 50;
 
@@ -516,6 +530,13 @@ export function fieldKey(field: string): string {
 export function copyName(name: string): string {
 	const tail = ' copy';
 	return [...name].slice(0, 200 - tail.length).join('') + tail;
+}
+
+/** The body of a copy. It is the owner's own: importing again or a sync app changes only the original. */
+export function copyBody(body: PickRulesBody): PickRulesBody {
+	const b = structuredClone(body);
+	if (b.synced?.from === 'import') b.synced.profile_id = '';
+	return b;
 }
 
 function joinWords(parts: string[]): string {

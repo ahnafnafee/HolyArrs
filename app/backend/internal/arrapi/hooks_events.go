@@ -201,13 +201,13 @@ func (s *hookSender) otherBody(ctx context.Context, e domain.Event, t mediafiles
 		ev["downloadClient"], _ = e.Data["downloader"].(string)
 		ev["downloadClientType"], ev["downloadId"] = "", ""
 		if e.DownloadID != nil {
-			if ext, kind, err := downloads.DownloadClient(ctx, db, *e.DownloadID); err == nil {
-				ev["downloadId"], ev["downloadClientType"] = ext, kind
+			if o, err := downloads.OriginOf(ctx, db, *e.DownloadID); err == nil {
+				ev["downloadId"], ev["downloadClientType"] = arrDownloadID(o.ExternalID), clientTypeOf(o.Adapter)
 			}
 		}
-		ev["customFormatInfo"] = map[string]any{"customFormats": []any{}, "customFormatScore": 0}
+		ev["customFormatInfo"] = noFormats()
 		if side == "radarr" {
-			ev["remoteMovie"] = map[string]any{"tmdbId": sourceID(t.SourceIDs, "tmdb"), "imdbId": t.SourceIDs["imdb"], "title": t.Name, "year": derefInt(t.Year)}
+			ev["remoteMovie"] = remoteMovieOf(t)
 		} else {
 			eps, err := episodes(slots)
 			if err != nil || len(eps) == 0 {
@@ -289,7 +289,7 @@ func (s *hookSender) otherBody(ctx context.Context, e domain.Event, t mediafiles
 		ev["downloadStatus"] = "warning"
 		ev["downloadStatusMessages"] = []map[string]any{{"title": t.Name, "messages": []string{reason}}}
 		ev["downloadClient"], ev["downloadClientType"], ev["downloadId"] = "", "", ""
-		ev["customFormatInfo"] = map[string]any{"customFormats": []any{}, "customFormatScore": 0}
+		ev["customFormatInfo"] = noFormats()
 		if side == "sonarr" {
 			eps, err := episodes(slots)
 			if err != nil {

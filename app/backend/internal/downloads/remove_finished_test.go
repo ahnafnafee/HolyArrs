@@ -12,8 +12,8 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
-// A finished download cannot be marked failed, nor removed from a Downloader
-// HolyArrs only reads.
+// A finished download cannot be marked failed; on a Downloader HolyArrs only
+// reads, Remove ends only HolyArrs' record and never deletes there (#2547).
 func TestRemoveRefusesAFinishedDownload(t *testing.T) {
 	w, m := setup(t)
 	id := grabbed(t, w, m)
@@ -26,13 +26,13 @@ func TestRemoveRefusesAFinishedDownload(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true}, luis, "luis"); !errors.Is(err, ErrDownloaderReadOnly) {
-		t.Fatalf("remove finished: %v", err)
-	}
 	if err := m.MarkFailed(context.Background(), id, luis, "luis"); !errors.Is(err, ErrNotActive) {
 		t.Fatalf("mark failed finished: %v", err)
 	}
-	if len(w.fake.deleted) != 0 || w.download(t, id).State != "finished" {
+	if err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true}, luis, "luis"); err != nil {
+		t.Fatalf("remove finished: %v", err)
+	}
+	if len(w.fake.deleted) != 0 || w.download(t, id).State != "cleaned" {
 		t.Fatalf("deleted %v", w.fake.deleted)
 	}
 }

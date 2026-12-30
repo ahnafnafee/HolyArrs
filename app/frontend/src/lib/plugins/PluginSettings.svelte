@@ -114,7 +114,7 @@
 {/snippet}
 
 <form class="ps" onsubmit={save} data-testid="plugin-settings-form">
-	<header class="phd"><h3 class="ph" dir="auto">{t('plugins.settingsName', { name: shownName(p) })}</h3><p class="psub xs muted" dir="auto">{shownVersion(p)}{#if p.author} · {p.author}{/if}</p></header>
+	<header class="phd"><h3 class="ph" dir="auto">{t('plugins.settingsName', { name: shownName(p) })}</h3><p class="psub xs muted" dir="auto">{shownVersion(p)}{#if p.author}{' · '}{p.author}{/if}</p></header>
 	{#if err}
 		<LoadError hasData={false} message={err} onretry={load} />
 	{:else if view}

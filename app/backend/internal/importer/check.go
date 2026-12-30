@@ -26,6 +26,9 @@ const (
 
 var errChangedDuringCheck = errors.New("the download changed while a plugin checked it; importing it again")
 
+// errChangedDuringUnpack is the same for the time an archive is unpacked.
+var errChangedDuringUnpack = errors.New("the movie or its Library folder changed while the archive was unpacked; importing it again")
+
 // ReviewHeldPrefix starts the reason of a Slot a check held in Review. Import
 // again on its card is the person deciding: that import skips the check.
 const ReviewHeldPrefix = "held for review by a plugin"
@@ -73,8 +76,8 @@ type CheckAnswer struct {
 // answer. It lets the import go on (pass) when nothing is wired, the
 // plugin is down or its answer is unusable: that is the plugin's problem,
 // raised elsewhere, never a reason to lose the download.
-func (im *Importer) askCheck(ctx context.Context, sl mediafiles.Slot, d domain.Download, dr domain.Downloader, kind, title, root string, importing []string, by domain.Actor) CheckAnswer {
-	if im.Check == nil || (sl.LastReason != nil && strings.HasPrefix(*sl.LastReason, ReviewHeldPrefix)) {
+func (im *Importer) askCheck(ctx context.Context, sl mediafiles.Slot, decided bool, d domain.Download, dr domain.Downloader, kind, title, root string, importing []string, by domain.Actor) CheckAnswer {
+	if im.Check == nil || decided {
 		// A person pressed Import again on a held download: they have decided.
 		return CheckAnswer{Answer: CheckPass}
 	}
@@ -110,11 +113,13 @@ func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr
 	// Ask when any Slot of the download still waits for it, not only the
 	// first one: the others of a pack or album may be live while it is not.
 	var live []int64
+	decided := true // a person let every waiting Slot in after a hold; one that was not held is still asked about
 	for _, id := range d.SlotIDs {
 		var s mediafiles.Slot
 		if mediafiles.LoadSlot(ctx, im.Store.Read(), id, &s) == nil && (s.State == mediafiles.SlotDownloading || s.State == mediafiles.SlotImporting) &&
 			(s.ActiveDownloadID == nil || *s.ActiveDownloadID == d.ID) {
 			live = append(live, id)
+			decided = decided && s.LastReason != nil && strings.HasPrefix(*s.LastReason, ReviewHeldPrefix)
 		}
 	}
 	if len(live) == 0 {
@@ -129,7 +134,7 @@ func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr
 	}
 	// HolyArrs judges the download first, so a plugin only works on files
 	// that would be imported and is never blamed for a download's faults.
-	importing, all := im.importable(ctx, d.ID, live, by)
+	importing, left, all := im.importable(ctx, d.ID, live, by)
 	for _, f := range d.FilesSeen {
 		seen.take([]string{inSameNamedFolder(filepath.Join(root, filepath.FromSlash(strings.ReplaceAll(f.Name, `\`, "/"))))})
 	}
@@ -137,7 +142,7 @@ func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr
 	if !all {
 		importing = []string{}
 	}
-	ans := im.askCheck(ctx, sl, d, dr, kind, titleOf(ctx, im.Store.Read(), sl.ItemID), root, importing, by)
+	ans := im.askCheck(ctx, sl, decided, d, dr, kind, titleOf(ctx, im.Store.Read(), sl.ItemID), root, importing, by)
 	if ans.Answer == CheckReview || ans.Answer == CheckReject {
 		dropUnpack(root, d.ID) // kept for the plugin; no import follows now
 		// Hold or refuse under the files lock, so no other import of this
@@ -148,7 +153,7 @@ func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr
 	if (ans.Answer == CheckPass || ans.Answer == CheckReplace) && len(seen) > 0 {
 		var now []string
 		if ReadSideFiles(ctx, im.Store.Read()).On { // only those can join a download's files
-			now, _ = im.importable(ctx, d.ID, live, by)
+			now, _, _ = im.importable(ctx, d.ID, live, by)
 		}
 		if !seen.same(now) {
 			return nil, false, nil, errChangedDuringCheck
@@ -176,8 +181,8 @@ func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr
 			log.Printf("importer: download %d: the files a plugin handed back cannot be read, so the originals are imported: %v", d.ID, err)
 			return nil, false, nil, nil
 		}
-		r := &replacement{dir: ans.Dir, files: files}
-		if _, fills := im.importable(withReplacement(ctx, r), d.ID, live, by); !fills {
+		r := &replacement{dir: ans.Dir, files: files, left: left}
+		if _, _, fills := im.importable(withReplacement(ctx, r), d.ID, live, by); !fills {
 			log.Printf("importer: download %d: the files a plugin handed back would not import, so the originals are imported", d.ID)
 			return nil, false, nil, nil
 		}

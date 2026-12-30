@@ -25,7 +25,7 @@ const ImportBusySQL = `SELECT count(*) FROM moves m LEFT JOIN jobs a ON a.id = m
 // automatic and held-release searches, grabs and the list syncs.
 var ImportPauseKinds = map[string]bool{
 	"feed_check": true, "grab_held": true, "search_missing": true, "search_album": true,
-	"search_slot": true, "search_season": true,
+	"search_slot": true, "search_season": true, "send_group": true,
 	"sync_plex_watchlists": true, "sync_wetrakr_watchlists": true, "sync_outside_lists": true,
 }
 

@@ -35,9 +35,15 @@ func SelectTitleIDs(titles []Title) TitleSelection {
 	for i, t := range titles {
 		ids[i] = t.ID
 	}
+	return SelectTitleIDList(ids)
+}
+
+func SelectTitleIDList(ids []int64) TitleSelection {
 	data, _ := json.Marshal(ids) // []int64 always encodes.
 	return TitleSelection{ids: string(data)}
 }
+
+func (s TitleSelection) HasIDs() bool { return s.kind == "" && s.ids != "" }
 
 // And appends a predicate on a caller-supplied SQL column. One named binding
 // can be reused in both arms of a UNION, even for large result sets.
@@ -69,6 +75,17 @@ func SearchTitles(ctx context.Context, s *database.Store, query string) ([]Title
 // SearchTitlesOfKind is SearchTitles narrowed to one kind (movie, show, artist) when kind is non-empty.
 func SearchTitlesOfKind(ctx context.Context, s *database.Store, query, kind string) ([]Title, error) {
 	return searchTitleRecords[Title](ctx, s, query, kind)
+}
+
+// TitlesWithIDs reads the Titles with these ids, narrowed to one kind when
+// kind is non-empty, in the Library list's order. Removed titles are left
+// out, as in SearchTitles.
+func TitlesWithIDs(ctx context.Context, s *database.Store, ids []int64, kind string) ([]Title, error) {
+	raw, _ := json.Marshal(ids)
+	if kind != "" {
+		return database.Select[Title](ctx, s.Reader(ctx), "titles", "state != 'removed' AND kind = ? AND id IN (SELECT value FROM json_each(?)) ORDER BY sort_name, id", kind, string(raw))
+	}
+	return database.Select[Title](ctx, s.Reader(ctx), "titles", "state != 'removed' AND id IN (SELECT value FROM json_each(?)) ORDER BY sort_name, id", string(raw))
 }
 
 func searchTitleRecords[T any](ctx context.Context, s *database.Store, query, kind string) ([]T, error) {

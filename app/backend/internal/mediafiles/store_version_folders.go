@@ -50,6 +50,33 @@ func VersionFolderNames(ctx context.Context, q database.Lister, lfID int64) ([]s
 	return names, nil
 }
 
+// VersionFoldersNotFor lists the folder names in Library folder lfID that title
+// titleID, being added with a main copy of this label, can't have. It leaves out
+// the main folder of a deleted title only when that is the same title, known by
+// an id they share, and the same kind of copy: the folder of a 4K copy, or one
+// named after another copy's label, is for that copy, and one marked as shared
+// may hold other films.
+func VersionFoldersNotFor(ctx context.Context, q database.Lister, lfID, titleID int64, label string, fourK bool) ([]string, error) {
+	rows, err := q.QueryContext(ctx, `SELECT v.folder_name FROM versions v JOIN titles t ON t.id = v.title_id
+		WHERE v.library_folder_id = ? AND NOT (t.state = 'removed' AND v.is_main = 1 AND v.shared_folder = 0 AND v.four_k = ?
+			AND (v.label = ? OR substr(v.folder_name, -length(v.label) - 3) != ' [' || v.label || ']')
+			AND EXISTS (SELECT 1 FROM titles n, json_each(n.source_ids) a JOIN json_each(t.source_ids) b
+				ON a.key = b.key AND a.value = b.value WHERE n.id = ? AND n.kind = t.kind AND a.value != ''))`, lfID, fourK, label, titleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
+}
+
 // SetVersionFolderName stores a new folder name for Version id.
 func SetVersionFolderName(ctx context.Context, q database.Execer, id int64, name string) error {
 	_, err := q.ExecContext(ctx, "UPDATE versions SET folder_name = ? WHERE id = ?", name, id)

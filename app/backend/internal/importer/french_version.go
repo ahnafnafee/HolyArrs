@@ -47,10 +47,8 @@ func TracksFrenchVersion(file string) string {
 		return ""
 	}
 	var vs []string
-	for _, t := range tracks {
-		if t.Kind == "audio" {
-			vs = append(vs, releasename.FrenchVersionOfTrack(t.Language, t.Name))
-		}
+	for _, t := range mediafiles.FilmAudio(tracks) {
+		vs = append(vs, releasename.FrenchVersionOfTrack(t.Language, t.Name))
 	}
 	return releasename.FrenchVersionOfTracks(vs...)
 }

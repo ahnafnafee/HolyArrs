@@ -45,6 +45,9 @@ type RestoreResult struct {
 	// there goes to Recently deleted in its place).
 	Taken   bool `json:"taken,omitempty"`
 	CanSwap bool `json:"can_swap,omitempty"`
+	// Kept: HolyArrs had deleted it on its own; its title has Keep now, so no
+	// clean-up rule picks it again.
+	Kept bool `json:"kept,omitempty"`
 }
 
 // Restore choices when the place is taken.
@@ -58,6 +61,7 @@ type heldRow struct {
 	root, state string
 	lfID        int64 // the Library folder it waits in
 	slots       []int64
+	kept        bool  // HolyArrs deleted it on its own, and its title has Keep
 	newID       int64 // the copy an upgrade put in its place (0: none known)
 }
 
@@ -79,8 +83,9 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 	}
 	defer rows.Close()
 	var out []heldRow
-	var emptied []int64            // rows whose file is gone from a Library folder that is there
+	var emptied []int64                               // rows whose file is gone from a Library folder that is there
 	emptiedIn := map[int64]mediafiles.LibraryFolder{} // their Library folders, checked once the rows are read
+	emptiedAt := map[int64]string{}
 	for rows.Next() {
 		var h heldRow
 		var at, slots, fstate string
@@ -99,6 +104,7 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 			if err != nil && errors.Is(err, os.ErrNotExist) {
 				emptied = append(emptied, h.ID)
 				emptiedIn[h.ID] = mediafiles.LibraryFolder{ID: h.lfID, Path: h.root}
+				emptiedAt[h.ID] = filepath.Join(h.root, filepath.FromSlash(h.HeldPath))
 			}
 			continue // emptied already, or a folder
 		}
@@ -125,7 +131,8 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 	rows.Close()
 	// Only with proof the folder's volume is there (#1850): a share that is
 	// not mounted at the Library folder looks the same as a file deleted for
-	// good, and rewriting the row would lose its Recently deleted entry.
+	// good, and rewriting the row would lose its Recently deleted entry. Nor
+	// while the title moves: its copies can be in the new folder already.
 	there := map[int64]bool{}
 	emptied = slices.DeleteFunc(emptied, func(id int64) bool {
 		lf := emptiedIn[id]
@@ -137,10 +144,23 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 		return !ok
 	})
 	if len(emptied) > 0 {
+		// Nor when a move that failed left the copy in another folder. It can
+		// come back while this looks, so its own place is looked at once more.
+		strays, err := s.strayCopies(ctx)
+		if err != nil {
+			return nil, err
+		}
+		emptied = slices.DeleteFunc(emptied, func(id int64) bool {
+			_, err := os.Lstat(emptiedAt[id])
+			return !errors.Is(err, os.ErrNotExist) || slices.ContainsFunc(strays, func(c strayCopy) bool { return c.fileID == id })
+		})
 		_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
 			for _, id := range emptied {
 				if _, err := tx.Exec(`UPDATE files SET state = 'gone', relative_path = ? || substr(relative_path, ?) || '~' || id
-					WHERE id = ? AND state IN ('gone', 'replaced') AND substr(relative_path, 1, ?) = ?`, goneDir+"/", len(prefix)+1, id, len(prefix), prefix); err != nil {
+					WHERE id = ? AND state IN ('gone', 'replaced') AND substr(relative_path, 1, ?) = ?
+					AND version_id IN (SELECT id FROM versions v WHERE library_folder_id = ? AND NOT EXISTS (SELECT 1 FROM jobs
+						WHERE json_extract(subject, '$.id') = v.title_id AND `+unfinishedMove+`))`,
+					goneDir+"/", len(prefix)+1, id, len(prefix), prefix, emptiedIn[id].ID, KindMoveTitle); err != nil {
 					return err
 				}
 			}
@@ -281,7 +301,7 @@ func (s *Service) restoreOne(ctx context.Context, h *heldRow, how string, by dom
 	if taken != nil {
 		return *taken, err
 	}
-	return RestoreResult{Result: why}, err
+	return RestoreResult{Result: why, Kept: h.kept}, err
 }
 
 // fileAt is the tracked, present File of this title at rel in the Library
@@ -290,7 +310,7 @@ func (s *Service) restoreOne(ctx context.Context, h *heldRow, how string, by dom
 func (s *Service) fileAt(ctx context.Context, root, rel string, titleID int64) int64 {
 	var id int64
 	_ = s.Store.Read().QueryRowContext(ctx, `SELECT f.id FROM files f JOIN versions v ON v.id = f.version_id JOIN library_folders lf ON lf.id = v.library_folder_id
-		WHERE lf.path = ? AND f.relative_path = ? AND f.state = 'present' AND v.title_id = ? LIMIT 1`, root, rel, titleID).Scan(&id)
+		WHERE lf.path = ? AND lower(f.relative_path) = lower(?) AND f.relative_path = ? AND f.state IN ('present', 'missing') AND f.state = 'present' AND v.title_id = ? LIMIT 1`, root, rel, rel, titleID).Scan(&id)
 	return id
 }
 
@@ -333,6 +353,30 @@ func (s *Service) setAside(ctx context.Context, h *heldRow, id int64, at string,
 	return rel, nil
 }
 
+// dropGoneSlots leaves h only its Slots that still exist: an episode that left
+// the show and came back has a new one.
+func (s *Service) dropGoneSlots(ctx context.Context, h *heldRow) error {
+	there, err := database.Select[mediafiles.Slot](ctx, s.Store.Read(), "slots", "id IN "+idTuple(h.slots))
+	if err != nil {
+		return err
+	}
+	h.slots = slices.DeleteFunc(h.slots, func(id int64) bool {
+		return !slices.ContainsFunc(there, func(sl mediafiles.Slot) bool { return sl.ID == id })
+	})
+	return nil
+}
+
+// fillsMore says whether the File id also fills a Slot that is not one of
+// slots, those of an older copy. An older copy that names none counts for all.
+func (s *Service) fillsMore(ctx context.Context, id int64, slots []int64) (more bool, err error) {
+	if len(slots) == 0 {
+		return false, nil
+	}
+	err = s.Store.Read().QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM slots WHERE file_id = ? AND id NOT IN "+idTuple(slots)+")",
+		id).Scan(&more)
+	return more, err
+}
+
 // putBack undoes setAside when the restore after it failed.
 func (s *Service) putBack(ctx context.Context, h *heldRow, id int64, rel, at string) {
 	if moveFile(filepath.Join(h.root, filepath.FromSlash(rel)), filepath.Join(h.root, filepath.FromSlash(at))) == nil {
@@ -360,6 +404,7 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 		return "its place is outside the Library folder", nil, nil
 	}
 	var swapped int64 // the copy sent to Recently deleted in its place
+	var shared int64  // the copy that stays, for the episodes h does not hold
 	swappedTo, swappedAt := "", ""
 	_, lerr := os.Lstat(to)
 	if lerr != nil && !errors.Is(lerr, os.ErrNotExist) {
@@ -388,6 +433,19 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 				to = filepath.Join(h.root, filepath.FromSlash(h.Path))
 			}
 		case how == RestoreSwap && inWay != 0 && inWay != h.ID:
+			if err := s.dropGoneSlots(ctx, h); err != nil {
+				return "", nil, err
+			}
+			if !occupied {
+				more, err := s.fillsMore(ctx, inWay, h.slots)
+				if err != nil {
+					return "", nil, err
+				}
+				if more {
+					shared = inWay
+					break
+				}
+			}
 			rel, err := s.setAside(ctx, h, inWay, inWayAt, by)
 			if err != nil {
 				return err.Error(), nil, nil
@@ -437,6 +495,11 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 	}
 	ts, who := database.FormatTime(s.now()), ActorText(by)
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		kept, episode, err := mediafiles.KeepRestoredTx(ctx, tx, h.TitleID, h.ID)
+		if err != nil {
+			return err
+		}
+		h.kept = kept
 		if _, err := tx.Exec("UPDATE files SET state = 'present', relative_path = ?, hold_unresolved = 0, updated_at = ?, updated_by = ? WHERE id = ?", h.Path, ts, who, h.ID); err != nil {
 			return err
 		}
@@ -458,20 +521,40 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 				return err
 			}
 		}
-		if swapped != 0 {
-			// The swapped-out copy's Slots point at this one again.
+		if newer := swapped + shared; newer != 0 { // one of the two at most
+			// The newer copy's Slots that this one holds point at it again.
 			if _, err := tx.Exec(`UPDATE slots SET state = 'in_library', file_id = ?, last_reason = 'its earlier copy was restored', updated_at = ?, updated_by = ?
-				WHERE file_id = ?`, h.ID, ts, who, swapped); err != nil {
+				WHERE file_id = ? AND (? OR id IN `+idTuple(h.slots)+`)`, h.ID, ts, who, newer, len(h.slots) == 0); err != nil {
+				return err
+			}
+		}
+		if swapped != 0 {
+			// Its other episodes have no copy now. One on its way stays so.
+			if err := mediafiles.EmptySlotsOfFileTx(ctx, tx, swapped, "its file was deleted", s.now(), by); err != nil {
+				return err
+			}
+			if _, err := tx.Exec("UPDATE slots SET file_id = NULL, good_enough = 0 WHERE file_id = ?", swapped); err != nil {
+				return err
+			}
+		}
+		if shared != 0 {
+			if _, err := tx.Exec("UPDATE files SET slot_ids = (SELECT json_group_array(id) FROM slots WHERE file_id = files.id), updated_at = ?, updated_by = ? WHERE id = ?", ts, who, shared); err != nil {
 				return err
 			}
 		}
 		for _, sid := range h.slots {
 			if _, err := tx.Exec(`UPDATE slots SET state = 'in_library', file_id = ?, last_reason = 'its file was restored', updated_at = ?, updated_by = ?
-				WHERE id = ? AND (state IN ('wanted', 'removed') OR state = 'needs_a_decision' AND file_id IS NULL)`, h.ID, ts, who, sid); err != nil {
+				WHERE id = ? AND (state IN ('wanted', 'removed') OR state IN ('needs_a_decision', 'rejected') AND file_id IS NULL)`, h.ID, ts, who, sid); err != nil {
 				return err
 			}
+			if episode {
+				if _, err := tx.Exec("UPDATE slots SET last_reason = ? WHERE id = ? AND file_id = ?", mediafiles.TakenBackWhy, sid, h.ID); err != nil {
+					return err
+				}
+			}
 		}
-		return nil
+		// A found file that fills a Slot now is no leftover any more.
+		return mediafiles.AdoptFilledNotesTx(ctx, tx, h.lfID, h.TitleID, s.now(), by)
 	})
 	if err != nil {
 		_ = moveFile(to, from)
@@ -488,4 +571,111 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 	s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventFileBack, TitleID: &titleID, Summary: "Restored " + filepath.Base(h.Path) + " from the holding folder",
 		Data: map[string]any{"file_id": h.ID, "from": h.HeldPath, "to": h.Path, "subtitles": subsBack, "title_back": h.TitleDeleted}, GroupKey: GroupKey(titleID)})
 	return "", nil, nil
+}
+
+// unfinishedMove finds in jobs the moves still to run. They may have put held
+// copies into their new folder while the Library has the title in the old one.
+// It takes KindMoveTitle.
+const unfinishedMove = `kind = ? AND state IN ('queued', 'running')`
+
+// movesInto says an unfinished move puts files into the Library folder at root.
+func (s *Service) movesInto(ctx context.Context, root string) (bool, error) {
+	var n int
+	err := s.Store.Read().QueryRowContext(ctx, "SELECT count(*) FROM jobs WHERE "+unfinishedMove+" AND json_extract(result, '$.notes.to') = ?",
+		KindMoveTitle, root).Scan(&n)
+	return n > 0, err
+}
+
+// endedMoves reads what the moves that failed or were cancelled with Recently
+// deleted copies on the way wrote down, the newest first.
+func (s *Service) endedMoves(ctx context.Context) ([]*moveNotes, error) {
+	rows, err := s.Store.Read().QueryContext(ctx, `SELECT result FROM jobs WHERE kind = ? AND state IN ('failed', 'cancelled')
+		AND json_extract(result, '$.notes.held') IS NOT NULL ORDER BY id DESC`, KindMoveTitle)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*moveNotes
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		var saved map[string]any
+		if json.Unmarshal(raw, &saved) == nil {
+			if n := readNotes(saved); n != nil {
+				out = append(out, n)
+			}
+		}
+	}
+	return out, rows.Err()
+}
+
+// heldHome fills in the Library folder c's title is in and whether a move of
+// that title is still to run, and returns the path of c's File in it.
+func (s *Service) heldHome(ctx context.Context, c *strayCopy) (rel string, err error) {
+	err = s.Store.Read().QueryRowContext(ctx, `SELECT f.relative_path, lf.id, lf.path, lf.look_only,
+			EXISTS (SELECT 1 FROM jobs WHERE json_extract(subject, '$.id') = v.title_id AND `+unfinishedMove+`)
+		FROM files f JOIN versions v ON v.id = f.version_id JOIN library_folders lf ON lf.id = v.library_folder_id
+		WHERE f.id = ? AND f.state IN ('gone', 'replaced')`, KindMoveTitle, c.fileID).Scan(&rel, &c.home.ID, &c.home.Path, &c.home.LookOnly, &c.moving)
+	return rel, err
+}
+
+// heldSteps lists the steps that take a Version's Recently deleted files, and
+// the subtitles held with them, to the holding folder of the Library folder it
+// moves to. Their place in that folder stays the same, so the Library's rows
+// and Events about them still hold. taken are the Files whose place the Library
+// uses there already: the two would become one.
+func (s *Service) heldSteps(ctx context.Context, p MovePlan) (steps []MoveStep, taken map[int64]bool, err error) {
+	db := s.Store.Read()
+	prefix := importer.HoldingDir + "/"
+	files, err := database.Select[mediafiles.File](ctx, db, "files",
+		"version_id = ? AND state IN ('gone', 'replaced') AND substr(relative_path, 1, ?) = ? ORDER BY id", p.VersionID, len(prefix), prefix)
+	if err != nil {
+		return nil, nil, err
+	}
+	taken = map[int64]bool{}
+	seen := map[string]bool{}
+	for _, f := range files {
+		var n int
+		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM files WHERE relative_path = ? AND version_id IN (SELECT id FROM versions WHERE library_folder_id = ?)",
+			f.RelativePath, p.toID).Scan(&n); err != nil {
+			return nil, nil, err
+		}
+		taken[f.ID] = n > 0
+		rels := []string{f.RelativePath}
+		var raw sql.NullString
+		if err := s.Store.ReadEvents().QueryRowContext(ctx, `SELECT json_extract(data, '$.subtitles') FROM events
+			WHERE kind = ? AND json_extract(data, '$.file_id') = ? AND json_extract(data, '$.to') = ? ORDER BY id DESC LIMIT 1`,
+			domain.EventFileHeld, f.ID, f.RelativePath).Scan(&raw); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return nil, nil, err
+		}
+		if raw.Valid {
+			var subs []string
+			_ = json.Unmarshal([]byte(raw.String), &subs)
+			rels = append(rels, subs...)
+		}
+		for _, rel := range rels {
+			local := filepath.FromSlash(rel)
+			if seen[rel] || !strings.HasPrefix(rel, prefix) || !filepath.IsLocal(local) {
+				continue
+			}
+			seen[rel] = true
+			steps = append(steps, MoveStep{FileID: f.ID, Origin: f.Origin, held: true,
+				From: filepath.Join(p.fromRoot, local), To: filepath.Join(p.toRoot, local)})
+		}
+	}
+	return steps, taken, nil
+}
+
+// removeEmptyHolding removes the folders a file that left a holding folder
+// under root leaves empty, the holding folder too. A path outside it is left
+// alone.
+func removeEmptyHolding(root, name string) {
+	hold := filepath.Join(root, importer.HoldingDir)
+	for d := filepath.Dir(name); d == hold || strings.HasPrefix(d, hold+string(filepath.Separator)); d = filepath.Dir(d) {
+		if os.Remove(d) != nil {
+			return
+		}
+	}
 }

@@ -122,7 +122,7 @@ func TestAddMovieRefusesUnusableFolder(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
 	lf := addFolder(t, s)
-	if err := os.Remove(lf.Path); err != nil {
+	if err := os.RemoveAll(lf.Path); err != nil {
 		t.Fatal(err)
 	}
 	var fe *FolderError
@@ -185,7 +185,7 @@ func TestFolderChecksAndCRUD(t *testing.T) {
 	if h := CheckFolder(lib, []string{dl}); h.State != "ok" || !h.Usable() {
 		t.Fatalf("same disk: %+v", h)
 	}
-	if h := CheckFolder(lib, []string{filepath.Join(dl, "gone")}); h.State != "no_hardlink" || !h.Usable() || h.Reason == "" {
+	if h := CheckFolder(lib, []string{filepath.Join(dl, "gone")}); h.State != "unknown" || !h.Usable() || h.Reason == "" {
 		t.Fatalf("unreachable downloader folder: %+v", h)
 	}
 	if entries, _ := os.ReadDir(lib); len(entries) != 0 {
@@ -232,7 +232,7 @@ func TestFolderChecksAndCRUD(t *testing.T) {
 	_ = os.RemoveAll(inner)
 	gone := t.TempDir()
 	g, _ := AddFolder(ctx, s, FolderInput{Path: gone, Kind: "music"}, nil, domain.System)
-	_ = os.Remove(gone)
+	_ = os.RemoveAll(gone)
 	got, changed, err := RecheckFolder(ctx, s, g.ID, nil, domain.System, false)
 	if err != nil || !changed || got.Health != "missing" {
 		t.Fatalf("recheck %+v %v %v", got, changed, err)

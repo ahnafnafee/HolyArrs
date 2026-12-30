@@ -39,6 +39,7 @@ test('the owner adds a Discord Alert and sends a test', async () => {
 	await expect(own.getByRole('heading', { level: 1, name: 'Where to Send' })).toBeVisible();
 	await expect(own.getByText('No Alerts')).toBeVisible();
 	await own.getByRole('button', { name: 'Add an Alert' }).first().click();
+	await own.getByRole('radio', { name: 'Discord', exact: true }).check();
 	await own.getByLabel('Name', { exact: true }).fill('Family Discord');
 	await own.getByLabel('Discord link').fill(`http://127.0.0.1:${discordPort}/api/webhooks/1/stand-in`);
 	await own.getByLabel('Reach the local network').check();

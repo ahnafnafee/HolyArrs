@@ -179,14 +179,6 @@ export function totalCounts(server: Counts, viewed: Counts, listed: Counts): Cou
 	return { pending: at('pending'), processing: at('processing'), done: at('done'), failed: at('failed') };
 }
 
-const TAB_STATES: Record<ApproverTab, Ask['state'][]> = { pending: ['asked'], processing: ['approved'], done: ['available', 'turned_down'] };
-
-/** The request states to read for a tab that the server says holds requests (`total`) but none of which the list read carries; none when the tab already shows some. */
-export function statesToFill(tab: ApproverTab, total: number, listed: Pick<Ask, 'state'>[]): Ask['state'][] {
-	const states = TAB_STATES[tab];
-	return total > 0 && !listed.some((a) => states.includes(a.state)) ? states : [];
-}
-
 const when = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0);
 
 /** Orders one approver tab: Pending newest ask first; Processing failed first, then newest approved; Done newest decision first. */
@@ -204,4 +196,12 @@ export function limitValue(v: string | number): number | null | undefined {
 	if (s === '') return null;
 	const n = Number(s);
 	return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : undefined;
+}
+
+/** What a person's Save sends to their weekly limits; undefined when a box holds no number. People who approve have no limit to edit: their stored values go back as they are, beside the qualities. */
+export function limitBody(row: { no_limit?: boolean; movies_per_week?: number | null; shows_per_week?: number | null; music_per_week?: number | null }, typed: Record<LimitKind, string | number>, qualities: object, folders: object): Record<string, unknown> | undefined {
+	const own = row.no_limit
+		? { movies_per_week: row.movies_per_week, shows_per_week: row.shows_per_week, music_per_week: row.music_per_week, qualities, folders }
+		: { movies_per_week: limitValue(typed.movies), shows_per_week: limitValue(typed.shows), music_per_week: limitValue(typed.music), qualities, folders };
+	return !row.no_limit && Object.values(own).includes(undefined) ? undefined : own;
 }

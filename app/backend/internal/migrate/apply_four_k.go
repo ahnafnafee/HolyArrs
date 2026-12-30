@@ -28,6 +28,9 @@ func (r *run) fourKDryWords(kind string, fk *FourKPlan) string {
 	if r.left[lib] {
 		return "; its 4K copy is left out: " + filepath.ToSlash(lib) + " is set to \"Don't bring them\""
 	}
+	if why := r.fourKAway(lfID, lib, fk); why != "" {
+		return "; its 4K copy will not be brought: " + why
+	}
 	if lfID == 0 && !slices.Contains(r.coming[kind], lib) {
 		return "; its 4K copy will not be brought: its Library folder " + fk.Library + " is not on this server"
 	}
@@ -228,6 +231,9 @@ func (r *run) recordQualities(id int64, t *TitlePlan) int {
 	}
 	n := 0
 	main, fourK := r.copyVersions(id, t)
+	if r.idChanged(t) && r.versionIn(id, t.FourK.Library, t.FourK.Folder) == 0 {
+		fourK = 0 // the 4K copy here is the other entry's
+	}
 	if main != 0 {
 		m, _ := r.m.Library.SetVersionRecordedFiles(r.ctx, id, main, t.Qualities, t.Releases, r.by)
 		n += m
@@ -278,6 +284,9 @@ func (r *run) addFourK(titleID int64, fk *FourKPlan) string {
 		return "; its 4K copy was left out: " + filepath.ToSlash(lib) + " is set to \"Don't bring them\""
 	}
 	lfID := r.folderAt(lib)
+	if why := r.fourKAway(lfID, lib, fk); why != "" {
+		return "; its 4K copy was not brought: " + why
+	}
 	if lfID == 0 {
 		return "; its 4K copy was not brought: its Library folder " + fk.Library + " is not on this server"
 	}
@@ -324,6 +333,12 @@ func (r *run) linkFourK(titleID, vID int64, lib string, fk *FourKPlan, fresh boo
 	switch {
 	case video == "":
 		note += "; no file was linked: the 4K app's file is not there and the folder does not hold exactly one movie file"
+	case r.m.Library.SplitCopy(r.ctx, titleID, vID, video):
+		// A rescan records the parts and puts the Version in Review.
+		if _, err := r.m.Library.RescanTitle(r.ctx, titleID, r.by); err != nil {
+			return note + "; its files were not linked: " + err.Error()
+		}
+		note += "; no file was linked: the movie is in more than one file"
 	default:
 		if _, err := r.m.Library.AdoptMovieCopy(r.ctx, titleID, vID, library.CopyAdoption{RelativePath: video}, r.by); err != nil {
 			why := err.Error()
@@ -462,9 +477,13 @@ func recordedFile(lib, folder string, names []string) string {
 func (r *run) finishMovedTitle(id int64, key string, t *TitlePlan) string {
 	d := ""
 	if !r.dry {
+		// Files are placed before their quality is written: writing it
+		// marks a file as touched, and a touched file is not corrected.
+		placed := r.placeWaiting(id, t)
 		if n := r.recordQualities(id, t); n > 0 {
 			d = "; the quality or release of " + strconv.Itoa(n) + " files was updated"
 		}
+		d += placed
 	}
 	if t.FourK == nil {
 		return d
@@ -508,7 +527,8 @@ func (r *run) finishMovedTitle(id int64, key string, t *TitlePlan) string {
 	}
 	note, kept := r.keepForFourK(id, t, fk, other)
 	if t.Kind == "show" && other == "" {
-		_ = r.applyFourKShowKeep(id, fk)
+		off, _ := r.offHere(id, fk.numbering, fk.EpisodesOff)
+		_ = r.applyFourKShowKeep(id, fk, off)
 	}
 	if kept {
 		note = fourKOnlyKept

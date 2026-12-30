@@ -17,7 +17,8 @@ func TestPlaybackDetailsPreserveBufferingAndSelectedVersion(t *testing.T) {
 	title, _ := watchTitles(t, w)
 	on := true
 	m, err := Add(t.Context(), w.s, w.v, Input{Name: "Plex", Kind: "plex", URL: "http://localhost:32400", Token: tok,
-		PathFrom: filepath.FromSlash("/library-mount"), PathTo: "/plex-mount", MonitorPlayback: &on}, domain.System)
+		PathFrom: w.lib, PathTo: "/movies", MonitorPlayback: &on,
+		ExtraPathMappings: []domain.MediaServerPath{{PathFrom: filepath.FromSlash("/library-mount"), PathTo: "/plex-mount"}}}, domain.System)
 	if err != nil {
 		t.Fatal(err)
 	}

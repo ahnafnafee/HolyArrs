@@ -26,20 +26,28 @@ func OpenDir(dir, version string) (*Manager, func(), error) {
 		}
 		return nil, nil, err
 	}
-	bm := &Manager{Dir: dir, Version: version}
-	if named := os.Getenv(secrets.EnvKeyFile); named != "" || fileExists(filepath.Join(dir, secrets.KeyFile)) {
-		key, err := secrets.LoadKey(dir, named)
-		if err != nil {
-			unlock()
-			return nil, nil, err
-		}
-		bm.CheckKey = func(p string) error { return secrets.CheckFile(p, key) }
-	}
-	if _, err := bm.AdoptMigrationCopies(); err != nil {
+	bm, err := OpenHeld(dir, version)
+	if err != nil {
 		unlock()
 		return nil, nil, err
 	}
 	return bm, unlock, nil
+}
+
+// OpenHeld is OpenDir for a caller that holds the config folder's lock.
+func OpenHeld(dir, version string) (*Manager, error) {
+	bm := &Manager{Dir: dir, Version: version}
+	if named := os.Getenv(secrets.EnvKeyFile); named != "" || fileExists(filepath.Join(dir, secrets.KeyFile)) {
+		key, err := secrets.LoadKey(dir, named)
+		if err != nil {
+			return nil, err
+		}
+		bm.CheckKey = func(p string) error { return secrets.CheckFile(p, key) }
+	}
+	if _, err := bm.AdoptMigrationCopies(); err != nil {
+		return nil, err
+	}
+	return bm, nil
 }
 
 // PutBack checks the backup name (the newest pre-update backup this build

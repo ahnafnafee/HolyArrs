@@ -335,6 +335,9 @@ func usenetDownload(t *testing.T) (*world, *Manager, int64, *removeSpy) {
 	if err := execSQL(w, `UPDATE downloaders SET protocol = 'usenet', writable = 1, clear_finished = 1`); err != nil {
 		t.Fatal(err)
 	}
+	if err := execSQL(w, `UPDATE slots SET state = 'in_library', active_download_id = NULL`); err != nil {
+		t.Fatal(err)
+	}
 	spy := &removeSpy{}
 	m.Engine = func(domain.Downloader) (Engine, error) { return spy, nil }
 	m.Forget(w.download(t, id).DownloaderID)

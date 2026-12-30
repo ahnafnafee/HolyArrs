@@ -11,7 +11,7 @@ import (
 // playbackPoster serves only a recorded poster, using the saved owner
 // credential server-side. The browser never supplies an upstream path.
 func (h *Handlers) playbackPoster(w http.ResponseWriter, r *http.Request) {
-	m, ok := h.playbackServer(w, r)
+	m, ok := h.playbackServerViewed(w, r)
 	if !ok {
 		return
 	}
@@ -47,15 +47,5 @@ func (h *Handlers) playbackPoster(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	kind := http.DetectContentType(art)
-	switch kind {
-	case "image/jpeg", "image/png", "image/webp", "image/gif":
-	default:
-		http.NotFound(w, r)
-		return
-	}
-	w.Header().Set("Content-Type", kind)
-	w.Header().Set("Cache-Control", "private, max-age=300")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = w.Write(art)
+	writePicture(w, r, art, "private, max-age=300")
 }

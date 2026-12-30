@@ -4,13 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"net/http"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
@@ -36,89 +38,6 @@ const (
 	homeSeasonDays  = 30 // New season: a season that started or starts within a month
 	homeCardsMax    = 20
 )
-
-// homeViewer is who looks at Home: a Kid, an owner (runs the Library) or
-// a member, and whether they decide other people's asks.
-type homeViewer struct {
-	Owner, Approver, Kid bool
-}
-
-// homeHas says which rows the server already knows to be empty. A row the
-// server does not fill (asks, approval) is listed and the web
-// app hides it when it has nothing.
-type homeHas struct {
-	Empty                                          bool // nothing in the Library and nobody asked yet
-	Attention, Arrived, NewSeason, Following, Soon bool
-}
-
-// homeRows is Home's row order for one viewer. Members never get the
-// owner rows; a Kid gets only Just arrived, their asks and new seasons;
-// an empty household gets one welcome card.
-func homeRows(v homeViewer, has homeHas) []string {
-	if has.Empty {
-		return []string{homeWelcome}
-	}
-	var out []string
-	add := func(row string, ok bool) {
-		if ok {
-			out = append(out, row)
-		}
-	}
-	if v.Kid {
-		add(homeArrived, has.Arrived)
-		add(homeAsks, true)
-		add(homeNewSeason, has.NewSeason)
-		return out
-	}
-	add(homeAttention, v.Owner && has.Attention)
-	add(homeArrived, has.Arrived)
-	add(homeApproval, v.Approver)
-	add(homeAsks, true)
-	add(homeNewSeason, has.NewSeason)
-	add(homeFollowing, has.Following)
-	add(homeSoon, has.Soon)
-	add(homeDiscover, true)
-	return out
-}
-
-// homeAlbum is one new album on an artist's Just arrived card.
-type homeAlbum struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Cover string `json:"cover"`
-}
-
-// HomeCard is one card on a Home row the server fills.
-type HomeCard struct {
-	Key      string      `json:"key"`
-	Kind     string      `json:"kind"`
-	TitleID  int64       `json:"title_id"`
-	Name     string      `json:"name"`
-	Year     *int        `json:"year,omitempty"`
-	Line     string      `json:"line,omitempty"`
-	Href     string      `json:"href"`
-	Backdrop string      `json:"backdrop,omitempty"`
-	Poster   string      `json:"poster,omitempty"`
-	Logo     string      `json:"logo,omitempty"`
-	Season   int         `json:"season,omitempty"`
-	Albums   []homeAlbum `json:"albums,omitempty"`
-	At       string      `json:"at,omitempty"`
-}
-
-type homeArt struct {
-	backdrop, poster, logo string
-}
-
-func homeArtOf(backdrop, logo string, artwork sql.NullString) homeArt {
-	a := homeArt{backdrop: backdrop, logo: logo}
-	var posters []string
-	if artwork.Valid && json.Unmarshal([]byte(artwork.String), &posters) == nil {
-		if links := ArtworkLinks(posters); len(links) > 0 {
-			a.poster = links[0]
-		}
-	}
-	return a
-}
 
 // home answers GET /api/v1/home: the row order for the signed-in person
 // and the rows only the server can fill (Just arrived, New season,
@@ -211,7 +130,10 @@ func (h *Handlers) homeAt(w http.ResponseWriter, r *http.Request, now time.Time)
 			})
 		}
 	}
-	run(func() (err error) { library, err = homeLibraryCounts(ctx, db, where, args, now, kinds); return })
+	run(func() (err error) {
+		library, err = h.cachedHomeLibraryCounts(ctx, where, args, now, kinds, max)
+		return
+	})
 	wg.Wait()
 	if firstErr != nil {
 		webserver.Internal(w, "discover", firstErr)
@@ -302,6 +224,13 @@ type homeLibraryKind struct {
 // that are on (a kind that is on but empty is all zeros). Dropped seasons,
 // albums and episodes, and albums left out of an artist, are not counted.
 func homeLibraryCounts(ctx context.Context, db *sql.DB, where string, args []any, now time.Time, kinds []string) (map[string]homeLibraryKind, error) {
+	out, _, err := homeLibraryCountsWithNextAir(ctx, db, where, args, database.FormatTime(now), kinds)
+	return out, err
+}
+
+// homeLibraryCountsWithNextAir runs the Library count query at nowStr and also
+// returns the earliest future episode air_date that can change Missing counts.
+func homeLibraryCountsWithNextAir(ctx context.Context, db *sql.DB, where string, args []any, nowStr string, kinds []string) (map[string]homeLibraryKind, string, error) {
 	out := map[string]homeLibraryKind{}
 	for _, k := range kinds {
 		out[k] = homeLibraryKind{}
@@ -319,11 +248,13 @@ func homeLibraryCounts(ctx context.Context, db *sql.DB, where string, args []any
 		SELECT t.kind, count(DISTINCT t.id),
 			count(DISTINCT CASE WHEN (p.kind = 'season' AND p.number > 0) OR p.kind = 'album' THEN p.id END),
 			count(i.id),
-			COALESCE(sum(s.state IN ('in_library', 'better_wanted')), 0),
+			COALESCE(sum(s.state IN ('in_library', 'better_wanted') AND f.state = 'present'), 0),
 			COALESCE(sum((s.state IN ('wanted', 'chosen') AND i.keep_up_to_date = 1 AND (i.kind != 'episode' OR i.air_date <= ?)) OR s.state IN ('searching', 'held', 'failed', 'needs_a_decision', 'rejected')), 0),
 			COALESCE(sum(s.state IN ('downloading', 'stalled', 'importing')), 0),
-			COALESCE(sum(CASE WHEN f.state = 'present' AND s.state IN ('in_library', 'better_wanted') THEN f.size END), 0),
-			COALESCE(sum(s.state = 'better_wanted'), 0)
+			-- A file that covers several episodes is one file: its size is added once, on its first slot.
+			COALESCE(sum(CASE WHEN f.state = 'present' AND s.state IN ('in_library', 'better_wanted') AND NOT EXISTS (SELECT 1 FROM slots s2 JOIN gi i2 ON i2.id = s2.item_id WHERE s2.file_id = f.id AND s2.id < s.id AND s2.state IN ('in_library', 'better_wanted')) THEN f.size END), 0),
+			COALESCE(sum(s.state = 'better_wanted'), 0),
+			COALESCE(min(CASE WHEN s.state IN ('wanted', 'chosen') AND i.keep_up_to_date = 1 AND i.kind = 'episode' AND i.air_date > ? THEN i.air_date END), '')
 		FROM titles t
 		LEFT JOIN gi i ON i.title_id = t.id
 		LEFT JOIN parts p ON p.id = i.part_id
@@ -331,39 +262,39 @@ func homeLibraryCounts(ctx context.Context, db *sql.DB, where string, args []any
 		LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = mv.id
 		LEFT JOIN files f ON f.id = s.file_id
 		WHERE `+where+`
-		GROUP BY t.kind`, append([]any{database.FormatTime(now)}, args...)...)
+		GROUP BY t.kind`, append([]any{nowStr, nowStr}, args...)...)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer rows.Close()
+	nextAir := ""
 	for rows.Next() {
-		var kind string
+		var kind, rowNext string
 		var c homeLibraryKind
-		if err := rows.Scan(&kind, &c.Titles, &c.Parts, &c.Items, &c.OnDisk, &c.Missing, &c.Downloading, &c.Size, &c.Better); err != nil {
-			return nil, err
+		if err := rows.Scan(&kind, &c.Titles, &c.Parts, &c.Items, &c.OnDisk, &c.Missing, &c.Downloading, &c.Size, &c.Better, &rowNext); err != nil {
+			return nil, "", err
 		}
 		out[kind] = c
+		if rowNext != "" && (nextAir == "" || rowNext < nextAir) {
+			nextAir = rowNext
+		}
 	}
-	return out, rows.Err()
+	return out, nextAir, rows.Err()
 }
 
 // homeArrivals is Just arrived: the latest additions, newest first, never
 // empty while the Library has files (the row's title says how fresh). A show is one card that says what is new, an
-// artist is one card with its new albums, a movie is one card. Only files
-// from the last two weeks count as new; an older title still fills the row
-// with a plain line (Movie, Show, Music).
+// artist is one card with its new albums, a movie is one card. Each item goes
+// by when its first file came, which a better copy keeps
+// (homeRedateBetterCopies), and only those from the last two weeks count as
+// new; an older title still fills the row with a plain line (Movie, Show,
+// Music).
 func homeArrivals(ctx context.Context, db *sql.DB, where string, args []any, now time.Time) ([]HomeCard, error) {
 	cut := database.FormatTime(now.AddDate(0, 0, -homeArrivedDays))
-	rows, err := db.QueryContext(ctx, `SELECT t.id, t.kind, t.name, t.year, t.backdrop, t.logo, t.artwork, t.created_at,
-			i.id, COALESCE(p.id, 0), COALESCE(p.number, 0), COALESCE(p.name, ''), f.added_at
-		FROM slots s JOIN files f ON f.id = s.file_id JOIN items i ON i.id = s.item_id
-		JOIN titles t ON t.id = i.title_id LEFT JOIN parts p ON p.id = i.part_id
-		WHERE f.state = 'present' AND f.role = 'main' AND `+where+`
-		ORDER BY f.added_at DESC LIMIT 2000`, args...)
+	arrivalRows, err := homeFirstArrivals(ctx, db, where, args, cut)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	type part struct {
 		number int
 		name   string
@@ -377,38 +308,35 @@ func homeArrivals(ctx context.Context, db *sql.DB, where string, args []any, now
 	}
 	groups := map[int64]*group{}
 	var order []int64
-	for rows.Next() {
-		var c HomeCard
-		var backdrop, logo, created, at, partName string
-		var art sql.NullString
-		var itemID, partID int64
-		var number int
-		if err := rows.Scan(&c.TitleID, &c.Kind, &c.Name, &c.Year, &backdrop, &logo, &art, &created, &itemID, &partID, &number, &partName, &at); err != nil {
-			return nil, err
-		}
-		g := groups[c.TitleID]
+	for _, r := range arrivalRows {
+		g := groups[r.TitleID]
 		if g == nil {
-			ha := homeArtOf(backdrop, logo, art)
-			c.Backdrop, c.Poster, c.Logo, c.At = ha.backdrop, ha.poster, ha.logo, at
-			g = &group{card: c, created: created, parts: map[int64]*part{}}
-			groups[c.TitleID] = g
-			order = append(order, c.TitleID)
+			ha := homeArtOf(r.Backdrop, r.Logo, r.Art)
+			c := HomeCard{
+				TitleID:  r.TitleID,
+				Kind:     r.Kind,
+				Name:     r.Name,
+				Year:     r.Year,
+				Backdrop: ha.backdrop,
+				Poster:   ha.poster,
+				Logo:     ha.logo,
+				At:       r.At,
+			}
+			g = &group{card: c, created: r.Created, parts: map[int64]*part{}}
+			groups[r.TitleID] = g
+			order = append(order, r.TitleID)
 		}
-		if at < cut {
+		if r.At < cut {
 			continue // an older file keeps its title on the row but is not new
 		}
-		p := g.parts[partID]
+		p := g.parts[r.PartID]
 		if p == nil {
-			p = &part{number: number, name: partName, items: map[int64]bool{}}
-			g.parts[partID] = p
-			g.order = append(g.order, partID)
+			p = &part{number: r.Number, name: r.PartName, items: map[int64]bool{}}
+			g.parts[r.PartID] = p
+			g.order = append(g.order, r.PartID)
 		}
-		p.items[itemID] = true
+		p.items[r.ItemID] = true
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	rows.Close()
 	// Pre-fetch aired episode counts for all show cards in one query instead of
 	// running one query per show card.
 	if len(order) > homeCardsMax {
@@ -506,32 +434,6 @@ func homeArrivals(ctx context.Context, db *sql.DB, where string, args []any, now
 		out = append(out, c)
 	}
 	return out, nil
-}
-
-// homeShowLine says what is new on a show: the whole show, a whole season
-// or some episodes of the season.
-func homeShowLine(newShow bool, season, fresh, inSeason int) string {
-	switch {
-	case newShow:
-		return "New show"
-	case fresh > 1 && fresh >= inSeason:
-		return fmt.Sprintf("Season %d added", season)
-	case fresh == 1:
-		return fmt.Sprintf("S%d · 1 new episode", season)
-	default:
-		return fmt.Sprintf("S%d · %d new episodes", season, fresh)
-	}
-}
-
-// homeArtistLine names an artist's new albums: the album, or how many.
-func homeArtistLine(n int, albums []homeAlbum) string {
-	switch {
-	case n == 1:
-		return albums[0].Name
-	case n > 1:
-		return fmt.Sprintf("%d new albums", n)
-	}
-	return "New music"
 }
 
 // homeNewSeasons is New season of a show you have: a later season of a
@@ -718,51 +620,138 @@ func homeComingSoonSQL(where string) string {
 		GROUP BY t.id ORDER BY min(x.at), t.id LIMIT ?`
 }
 
-// homeAirDay is the day an episode airs (YYYY-MM-DD) and the time Home sends
-// for it. A timed episode is shown on the server's local day and sent with
-// its offset, so its first ten characters are that day. A day-only episode
-// is stored at the start of its day (midnight UTC), so its own air day is
-// used and sent as it is.
-func homeAirDay(at string, timed bool, airDay string, loc *time.Location) (day, sent string) {
-	t, err := time.Parse(time.RFC3339, at)
-	switch {
-	case timed && err == nil:
-		t = t.In(loc)
-		return t.Format("2006-01-02"), t.Format(time.RFC3339)
-	case !timed && len(airDay) >= 10:
-		return airDay[:10], airDay[:10]
-	case !timed && err == nil:
-		d := t.UTC().Format("2006-01-02")
-		return d, d
-	}
-	return at[:min(len(at), 10)], at
+const (
+	homeArrivalsLimit       = 2000
+	homeArrivalsProbeFiles  = 4000
+	homeArrivalsSampleFiles = 200
+	homeArrivalsSelect      = `SELECT t.id, t.kind, t.name, t.year, t.backdrop, t.logo, t.artwork, t.created_at,
+		i.id, COALESCE(p.id, 0), COALESCE(p.number, 0), COALESCE(p.name, ''), f.added_at`
+	homeArrivalsCutoffSQL = `SELECT added_at FROM files WHERE state = 'present' AND role = 'main' ORDER BY added_at DESC LIMIT 1 OFFSET ?`
+)
+
+type homeArrivalRow struct {
+	TitleID  int64
+	Kind     string
+	Name     string
+	Year     *int
+	Backdrop string
+	Logo     string
+	Art      sql.NullString
+	Created  string
+	ItemID   int64
+	PartID   int64
+	Number   int
+	PartName string
+	At       string
 }
 
-// homeDayLabel writes a YYYY-MM-DD day as "Jan 2", or leaves it as it is.
-func homeDayLabel(day string) string {
-	if t, err := time.Parse("2006-01-02", day); err == nil {
-		return t.Format("Jan 2")
-	}
-	return day
+// homeArrivalsSampleSQL counts the view's rows among the newest files
+// (added_at >= the sample cutoff).
+func homeArrivalsSampleSQL(where string) string {
+	return `SELECT count(*) FROM files f
+		CROSS JOIN slots s ON s.file_id = f.id
+		CROSS JOIN items i ON i.id = s.item_id
+		CROSS JOIN titles t ON t.id = i.title_id
+		WHERE f.added_at >= ? AND f.state = 'present' AND f.role = 'main' AND ` + where
 }
 
-// homeNames puts the cards' movie and show names in the asking page's
-// language, like the Library and Explore.
-func (h *Handlers) homeNames(r *http.Request, rows ...[]HomeCard) {
-	var ids []int64
-	for _, cs := range rows {
-		for _, c := range cs {
-			if c.Kind == "movie" || c.Kind == "show" {
-				ids = append(ids, c.TitleID)
-			}
-		}
+func homeArrivalsExistsSQL(where string) string {
+	return `SELECT 1 FROM titles t WHERE ` + where + ` LIMIT 1`
+}
+
+func homeArrivalsFilesSQL(where string, bounded bool) string {
+	bound := ""
+	if bounded {
+		bound = "f.added_at > ? AND "
 	}
-	names := h.localNames(r, ids)
-	for _, cs := range rows {
-		for i := range cs {
-			if n, ok := names[cs[i].TitleID]; ok && (cs[i].Kind == "movie" || cs[i].Kind == "show") {
-				cs[i].Name = n
-			}
-		}
+	return homeArrivalsSelect + `
+		FROM files f
+		CROSS JOIN slots s ON s.file_id = f.id
+		CROSS JOIN items i ON i.id = s.item_id
+		CROSS JOIN titles t ON t.id = i.title_id
+		LEFT JOIN parts p ON p.id = i.part_id
+		WHERE ` + bound + `f.state = 'present' AND f.role = 'main' AND ` + where + `
+		ORDER BY f.added_at DESC, s.id DESC LIMIT 2000`
+}
+
+func homeArrivalsTitlesSQL(where string) string {
+	return homeArrivalsSelect + `
+		FROM slots s JOIN files f ON f.id = s.file_id JOIN items i ON i.id = s.item_id
+		JOIN titles t ON t.id = i.title_id LEFT JOIN parts p ON p.id = i.part_id
+		WHERE f.state = 'present' AND f.role = 'main' AND ` + where + `
+		ORDER BY f.added_at DESC, s.id DESC LIMIT 2000`
+}
+
+// homeArrivalsRows loads up to homeArrivalsLimit newest present main-file
+// slot rows matching where, preferring a bounded files-first probe over the
+// covering files_added_at index and falling back to titles-first when the
+// filter is too narrow to fill 2000 rows from the newest 4000 files.
+func homeArrivalsRows(ctx context.Context, db *sql.DB, where string, args []any) ([]homeArrivalRow, error) {
+	var one int
+	err := db.QueryRowContext(ctx, homeArrivalsExistsSQL(where), args...).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
 	}
+	if err != nil {
+		return nil, err
+	}
+
+	var cutAt string
+	err = db.QueryRowContext(ctx, homeArrivalsCutoffSQL, homeArrivalsProbeFiles).Scan(&cutAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return scanHomeArrivalRows(ctx, db, homeArrivalsFilesSQL(where, false), args...)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	// A view that matches few of the newest files (a Kid rating, Movies
+	// only while shows keep arriving) would walk the whole probe for
+	// nothing; a small sample of the newest files says so first.
+	var sampleAt string
+	if err := db.QueryRowContext(ctx, homeArrivalsCutoffSQL, homeArrivalsSampleFiles).Scan(&sampleAt); err != nil {
+		return nil, err
+	}
+	var hits int
+	if err := db.QueryRowContext(ctx, homeArrivalsSampleSQL(where), append([]any{sampleAt}, args...)...).Scan(&hits); err != nil {
+		return nil, err
+	}
+	if hits*homeArrivalsProbeFiles < homeArrivalsLimit*homeArrivalsSampleFiles {
+		return scanHomeArrivalRows(ctx, db, homeArrivalsTitlesSQL(where), args...)
+	}
+
+	boundedArgs := make([]any, 0, 1+len(args))
+	boundedArgs = append(boundedArgs, cutAt)
+	boundedArgs = append(boundedArgs, args...)
+	rows, err := scanHomeArrivalRows(ctx, db, homeArrivalsFilesSQL(where, true), boundedArgs...)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == homeArrivalsLimit {
+		return rows, nil
+	}
+	return scanHomeArrivalRows(ctx, db, homeArrivalsTitlesSQL(where), args...)
+}
+
+func scanHomeArrivalRows(ctx context.Context, db *sql.DB, query string, args ...any) ([]homeArrivalRow, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	var out []homeArrivalRow
+	for rows.Next() {
+		var r homeArrivalRow
+		if err := rows.Scan(&r.TitleID, &r.Kind, &r.Name, &r.Year, &r.Backdrop, &r.Logo, &r.Art, &r.Created, &r.ItemID, &r.PartID, &r.Number, &r.PartName, &r.At); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

@@ -118,3 +118,33 @@ func TestTVDBOrTMDBOrder(t *testing.T) {
 		}
 	}
 }
+
+// A search result's seasons and status cost one request, through the source
+// the app wires too.
+func TestHostedTVDBSummaryIsOneRequest(t *testing.T) {
+	var asked []string
+	body := `{"tvdb_id":5,"status":"Ended","episodes":[{"tvdb_id":1,"season":1,"episode":1},{"tvdb_id":2,"season":1,"episode":2},{"tvdb_id":3,"season":0,"episode":1},{"tvdb_id":4,"season":-1}]}`
+	p := hostedTVDBServer(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		_, _ = w.Write([]byte(body))
+	})
+	sh, err := TVDBOrTMDB{TVDB: &TVDB{}, Hosted: p}.ShowSummary(context.Background(), "tvdb:5")
+	if err != nil || sh.Status != "ended" || len(sh.Seasons) != 2 || sh.Seasons[0].Number != 1 || sh.Seasons[1].Number != 0 {
+		t.Fatalf("%+v %v", sh, err)
+	}
+	if len(asked) != 1 || asked[0] != "/metadata/v1/shows/tvdb/5/episodes" {
+		t.Fatalf("asked %v", asked)
+	}
+	body = `{"episodes":[]}`
+	if sh, err = p.ShowSummary(context.Background(), "tvdb:5"); err != nil || sh.Status != "" || len(sh.Seasons) != 0 {
+		t.Fatalf("no episodes: %+v %v", sh, err)
+	}
+	for _, id := range []string{"tmdb:5", "tvdb:0", "tvdb:x", "5"} {
+		if _, err := p.ShowSummary(context.Background(), id); err == nil {
+			t.Errorf("%s must not be asked", id)
+		}
+	}
+	if len(asked) != 2 {
+		t.Fatalf("asked %v", asked)
+	}
+}

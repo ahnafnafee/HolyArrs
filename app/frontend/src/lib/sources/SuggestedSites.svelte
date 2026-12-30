@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Built-in sites to add with one press: a few suggested ones first, then every other built-in site,
 	// for someone who has no Sources yet or is adding one.
+	import ExperimentalBadge from './ExperimentalBadge.svelte';
 	import Button from '../ui/Button.svelte';
 	import SegmentedControl from '../ui/SegmentedControl.svelte';
 	import { api } from '../core/api.ts';
@@ -8,6 +9,7 @@
 	import { onMount, tick } from 'svelte';
 	import { addSite, siteFacts } from './add-site.ts';
 	import { siteChoices, siteFits, type SiteChoice, type SiteFilter } from './api.ts';
+	import { followSites, loadSites, siteList } from './site-list.svelte.ts';
 	import type { SourceView } from './types.ts';
 
 	// compact shows only the suggested names on one wrapping row, for the setup card that fits without scrolling.
@@ -31,13 +33,18 @@
 		{ value: 'anime', label: t('sources.suggest.anime') }
 	]);
 
-	onMount(async () => {
+	onMount(() => {
+		void loadSites().catch(() => {});
+		void readSources();
+		return followSites();
+	});
+	async function readSources() {
 		try {
 			have = (await api.get<{ sources: SourceView[] }>('/sources')).sources;
 		} catch {
 			have = null;
 		}
-	});
+	}
 
 	function press(s: SiteChoice) {
 		if (s.key) onpick?.(s.id);
@@ -63,7 +70,7 @@
 {#snippet site(s: SiteChoice)}
 	<li>
 		<Button icon={s.key ? 'chevronRight' : 'plus'} size={compact ? 'sm' : 'md'} disabled={!!adding} busy={adding === s.id} onclick={() => press(s)} data-testid="suggest-{s.id}">
-			<b>{s.name}</b>
+			<b>{s.name}{#if siteList.facts[s.id]?.experimental}{' '}<ExperimentalBadge />{/if}</b>
 			{#if !compact}<small>{siteFacts(s)}</small>{/if}
 		</Button>
 	</li>

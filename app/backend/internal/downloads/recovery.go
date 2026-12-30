@@ -224,8 +224,8 @@ func (m *Manager) resendOne(ctx context.Context, d domain.Downloader, c failedSe
 	if alive && m.Resend != nil {
 		if err := m.Resend(ctx, c.slotID, c.releaseID); err != nil {
 			// The Slot moved on (or was chosen again with its season pack), or the
-			// Release was turned down meanwhile.
-			if !errors.Is(err, sources.ErrBusy) {
+			// Release was turned down meanwhile, or it waits for its Source's picks limit.
+			if !errors.Is(err, sources.ErrBusy) && !errors.Is(err, sources.ErrHeldForRoom) {
 				log.Printf("downloads: not sending Release %d again for Slot %d: %v", c.releaseID, c.slotID, err)
 			}
 			return

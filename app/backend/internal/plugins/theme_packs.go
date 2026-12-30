@@ -110,6 +110,10 @@ type themeInstalled struct {
 type ThemePackRow struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Author and Description say who made a listed pack and what it is, before
+	// it is installed; empty when not known. They come from stats.json.
+	Author      string `json:"author,omitempty"`
+	Description string `json:"description,omitempty"`
 	// State is installed, available or needs_app.
 	State     string `json:"state"`
 	Version   string `json:"version,omitempty"`
@@ -173,6 +177,10 @@ func (t *ThemePacks) List(ctx context.Context) ThemePackList {
 			}
 			if s, ok := stats[en.ID]; ok {
 				row.Downloads = s.Downloads
+				// A file added by hand may be another theme with a listed id.
+				if row.Source != themeSourceHand {
+					row.Author, row.Description = accounts.ThemeCredit(s.Author, s.Description)
+				}
 				if s.Listed != "" || s.Week != nil {
 					row.Stats = &ThemePackStats{Listed: s.Listed, Week: s.Week}
 				}
@@ -209,7 +217,7 @@ func (t *ThemePacks) Install(ctx context.Context, id string) error {
 		return fmt.Errorf("%s is already being installed", id)
 	}
 	defer t.release(id)
-	en, packed, err := t.fetchListed(ctx, id, func(en Entry) bool {
+	en, packed, err := t.fetchListed(ctx, t.fetcher(), id, func(en Entry) bool {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		cur, had := t.load().Packs[id]
@@ -221,10 +229,10 @@ func (t *ThemePacks) Install(ctx context.Context, id string) error {
 	return t.keep(packed, id, en.Version, themeSourceRepo)
 }
 
-// fetchListed downloads the newest listed pack for id and checks it against
+// fetchListed downloads the newest listed pack for id with from and checks it against
 // the signed list's hash. When have says the listed entry is already held,
 // nothing is downloaded and the pack is nil.
-func (t *ThemePacks) fetchListed(ctx context.Context, id string, have func(Entry) bool) (Entry, []byte, error) {
+func (t *ThemePacks) fetchListed(ctx context.Context, from *Engine, id string, have func(Entry) bool) (Entry, []byte, error) {
 	list, err := t.fetchList(ctx)
 	if err != nil {
 		return Entry{}, nil, err
@@ -253,7 +261,7 @@ func (t *ThemePacks) fetchListed(ctx context.Context, id string, have func(Entry
 		}
 		rel = "themes/" + id + "-" + en.Version + ext
 	}
-	body, err := t.fetcher().fetchBody(ctx, rel, maxThemePack)
+	body, err := from.fetchBody(ctx, rel, maxThemePack)
 	if err != nil {
 		return en, nil, err
 	}

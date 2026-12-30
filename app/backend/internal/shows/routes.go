@@ -133,6 +133,9 @@ func (h *SeasonHandlers) Routes(m *http.ServeMux) {
 // KeepHelp is the help text for a keep_up_to_date change.
 const KeepHelp = `send {"keep_up_to_date": true or false}`
 
+// seasonHelp is the body of PUT /titles/{id}/seasons/{number}.
+const seasonHelp = `send {"keep_up_to_date": true or false}, {"other_names": [{"name": "Big Bang Mission"}]} or both`
+
 // EpisodeKeepHelp is the body of PUT /episodes/{id}.
 const EpisodeKeepHelp = `send {"keep_up_to_date": true or false}, with optional "version_id" to choose for that Version alone ("keep_up_to_date": null follows the episode again)`
 
@@ -167,7 +170,7 @@ func (h *SeasonHandlers) listEpisodeGroups(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	groups := []metadata.EpisodeGroupInfo{}
-	if tmdb := t.SourceIDs["tmdb"]; tmdb != "" && t.MetadataSource == "tmdb" && h.Lib != nil && h.Lib.EpisodeGroups != nil {
+	if tmdb := t.TrustedTMDB(); tmdb != "" && t.MetadataSource == "tmdb" && h.Lib != nil && h.Lib.EpisodeGroups != nil {
 		gs, err := h.Lib.EpisodeGroups.EpisodeGroups(r.Context(), tmdb)
 		switch {
 		case errors.Is(err, metadata.ErrShowNotFound), errors.Is(err, metadata.ErrNotFound):
@@ -196,18 +199,27 @@ func (h *SeasonHandlers) setSeason(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		KeepUpToDate *bool `json:"keep_up_to_date"`
+		KeepUpToDate *bool                    `json:"keep_up_to_date"`
+		OtherNames   *[]mediafiles.SeasonWord `json:"other_names"`
 	}
-	if !webserver.Decode(w, r, &body, KeepHelp) {
+	if !webserver.Decode(w, r, &body, seasonHelp) {
 		return
 	}
-	if body.KeepUpToDate == nil {
-		webserver.Fail(w, http.StatusBadRequest, KeepHelp)
+	if body.KeepUpToDate == nil && body.OtherNames == nil {
+		webserver.Fail(w, http.StatusBadRequest, seasonHelp)
 		return
 	}
-	if err := New(h.Lib).TickSeason(r.Context(), t.ID, n, *body.KeepUpToDate, actor(r)); err != nil {
-		h.Fail(w, err)
-		return
+	if body.OtherNames != nil {
+		if err := New(h.Lib).SetSeasonWords(r.Context(), t.ID, n, *body.OtherNames, actor(r)); err != nil {
+			h.Fail(w, err)
+			return
+		}
+	}
+	if body.KeepUpToDate != nil {
+		if err := New(h.Lib).TickSeason(r.Context(), t.ID, n, *body.KeepUpToDate, actor(r)); err != nil {
+			h.Fail(w, err)
+			return
+		}
 	}
 	ss, err := Seasons(r.Context(), h.Store.Read(), t.ID, time.Now())
 	if err != nil {

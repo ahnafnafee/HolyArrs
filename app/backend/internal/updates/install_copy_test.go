@@ -73,7 +73,7 @@ func TestImageNotOfferedWithoutCopyAfterMigration(t *testing.T) {
 	if got := in.Previous("1.2.0"); got != "" {
 		t.Fatalf("offered %q with no database copy", got)
 	}
-	if err := in.GoBack(); err == nil || n != 0 {
+	if err := in.GoBack(context.Background(), nil); err == nil || n != 0 {
 		t.Fatal("went back onto a changed database with no copy")
 	}
 	writeFile(t, v.app(filepath.Join("dbcopy", database.MainFile)), "before")

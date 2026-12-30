@@ -2,8 +2,11 @@ package downloads
 
 import (
 	"context"
+	"encoding/base32"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -11,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
 type fakeTransmission struct {
@@ -151,6 +156,75 @@ func (f *fakeTransmission) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func TestTransmissionConformance(t *testing.T) {
 	for _, modern := range []bool{false, true} {
 		t.Run(strconv.FormatBool(modern), func(t *testing.T) { c, _ := newTransmissionHarness(t, modern); runConformance(t, c) })
+	}
+}
+
+func TestTransmissionMagnetHashForms(t *testing.T) {
+	raw, err := hex.DecodeString(hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b32 := base32.StdEncoding.EncodeToString(raw)
+	other := base32.StdEncoding.EncodeToString(make([]byte, 20))
+	for _, tc := range []struct {
+		name, xt string
+		sent     bool
+	}{
+		{"hex", hash, true},
+		{"base32", b32, true},
+		{"lowercase base32", strings.ToLower(b32), true},
+		{"another hex hash", strings.Repeat("0", 40), false},
+		{"another base32 hash", other, false},
+		{"unreadable hash", strings.Repeat("1", 32), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, f := newTransmissionHarness(t, true)
+			r := c.release
+			r.URL = "magnet:?xt=urn:btih:" + tc.xt + "&dn=lab"
+			id, err := c.engine.Add(context.Background(), r)
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if !tc.sent {
+				if err == nil || f.adds != 0 {
+					t.Fatalf("Add = %q, %v after %d adds, want a refusal and none", id, err, f.adds)
+				}
+				return
+			}
+			if err != nil || id != hash || f.adds != 1 || f.lastAdd["filename"] != r.URL {
+				t.Fatalf("Add = %q, %v after %d adds, sent %v", id, err, f.adds, f.lastAdd["filename"])
+			}
+		})
+	}
+}
+
+func TestTransmissionMagnetWithoutReleaseHash(t *testing.T) {
+	raw, err := hex.DecodeString(hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, xt := range map[string]string{"hex": hash, "base32": base32.StdEncoding.EncodeToString(raw)} {
+		t.Run(name, func(t *testing.T) {
+			c, f := newTransmissionHarness(t, true)
+			r := c.release
+			r.InfoHash, r.URL = "", "magnet:?xt=urn:btih:"+xt+"&dn=lab"
+			r.Skip = map[string]bool{hash: true}
+			if id, err := c.engine.Add(context.Background(), r); err == nil {
+				t.Fatalf("Add = %q for a torrent of another download, want a refusal", id)
+			}
+			r.Skip = nil
+			id, err := c.engine.Add(context.Background(), r)
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if err != nil || id != hash || f.adds != 1 {
+				t.Fatalf("Add = %q, %v after %d adds, want %q after one", id, err, f.adds, hash)
+			}
+		})
+	}
+	c, f := newTransmissionHarness(t, true)
+	r := c.release
+	r.InfoHash, r.URL = "", "magnet:?xt=urn:btih:unreadable&dn=lab"
+	if id, err := c.engine.Add(context.Background(), r); err == nil || f.adds != 0 {
+		t.Fatalf("Add = %q, %v after %d adds, want a refusal and none", id, err, f.adds)
 	}
 }
 
@@ -471,3 +545,74 @@ func newTransmissionHarness(t *testing.T, modern bool) (conformance, *fakeTransm
 }
 
 func transmissionHarness(t *testing.T) conformance { c, _ := newTransmissionHarness(t, true); return c }
+
+func TestTransmissionSetSeedGoal(t *testing.T) {
+	for _, modern := range []bool{false, true} {
+		name := "legacy"
+		if modern {
+			name = "modern"
+		}
+		t.Run(name, func(t *testing.T) {
+			var got map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				_ = json.Unmarshal(b, &got)
+				if modern {
+					_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{}}`))
+				} else {
+					_, _ = w.Write([]byte(`{"tag":1,"result":"success"}`))
+				}
+			}))
+			defer srv.Close()
+			tr := NewTransmission(srv.URL, "", "", nil)
+			tr.modern = modern
+			ratio, minutes := 2.25, 4320
+			if err := tr.setSeedGoal(context.Background(), strings.ToUpper(hash), domain.SeedGoal{Ratio: &ratio, Minutes: &minutes}); err != nil {
+				t.Fatal(err)
+			}
+			wantMethod, wantArgsKey, wantRatioKey, wantModeKey, wantIdleKey, wantIdleModeKey := "torrent-set", "arguments", "seedRatioLimit", "seedRatioMode", "seedIdleLimit", "seedIdleMode"
+			if modern {
+				wantMethod, wantArgsKey, wantRatioKey, wantModeKey, wantIdleKey, wantIdleModeKey = "torrent_set", "params", "seed_ratio_limit", "seed_ratio_mode", "seed_idle_limit", "seed_idle_mode"
+			}
+			if got["method"] != wantMethod {
+				t.Fatalf("method = %v, want %s", got["method"], wantMethod)
+			}
+			args, _ := got[wantArgsKey].(map[string]any)
+			ids, _ := args["ids"].([]any)
+			if len(ids) != 1 || ids[0] != hash {
+				t.Fatalf("ids = %v, want [%s]", args["ids"], hash)
+			}
+			if args[wantRatioKey] != 2.25 || args[wantModeKey] != float64(1) || args[wantIdleKey] != float64(4320) || args[wantIdleModeKey] != float64(1) {
+				t.Fatalf("args = %v", args)
+			}
+			// Ratio only: the idle limit stays on the client's own setting.
+			got = nil
+			if err := tr.setSeedGoal(context.Background(), hash, domain.SeedGoal{Ratio: &ratio}); err != nil {
+				t.Fatal(err)
+			}
+			args, _ = got[wantArgsKey].(map[string]any)
+			if _, ok := args[wantIdleKey]; ok || args[wantRatioKey] != 2.25 {
+				t.Fatalf("ratio-only args = %v", args)
+			}
+			// Transmission keeps minutes in 16 bits: a longer time is no limit.
+			for minutes, want := range map[int]float64{65535: 1, 65536: 2, 525600: 2} {
+				got = nil
+				if err := tr.setSeedGoal(context.Background(), hash, domain.SeedGoal{Minutes: &minutes}); err != nil {
+					t.Fatal(err)
+				}
+				args, _ = got[wantArgsKey].(map[string]any)
+				if _, sent := args[wantIdleKey]; args[wantIdleModeKey] != want || sent != (want == 1) {
+					t.Fatalf("%d minutes: args = %v", minutes, args)
+				}
+			}
+			// Nothing to set: no call at all.
+			got = nil
+			if err := tr.setSeedGoal(context.Background(), hash, domain.SeedGoal{}); err != nil || got != nil {
+				t.Fatalf("empty goal sent %v (err=%v)", got, err)
+			}
+			if err := tr.setSeedGoal(context.Background(), "bad", domain.SeedGoal{Ratio: &ratio}); !errors.Is(err, errBadHash) {
+				t.Fatalf("bad hash err = %v, want errBadHash", err)
+			}
+		})
+	}
+}

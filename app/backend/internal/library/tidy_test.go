@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -173,6 +174,13 @@ func TestTidyConflicts(t *testing.T) {
 	if err != nil || len(res.Failed) != 1 || readBody(t, filepath.Join(lib, "Drama", "Ronin (1998).mkv")) != "new" {
 		t.Fatalf("undo %+v %v", res, err)
 	}
+	// It is offered again once the old place is free.
+	if p2, _ := PlanTidy(ctx, s.Read(), lf.ID); p2.UndoFiles != 0 {
+		t.Fatalf("offers a file it cannot put back: %d", p2.UndoFiles)
+	}
+	if err := os.Remove(filepath.Join(lib, "Drama", "Ronin (1998).mkv")); err != nil {
+		t.Fatal(err)
+	}
 	if p2, _ := PlanTidy(ctx, s.Read(), lf.ID); p2.UndoFiles != 1 {
 		t.Fatalf("left to undo %d", p2.UndoFiles)
 	}
@@ -238,4 +246,219 @@ func TestTidyRoutes(t *testing.T) {
 	}
 	do("POST", base+"/undo", "", http.StatusConflict)
 	do("GET", "/api/v1/library-folders/999/tidy", "", http.StatusNotFound)
+}
+
+func TestTidyKeepsExtrasAndSamplesMarked(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("same extension trailer keeps marker and movie gets folder name", func(t *testing.T) {
+		s := open(t)
+		lf := addFolder(t, s)
+		lib := lf.Path
+		writeFile(t, filepath.Join(lib, "Heat (1995)-trailer.mp4"), "tr")
+		writeFile(t, filepath.Join(lib, "Heat.1995.1080p.BluRay.x264-GRP.mp4"), "mv")
+		writeFile(t, filepath.Join(lib, "Alien (1979).mkv"), "al")
+
+		p, err := PlanTidy(ctx, s.Read(), lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Moves) != 2 || len(p.Blocked) != 0 || len(p.Unmatched) != 0 {
+			t.Fatalf("plan %+v", p)
+		}
+		got := map[string]TidyMove{}
+		for _, m := range p.Moves {
+			got[m.From] = m
+		}
+		heat, ok := got["Heat.1995.1080p.BluRay.x264-GRP.mp4"]
+		if !ok || heat.To != "Heat (1995)/Heat (1995).mp4" {
+			t.Fatalf("heat move %+v (all=%+v)", heat, p.Moves)
+		}
+		if len(heat.Files) != 1 || heat.Files[0].From != "Heat (1995)-trailer.mp4" || heat.Files[0].To != "Heat (1995)/Heat (1995)-trailer.mp4" {
+			t.Fatalf("heat extras %+v", heat.Files)
+		}
+
+		res, err := ApplyTidy(ctx, s, lf.ID, p.Hash, domain.System)
+		if err != nil || res.Moved != 3 || len(res.Failed) != 0 {
+			t.Fatalf("apply %+v %v", res, err)
+		}
+		if readBody(t, filepath.Join(lib, "Heat (1995)", "Heat (1995).mp4")) != "mv" ||
+			readBody(t, filepath.Join(lib, "Heat (1995)", "Heat (1995)-trailer.mp4")) != "tr" {
+			t.Fatal("movie/trailer contents swapped or missing")
+		}
+		ap, err := PlanAdopt(ctx, s.Read(), adoptTMDB, lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m := byFolder(ap)["Heat (1995)"].Main; m != "Heat (1995)/Heat (1995).mp4" {
+			t.Fatalf("adopt main %q", m)
+		}
+		if res, err := UndoTidy(ctx, s, lf.ID, domain.System); err != nil || res.Moved != 3 {
+			t.Fatalf("undo %+v %v", res, err)
+		}
+		if readBody(t, filepath.Join(lib, "Heat.1995.1080p.BluRay.x264-GRP.mp4")) != "mv" ||
+			readBody(t, filepath.Join(lib, "Heat (1995)-trailer.mp4")) != "tr" {
+			t.Fatal("undo did not restore original files")
+		}
+	})
+
+	t.Run("different extension sample dot-trailer and trailer subtitle", func(t *testing.T) {
+		s := open(t)
+		lf := addFolder(t, s)
+		lib := lf.Path
+		writeFile(t, filepath.Join(lib, "Heat.1995.1080p.BluRay.x264-GRP.mkv"), "mv")
+		writeFile(t, filepath.Join(lib, "Heat (1995)-trailer.mp4"), "tr")
+		writeFile(t, filepath.Join(lib, "Heat (1995)-trailer.en.srt"), "sub")
+		writeFile(t, filepath.Join(lib, "Heat (1995)-sample.mp4"), "smp")
+		writeFile(t, filepath.Join(lib, "Heat.1995.trailer.mp4"), "dtr")
+		writeFile(t, filepath.Join(lib, "Alien (1979).mkv"), "al")
+
+		p, err := PlanTidy(ctx, s.Read(), lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Moves) != 2 || len(p.Blocked) != 0 || len(p.Unmatched) != 0 {
+			t.Fatalf("plan %+v", p)
+		}
+		var heat TidyMove
+		for _, m := range p.Moves {
+			if m.From == "Heat.1995.1080p.BluRay.x264-GRP.mkv" {
+				heat = m
+			}
+		}
+		if heat.To != "Heat (1995)/Heat (1995).mkv" {
+			t.Fatalf("heat move %+v", heat)
+		}
+		want := map[string]string{
+			"Heat (1995)-trailer.mp4":    "Heat (1995)/Heat (1995)-trailer.mp4",
+			"Heat (1995)-trailer.en.srt": "Heat (1995)/Heat (1995)-trailer.en.srt",
+			"Heat (1995)-sample.mp4":     "Heat (1995)/Heat (1995)-sample.mp4",
+			"Heat.1995.trailer.mp4":      "Heat (1995)/Heat.1995.trailer.mp4",
+		}
+		if len(heat.Files) != len(want) {
+			t.Fatalf("heat extras %+v, want %d files", heat.Files, len(want))
+		}
+		for _, f := range heat.Files {
+			if want[f.From] != f.To {
+				t.Fatalf("extra %+v, want %q", f, want[f.From])
+			}
+		}
+	})
+
+	t.Run("orphan extra and looseMovies count", func(t *testing.T) {
+		s := open(t)
+		lf := addFolder(t, s)
+		lib := lf.Path
+		writeFile(t, filepath.Join(lib, "Alien (1979).mkv"), "al")
+		writeFile(t, filepath.Join(lib, "Heat (1995)-trailer.mp4"), "tr")
+
+		if got := LooseMovieCount(lib, []string{""}, tidyKept{}); got != 1 {
+			t.Fatalf("LooseMovieCount = %d, want 1", got)
+		}
+		p, err := PlanTidy(ctx, s.Read(), lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Moves) != 1 || p.Moves[0].From != "Alien (1979).mkv" || len(p.Moves[0].Files) != 0 || len(p.Unmatched) != 0 {
+			t.Fatalf("expected only Alien to move, got %+v", p)
+		}
+
+		writeFile(t, filepath.Join(lib, "Ronin (1998).mkv"), "rn")
+		writeFile(t, filepath.Join(lib, "trailer.mp4"), "bare")
+		p, err = PlanTidy(ctx, s.Read(), lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Moves) != 2 || len(p.Unmatched) != 1 || len(p.Blocked) != 1 || p.Blocked[0].Why != "no_movie" {
+			t.Fatalf("expected 2 moves and both trailers listed, got %+v", p)
+		}
+		for _, m := range p.Moves {
+			for _, f := range m.Files {
+				if strings.Contains(f.From, "trailer") {
+					t.Fatalf("orphan trailer attached to %s: %+v", m.From, f)
+				}
+			}
+		}
+	})
+
+	t.Run("owned loose movie keeps its extra untouched", func(t *testing.T) {
+		s := open(t)
+		lf := addFolder(t, s)
+		lib := lf.Path
+		writeFile(t, filepath.Join(lib, "Heat (1995).mkv"), strings.Repeat("h", 40))
+		writeFile(t, filepath.Join(lib, "Heat (1995)-trailer.mp4"), "tr")
+		writeFile(t, filepath.Join(lib, "Alien (1979).mkv"), "al")
+		writeFile(t, filepath.Join(lib, "Ronin (1998).mkv"), "rn")
+
+		svc := &Service{Store: s, Metadata: adoptTMDB, Now: func() time.Time { return now }}
+		res, err := svc.Adopt(ctx, lf.ID, []AdoptChoice{{Folder: "Heat (1995).mkv", TMDB: "949"}}, domain.System)
+		if err != nil || res[0].Error != "" {
+			t.Fatalf("adopt %+v %v", res, err)
+		}
+		p, err := PlanTidy(ctx, s.Read(), lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Moves) != 2 {
+			t.Fatalf("expected 2 moves (Alien, Ronin), got %+v", p.Moves)
+		}
+		for _, m := range p.Moves {
+			if m.From == "Heat (1995).mkv" || m.From == "Heat (1995)-trailer.mp4" {
+				t.Fatalf("owned movie or its extra moved: %+v", m)
+			}
+		}
+	})
+
+	t.Run("release group EXTRA is treated as a movie", func(t *testing.T) {
+		s := open(t)
+		lf := addFolder(t, s)
+		lib := lf.Path
+		writeFile(t, filepath.Join(lib, "Heat.1995.1080p.BluRay.x264-EXTRA.mkv"), "mv")
+		writeFile(t, filepath.Join(lib, "Alien (1979).mkv"), "al")
+
+		p, err := PlanTidy(ctx, s.Read(), lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Moves) != 2 {
+			t.Fatalf("expected 2 moves, got %+v", p.Moves)
+		}
+		got := map[string]string{}
+		for _, m := range p.Moves {
+			got[m.From] = m.To
+		}
+		if got["Heat.1995.1080p.BluRay.x264-EXTRA.mkv"] != "Heat (1995)/Heat (1995).mkv" {
+			t.Fatalf("moves %+v", got)
+		}
+	})
+
+	t.Run("two cuts plus trailer attaches trailer once without conflict", func(t *testing.T) {
+		s := open(t)
+		lf := addFolder(t, s)
+		lib := lf.Path
+		writeFile(t, filepath.Join(lib, "Speed (1994).mkv"), "s1")
+		writeFile(t, filepath.Join(lib, "Speed (1994) - Directors Cut.mkv"), "s2")
+		writeFile(t, filepath.Join(lib, "Speed (1994)-trailer.mp4"), "tr")
+		writeFile(t, filepath.Join(lib, "Alien (1979).mkv"), "al")
+
+		p, err := PlanTidy(ctx, s.Read(), lf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Moves) != 3 || len(p.Blocked) != 0 {
+			t.Fatalf("plan %+v", p)
+		}
+		got := map[string]TidyMove{}
+		for _, m := range p.Moves {
+			got[m.From] = m
+		}
+		s1 := got["Speed (1994).mkv"]
+		if s1.To != "Speed (1994)/Speed (1994).mkv" || len(s1.Files) != 1 || s1.Files[0].To != "Speed (1994)/Speed (1994)-trailer.mp4" {
+			t.Fatalf("speed cut 1 %+v", s1)
+		}
+		s2 := got["Speed (1994) - Directors Cut.mkv"]
+		if s2.To != "Speed (1994)/Speed (1994) - Directors Cut.mkv" || len(s2.Files) != 0 {
+			t.Fatalf("speed cut 2 %+v", s2)
+		}
+	})
 }

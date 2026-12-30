@@ -467,4 +467,12 @@ func TestFileFactsStoredGroup(t *testing.T) {
 	if fa := fileFacts(mediafiles.Title{Name: "Tracker", Year: &year}, f); fa.Group != "NTb" {
 		t.Fatalf("stored indexer tag: %q", fa.Group)
 	}
+	// Nor is the rest of an ID tag (#3290).
+	for name, want := range map[string]string{"Old Film (1950) [Bluray-1080p]-GRP {tmdb-78}": "GRP", "Old Film (1950) 1080p BluRay {tmdb-78}": ""} {
+		bad := "78}"
+		f = mediafiles.File{ReleaseName: &name, Group: &bad, RelativePath: "Old Film (1950)/" + name + ".mkv"}
+		if fa := fileFacts(mediafiles.Title{Name: "Old Film", Year: &year}, f); fa.Group != want {
+			t.Errorf("%s: group %q, want %q", name, fa.Group, want)
+		}
+	}
 }

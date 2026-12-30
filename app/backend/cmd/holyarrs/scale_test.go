@@ -897,8 +897,9 @@ func scaleSchedulerPassed(reg *jobs.Registry) bool {
 	return ok && status.LastPass != nil
 }
 
+// scaleLiveJobs leaves out a new Job that was put off until later on purpose.
 func scaleLiveJobs(s *database.Store) ([]scaleJobDiagnostic, error) {
-	return scaleJobDiagnostics(s, "state IN ('queued', 'running')", nil)
+	return scaleJobDiagnostics(s, "(state = 'running' OR state = 'queued' AND (attempt > 0 OR run_after <= ?))", []any{database.FormatTime(time.Now())})
 }
 
 func scaleJobsUpdatedSince(s *database.Store, since time.Time) ([]scaleJobDiagnostic, error) {

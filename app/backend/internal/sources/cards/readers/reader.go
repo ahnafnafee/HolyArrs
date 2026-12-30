@@ -10,11 +10,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	htmlesc "html"
 	"net/url"
 	"regexp"
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/charmap"
 )
 
 // Item is one release found on a site.
@@ -32,6 +36,8 @@ type Item struct {
 	IMDb      string    `json:"imdb,omitempty"`
 	ID        string    `json:"id,omitempty"`
 	Language  string    `json:"language,omitempty"`
+	// Free says the download does not count against the person's ratio.
+	Free bool `json:"free,omitempty"`
 }
 
 // The ways an answer can be wrong. HolyArrs shows each in plain words.
@@ -41,6 +47,10 @@ var (
 	ErrBlocked   = errors.New("the site showed a bot check or a block page")
 	ErrTooBig    = errors.New("the site's answer is larger than 8 MB")
 )
+
+// htmlEntity is a whole escape such as &amp; or &quot;. Go also reads some
+// with no ";", which would turn "Salt&section" into "Salt§ion".
+var htmlEntity = regexp.MustCompile(`&#?[0-9A-Za-z]+;`)
 
 // Spec is the "reader" part of a card.
 type Spec struct {
@@ -58,6 +68,18 @@ type Spec struct {
 	MagnetName bool `json:"magnet_name,omitempty"`
 	// SkipCategories drops results of these site categories.
 	SkipCategories []string `json:"skip_categories,omitempty"`
+	// UTCOffset is how many hours the site's written times are ahead of UTC,
+	// for times that name no zone.
+	UTCOffset int `json:"utc_offset,omitempty"`
+	// ErrorFrom is where a json answer says why the site refused, such as "error".
+	ErrorFrom string `json:"error_from,omitempty"`
+	// Charset "windows-1251" reads a page that is not UTF-8 as that.
+	Charset string `json:"charset,omitempty"`
+	// PageLink says link is the release's page on the site: the magnet link is
+	// looked up there when it is grabbed.
+	PageLink bool `json:"page_link,omitempty"`
+	// NeedSize leaves out a row with no size.
+	NeedSize bool `json:"need_size,omitempty"`
 }
 
 // Field says where one value sits. In a card it is either a short string
@@ -70,6 +92,8 @@ type Field struct {
 	Template string            `json:"template,omitempty"`
 	Re       string            `json:"re,omitempty"`
 	Map      map[string]string `json:"map,omitempty"`
+	// Prefix goes before a value that was found (after re and map).
+	Prefix string `json:"prefix,omitempty"`
 }
 
 func (f *Field) UnmarshalJSON(b []byte) error {
@@ -94,7 +118,7 @@ func (f *Field) UnmarshalJSON(b []byte) error {
 }
 
 // FieldNames are the fields a card may fill. Title, and a link or a hash, are required.
-var FieldNames = []string{"title", "link", "hash", "info", "size", "seeders", "leechers", "grabs", "date", "category", "imdb", "id", "language"}
+var FieldNames = []string{"title", "link", "hash", "info", "size", "seeders", "leechers", "grabs", "date", "category", "imdb", "id", "language", "free"}
 
 // Types are the readers there are.
 var Types = []string{"json", "rss", "html"}
@@ -110,6 +134,7 @@ type field struct {
 	tmpl       []part
 	re         *regexp.Regexp
 	mapping    map[string]string
+	prefix     string
 }
 
 type part struct {
@@ -156,6 +181,15 @@ func Compile(s Spec, base string) (*Reader, error) {
 	if s.DateOrder != "" && s.DateOrder != "dmy" && s.DateOrder != "mdy" {
 		return nil, errors.New(`reader: "date_order" is "dmy" or "mdy"`)
 	}
+	if s.UTCOffset < -12 || s.UTCOffset > 14 {
+		return nil, errors.New(`reader: "utc_offset" is -12 to 14 hours`)
+	}
+	if s.Charset != "" && (s.Charset != "windows-1251" || s.Type != "html") {
+		return nil, errors.New(`reader: "charset" is "windows-1251", for html`)
+	}
+	if s.ErrorFrom != "" && s.Type != "json" {
+		return nil, errors.New(`reader: "error_from" is for json`)
+	}
 	switch s.Type {
 	case "json":
 		if s.Items == "" {
@@ -179,7 +213,7 @@ func Compile(s Spec, base string) (*Reader, error) {
 }
 
 func compileField(f Field) (*field, error) {
-	cf := &field{path: f.From, attr: f.Attr, other: f.Else, mapping: f.Map}
+	cf := &field{path: f.From, attr: f.Attr, other: f.Else, mapping: f.Map, prefix: f.Prefix}
 	if f.Template != "" {
 		if f.From != "" {
 			return nil, errors.New(`use "from" or "template", not both`)
@@ -276,7 +310,10 @@ func (f *field) value(rw row) string {
 			v = m
 		}
 	}
-	return strings.TrimSpace(v)
+	if v = strings.TrimSpace(v); v != "" {
+		v = f.prefix + v
+	}
+	return v
 }
 
 // Read turns an answer into items.
@@ -287,7 +324,7 @@ func (r *Reader) Read(raw []byte) ([]Item, error) {
 	if len(raw) > MaxAnswer {
 		return nil, ErrTooBig
 	}
-	if err := r.screen(raw); err != nil {
+	if err := r.refusal(raw); err != nil {
 		return nil, err
 	}
 	var rows []row
@@ -298,10 +335,18 @@ func (r *Reader) Read(raw []byte) ([]Item, error) {
 	case "rss":
 		rows, err = xmlRows(raw)
 	case "html":
+		if r.spec.Charset == "windows-1251" && !utf8.Valid(raw) {
+			if decoded, err := charmap.Windows1251.NewDecoder().Bytes(raw); err == nil {
+				raw = decoded
+			}
+		}
 		rows, err = r.html.rows(raw)
 	}
 	if err != nil {
 		return nil, err
+	}
+	if r.spec.Type == "html" && r.unnamed(rows) {
+		return nil, ErrNotList
 	}
 	out := make([]Item, 0, len(rows))
 	for _, rw := range rows {
@@ -310,6 +355,42 @@ func (r *Reader) Read(raw []byte) ([]Item, error) {
 		}
 	}
 	return out, nil
+}
+
+// unnamed says whether rows hold links but not one name: the page changed
+// shape, which is not the same as finding nothing.
+func (r *Reader) unnamed(rows []row) bool {
+	links := false
+	for _, rw := range rows {
+		link := r.get("link", rw)
+		if link == "" && r.get("hash", rw) == "" {
+			continue // a heading, or "nothing found"
+		}
+		if r.get("title", rw) != "" || r.spec.MagnetName && strings.HasPrefix(link, "magnet:") {
+			return false
+		}
+		links = true
+	}
+	return links
+}
+
+// refusal says why an answer is not results: a block or sign-in page, or the
+// site's own reason. A json answer the card can read a reason from is judged
+// by that reason alone, so a title that holds the same words is not.
+func (r *Reader) refusal(raw []byte) error {
+	if r.spec.ErrorFrom != "" {
+		if top, err := decodeJSON(raw); err == nil {
+			reason := reasonAt(top, r.spec.ErrorFrom)
+			if reason == "" {
+				return nil
+			}
+			if err := r.screen([]byte(reason)); err != nil {
+				return err
+			}
+			return &SiteError{Reason: reason}
+		}
+	}
+	return r.screen(raw)
 }
 
 func (r *Reader) screen(raw []byte) error {
@@ -339,7 +420,12 @@ func (r *Reader) get(name string, rw row) string {
 }
 
 func (r *Reader) item(rw row) (Item, bool) {
-	it := Item{Title: strings.Join(strings.Fields(r.get("title", rw)), " ")}
+	title := r.get("title", rw)
+	if r.spec.Type == "json" {
+		// Some sites escape names as HTML inside their JSON.
+		title = htmlEntity.ReplaceAllStringFunc(title, htmlesc.UnescapeString)
+	}
+	it := Item{Title: strings.Join(strings.Fields(title), " ")}
 	it.Link = r.abs(r.get("link", rw))
 	if r.spec.MagnetName && strings.HasPrefix(it.Link, "magnet:") {
 		if u, err := url.Parse(it.Link); err == nil {
@@ -356,6 +442,9 @@ func (r *Reader) item(rw row) (Item, bool) {
 	if it.InfoHash == "" && strings.HasPrefix(it.Link, "magnet:") {
 		it.InfoHash = magnetHash(it.Link)
 	}
+	if strings.Contains(it.Link, "btih:"+strings.Repeat("0", 40)) {
+		it.Link = "" // all zeros is "no hash"
+	}
 	// With trackers the card asks for a magnet; the link is the fallback.
 	if (it.Link == "" || len(r.spec.Trackers) > 0 && !strings.HasPrefix(it.Link, "magnet:")) && it.InfoHash != "" {
 		it.Link = "magnet:?xt=urn:btih:" + it.InfoHash + "&dn=" + url.QueryEscape(it.Title)
@@ -368,10 +457,20 @@ func (r *Reader) item(rw row) (Item, bool) {
 	}
 	it.InfoURL = r.abs(r.get("info", rw))
 	it.Size = Size(r.get("size", rw))
+	if f := r.fields["size"]; it.Size == 0 && f != nil && f.other != "" {
+		// "0" where the site doesn't fill the first place in.
+		o := *f
+		o.path, o.other = f.other, ""
+		it.Size = Size(o.value(rw))
+	}
+	if r.spec.NeedSize && it.Size <= 0 {
+		return it, false
+	}
 	it.Seeders = Count(r.get("seeders", rw))
 	it.Leechers = Count(r.get("leechers", rw))
 	it.Grabs = Count(r.get("grabs", rw))
-	it.Published = Date(r.get("date", rw), r.spec.DateOrder)
+	it.Published = siteDate(r.get("date", rw), r.spec.DateOrder, r.spec.UTCOffset)
+	it.Free = yes(r.get("free", rw))
 	it.IMDb = IMDb(r.get("imdb", rw))
 	it.ID = r.get("id", rw)
 	it.Language = r.get("language", rw)

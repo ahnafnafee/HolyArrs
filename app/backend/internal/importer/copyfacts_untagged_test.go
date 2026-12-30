@@ -50,7 +50,7 @@ func TestInspectFactsUntaggedMatroskaAudio(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			facts := InspectFacts(mkvFile(t, c.file, c.langs...))
+			facts := InspectFacts(mkvFile(t, c.file, c.langs...), "")
 			if got := stringList(facts["audio_languages"]); !slices.Equal(got, c.audio) {
 				t.Fatalf("audio_languages = %v, want %v (%v)", got, c.audio, facts)
 			}

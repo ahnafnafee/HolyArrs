@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"log"
 	"net"
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -72,15 +74,47 @@ func artistImages() *metadata.ArtistImages {
 	return &metadata.ArtistImages{BaseURL: metadata.DeezerBase, HTTP: &http.Client{Transport: t}}
 }
 
+var pauseIgnored sync.Once
+
+// musicBrainzPause is the pause between requests to a person's own
+// MusicBrainz server. It is 0 (the usual second) when none is set, and
+// when it cannot be used; ignored then says why. musicbrainz.org allows
+// one request a second, so no pause ever counts for it, nor for a blank
+// address, which means musicbrainz.org.
+func musicBrainzPause(address, interval string) (pause time.Duration, ignored string) {
+	interval = strings.TrimSpace(interval)
+	if interval == "" {
+		return 0, ""
+	}
+	if metadata.OnPublicMusicBrainz(address) {
+		return 0, "it needs HOLYARRS_MUSICBRAINZ_URL with the address of your own MusicBrainz server"
+	}
+	d, err := time.ParseDuration(interval)
+	if err != nil || d <= 0 {
+		return 0, "it must be a time above zero with its unit, such as 100ms"
+	}
+	return d, ""
+}
+
 // musicSource is MusicBrainz at no more than one request a second (one
 // shared limiter), with answers kept in the lookup_cache table. The base
 // URL and cache hours are settings (Settings > Music), read on each
 // request; HOLYARRS_MUSICBRAINZ_URL points at a stand-in (tests) and wins.
 // Its own clients reach public addresses only, or the local network too
 // (never cloud metadata addresses) when the music settings allow it or
-// the stand-in is used.
+// the stand-in is used. HOLYARRS_MUSICBRAINZ_INTERVAL sets the spacing
+// only when HOLYARRS_MUSICBRAINZ_URL names a server of the person's own.
 func musicSource(s *database.Store, version string) *metadata.MusicBrainz {
 	env := os.Getenv("HOLYARRS_MUSICBRAINZ_URL")
+	var limiter *metadata.Limiter
+	pause, ignored := musicBrainzPause(env, os.Getenv("HOLYARRS_MUSICBRAINZ_INTERVAL"))
+	if pause > 0 {
+		limiter = &metadata.Limiter{Every: pause}
+	}
+	if ignored != "" {
+		// musicSource runs twice at the start; one line is enough.
+		pauseIgnored.Do(func() { log.Print("HOLYARRS_MUSICBRAINZ_INTERVAL is ignored, the pause stays at 1 second: " + ignored) })
+	}
 	client := func(allow func(net.IP) bool) *http.Client {
 		t := http.DefaultTransport.(*http.Transport).Clone()
 		t.Proxy = nil // the policy must see the real address
@@ -110,6 +144,7 @@ func musicSource(s *database.Store, version string) *metadata.MusicBrainz {
 			return time.Duration(d.CacheHours) * time.Hour
 		},
 		UserAgent: metadata.UserAgentFor(version),
+		Limiter:   limiter,
 		Cache:     metadata.LookupCache{Store: s},
 	}
 }

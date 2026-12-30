@@ -15,12 +15,14 @@ import (
 
 // Run checks the blocklist every BlockEvery until ctx ends. With "Add-on
 // updates" off it still fetches the blocklist (a safety list, not an
-// update) but not the plugin list; offline mode stops both.
+// update) but not the plugin list; offline mode stops both. Beside it, it
+// looks for folders that were missing (see watchFolders).
 func (e *Engine) Run(ctx context.Context) {
 	every := e.BlockEvery
 	if every <= 0 {
 		every = DefaultBlockEvery
 	}
+	go e.watchFolders(ctx)
 	e.autoCheck(ctx)
 	t := time.NewTicker(every)
 	defer t.Stop()

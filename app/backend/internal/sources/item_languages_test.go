@@ -192,7 +192,7 @@ func TestTitleWordVersionAudio(t *testing.T) {
 	} {
 		rel := mediafiles.ReleaseFacts{Name: c.name, Parse: parseItem(Item{Title: c.name, Languages: c.source}, releasename.Hints{})}
 		rel.Parse.Languages = mediafiles.AudioNamed(rel, mediafiles.SlotSet{Match: mediafiles.Match{Title: &ref}})
-		v := copyChoiceVerdict(ti, mediafiles.Version{AudioLanguages: []string{c.need}}, rel, mediafiles.Verdict{Passed: true, Outcome: "chosen"})
+		v := copyChoiceVerdict(ti, mediafiles.Version{AudioLanguages: []string{c.need}}, mediafiles.LanguageRule{}, "", rel, mediafiles.Verdict{Passed: true, Outcome: "chosen"}, false)
 		if v.Passed != c.ok {
 			t.Errorf("%s from %v needing %s: passed %v (%v)", c.name, c.source, c.need, v.Passed, v.Reasons)
 		}

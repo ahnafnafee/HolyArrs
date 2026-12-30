@@ -58,6 +58,9 @@ func (e *Engine) fetchBodyFrom(ctx context.Context, baseURL, rel string, max int
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrFetch, err)
 	}
+	if e.agent != "" {
+		req.Header.Set("User-Agent", e.agent)
+	}
 	c := http.Client{Timeout: 5 * time.Minute}
 	if e.HTTP != nil {
 		c = *e.HTTP

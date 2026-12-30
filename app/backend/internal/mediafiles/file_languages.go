@@ -5,7 +5,10 @@ package mediafiles
 // nil when neither is known (the tests then read the name).
 func FileLanguages(mediaInfo map[string]any, version []string) []string {
 	var out []string
-	if list, ok := mediaInfo["audio_languages"].([]any); ok {
+	switch list := mediaInfo["audio_languages"].(type) {
+	case []string: // just inspected, not read back from the database
+		out = append(out, list...)
+	case []any:
 		for _, v := range list {
 			if s, ok := v.(string); ok && s != "" {
 				out = append(out, s)

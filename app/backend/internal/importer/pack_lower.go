@@ -20,21 +20,39 @@ import (
 // file's real size over its name. It replaces a copy in place only when it
 // is better than that copy, and single releases keep the refusal.
 
-// packLower returns the size a pack's file really is when it is below the size
-// its names claim and the Pick rules allow it, else 0, and the step it is. p
-// is the file's parse with the release's quality filled in.
-func packLower(p releasename.Result, rules mediafiles.PickRulesBody, facts map[string]any) (int, string) {
-	shown := mediafiles.Info{Width: factInt(facts, "width"), Height: factInt(facts, "height"), DisplayWidth: factInt(facts, "display_width")}
-	real := shown.Resolution()
+// packActual returns the class a pack's file is judged by when it is below the
+// size p claims, else 0, and the step that class is. p is the file's parse
+// with the release's quality filled in; a file named 1440p keeps that size, so
+// the claim is compared with the class (1080p), as it always was.
+func packActual(p releasename.Result, facts map[string]any) (int, string) {
+	real := pictureOf(facts).class()
 	if real <= 0 || p.Resolution.Value <= real {
 		return 0, ""
 	}
 	p.Resolution = releasename.Field[int]{Value: real, Conf: releasename.Sure}
-	step := mediafiles.StepFor(p)
-	if !slices.ContainsFunc(rules.Steps, func(s mediafiles.Step) bool { return s.Allowed && s.Quality == step }) {
-		return 0, ""
+	return real, mediafiles.StepFor(p)
+}
+
+// packSmaller settles a pack file lieWhy refused for why. Only a file whose
+// picture measured smaller than its name (smaller) is taken as its class: when
+// the Pick rules allow that step and it beats the copies in place. When the
+// rules leave the step out, the reason names it; anything else keeps why.
+func packSmaller(why string, smaller bool, p releasename.Result, pr mediafiles.PickRules, facts map[string]any, olds []mediafiles.File) (int, string) {
+	if !smaller {
+		return 0, why
 	}
-	return real, step
+	real, step := packActual(p, facts)
+	switch allowed := stepAllowed(pr.Body, step); {
+	case real > 0 && allowed && beatsCopies(pr.Body, step, olds):
+		return real, ""
+	case real > 0 && !allowed && step != "":
+		return 0, notAllowedAs(why, step, pr.Name)
+	}
+	return 0, why
+}
+
+func stepAllowed(rules mediafiles.PickRulesBody, step string) bool {
+	return slices.ContainsFunc(rules.Steps, func(s mediafiles.Step) bool { return s.Allowed && s.Quality == step })
 }
 
 // beatsCopies reports whether step ranks above every copy in place, as
@@ -71,12 +89,27 @@ func sizedPath(target string, real int) string {
 	return filepath.Join(filepath.Dir(target), sizedName(filepath.Base(target), real))
 }
 
-// notAgainForTx keeps the same pack from being grabbed again as the better
-// copy of the episodes it just filled with less than its name said.
-func notAgainForTx(tx *sql.Tx, releaseID int64, slotIDs []int64) error {
+// lessThanAsked says why a file just placed is less than its release was
+// taken for: smaller than its name says (packActual), or without the audio
+// asked for. "" when it is neither.
+func lessThanAsked(lower int, holdsAudio bool) string {
+	switch {
+	case lower > 0:
+		return "these episodes are smaller in it than its name says"
+	case !holdsAudio:
+		return "its file does not have the audio language asked for"
+	}
+	return ""
+}
+
+// notAgainForTx keeps the same release from being grabbed again as the better
+// copy of the Slots it just filled with less than was asked for. One already turned
+// down whole stays so.
+func notAgainForTx(tx *sql.Tx, releaseID int64, slotIDs []int64, why string) error {
 	_, err := tx.Exec(`UPDATE releases SET verdict = json_set(COALESCE(verdict, '{}'), '$.turned_down_reason',
-		COALESCE(json_extract(verdict, '$.turned_down_reason'), 'these episodes are smaller in it than its name says'), '$.turned_down_slot_ids',
+		COALESCE(json_extract(verdict, '$.turned_down_reason'), ?), '$.turned_down_slot_ids',
 		(SELECT json_group_array(value) FROM (SELECT value FROM json_each(COALESCE(json_extract(verdict, '$.turned_down_slot_ids'), '[]'))
-		UNION SELECT value FROM json_each(?)))), updated_at = ? WHERE id = ?`, jsonIDs(slotIDs), database.FormatTime(time.Now()), releaseID)
+		UNION SELECT value FROM json_each(?)))), updated_at = ?
+		WHERE id = ? AND (state != 'turned_down' OR json_extract(verdict, '$.turned_down_slot_ids') IS NOT NULL)`, why, jsonIDs(slotIDs), database.FormatTime(time.Now()), releaseID)
 	return err
 }

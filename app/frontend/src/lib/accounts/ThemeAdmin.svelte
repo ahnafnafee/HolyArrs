@@ -1,8 +1,9 @@
 <!-- Owner and admins: the server's default theme (new people and the sign-in pages) and custom CSS for every page. -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { api } from '#lib/core/api.ts';
+	import { session } from '#lib/core/session.svelte.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -42,7 +43,9 @@
 		try {
 			css = (await api.put<{ css: string }>('/settings/theme/css', { css: text })).css;
 			toasts.push(t('settings.appearance.cssSaved'), 'ok');
-			// The stylesheet link reloads with the new text on the next page load; refresh it here too.
+			// Add or drop the stylesheet link right away, then ask for the new text.
+			session.s.customCss = css !== '';
+			await tick();
 			document.querySelectorAll<HTMLLinkElement>('link[data-custom-css]').forEach((l) => (l.href = l.href.replace(/(\?.*)?$/, `?v=${Date.now()}`)));
 		} catch (e) {
 			toasts.push(t('settings.appearance.couldntSave'), 'fail', { body: message(e) });
@@ -52,7 +55,7 @@
 	}
 	function toggleCss(on: boolean) {
 		cssOn = on;
-		if (!on && css) void saveCss('');
+		if (!on && session.s.customCss) void saveCss('');
 	}
 </script>
 

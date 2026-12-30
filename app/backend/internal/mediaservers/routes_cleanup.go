@@ -88,7 +88,7 @@ func (h *Handlers) listCleanupRules(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) addCleanupRule(w http.ResponseWriter, r *http.Request) {
-	in, ok := readRule(w, r)
+	in, ok := readRule(w, r, newRuleWait)
 	if !ok {
 		return
 	}
@@ -114,7 +114,7 @@ func (h *Handlers) editCleanupRule(w http.ResponseWriter, r *http.Request) {
 		ruleFail(w, err)
 		return
 	}
-	in, ok := readRule(w, r)
+	in, ok := readRule(w, r, old.GraceDays)
 	if !ok {
 		return
 	}
@@ -125,7 +125,8 @@ func (h *Handlers) editCleanupRule(w http.ResponseWriter, r *http.Request) {
 	if !sameScope(old, in) {
 		in.PreviewedAt = nil // what was previewed is not what runs
 	}
-	if in.State == "on" && (in.PreviewedAt == nil || time.Since(*in.PreviewedAt) > cleanupPreviewKeep) {
+	// Only turning it on, or changing what it picks, asks for a fresh preview.
+	if in.State == "on" && (in.PreviewedAt == nil || (old.State != "on" && time.Since(*in.PreviewedAt) > cleanupPreviewKeep)) {
 		webserver.Fail(w, http.StatusConflict, ErrNeedsPreview.Error())
 		return
 	}
@@ -156,7 +157,7 @@ func (h *Handlers) previewNewCleanupRule(w http.ResponseWriter, r *http.Request)
 	if !h.cleanupOn(w) {
 		return
 	}
-	in, ok := readRule(w, r)
+	in, ok := readRule(w, r, newRuleWait)
 	if !ok {
 		return
 	}
@@ -194,9 +195,10 @@ func (h *Handlers) previewCleanupRule(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	// A preview that could not read the collection does not count.
-	if !out.Unread {
-		if err := stampCleanupPreview(r.Context(), h.Store, id, time.Now().UTC()); err != nil {
+	// A preview that could not read the collection does not count, nor does one
+	// of a watch rule while watch history is off: it finds nothing.
+	if !out.Unread && (out.WatchHistory || !usesWatch(rule.Conditions)) {
+		if err := stampCleanupPreview(r.Context(), h.Store, rule, time.Now().UTC()); err != nil {
 			internalError(w, err)
 			return
 		}
@@ -377,8 +379,13 @@ func sameScope(a, b CleanupRule) bool {
 	return a.Kind == b.Kind && a.AppliesTo == b.AppliesTo && fa == fb && string(ja) == string(jb)
 }
 
-func readRule(w http.ResponseWriter, r *http.Request) (CleanupRule, bool) {
-	var in CleanupRule
+// newRuleWait is the wait of a new rule that does not say one, in days.
+const newRuleWait = 14
+
+// readRule reads a rule that is saved or previewed. A wait that is left out or
+// empty stays as given: read as 0 days, it would delete with no notice.
+func readRule(w http.ResponseWriter, r *http.Request, wait int) (CleanupRule, bool) {
+	in := CleanupRule{GraceDays: wait}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&in); err != nil {
 		webserver.Fail(w, http.StatusBadRequest, "the rule could not be read")
 		return in, false

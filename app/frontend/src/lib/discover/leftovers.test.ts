@@ -100,6 +100,8 @@ describe('second cuts (#1790)', () => {
 	it('names the Version from the Jellyfin-style suffix', () => {
 		expect(cutName('Movie Title (1994)/Movie Title (1994) - International Cut.mkv')).toBe('International Cut');
 		expect(cutName('Movie Title (1994)/Movie Title (1994) - Extended Cut.mkv')).toBe('Extended Cut');
+		expect(cutName('Movie Title (1994)/Movie - Title (1994) {edition-Final Cut}.mkv')).toBe('Final Cut'); // #3007
+		expect(cutName('Movie Title (1994)/Movie Title (1994) - Extended Cut {edition-}.mkv')).toBe('Extended Cut');
 		expect(cutName('Movie/Movie.1994.1080p.mkv')).toBe('');
 		expect(cutName('Movie/Movie (1994) - [x].mkv')).toBe('');
 	});

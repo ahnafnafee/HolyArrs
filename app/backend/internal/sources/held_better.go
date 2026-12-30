@@ -6,6 +6,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -114,7 +115,7 @@ func (h *Handlers) heldBetter(ctx context.Context, t mediafiles.Title) ([]HeldBe
 		}
 		vs := []ReleaseView{releaseView(rel)}
 		h.named(ctx, vs)
-		row.Release = vs[0]
+		row.Release = limitViews(ctx, db, vs, time.Now().UTC())[0]
 		row.SlotIDs = replaced
 		if len(bySlot[id]) == 1 {
 			row.SlotID = &bySlot[id][0].ID
@@ -138,8 +139,8 @@ func heldFileOf(f mediafiles.File, v mediafiles.Version) HeldFile {
 	if audio := mediafiles.FileLanguages(f.MediaInfo, v.AudioLanguages); len(audio) > 0 {
 		read.Languages = audio
 	}
-	if read.Group == "" && f.Group != nil {
-		read.Group = *f.Group
+	if read.Group == "" {
+		read.Group = f.ReleaseGroup()
 	}
 	return HeldFile{Size: f.Size, Read: read}
 }
@@ -156,6 +157,9 @@ func (s *Searcher) ChooseFor(ctx context.Context, releaseID int64, slotIDs []int
 		return Choice{}, ErrNoSlot
 	case 1:
 		return s.Choose(ctx, releaseID, ids[0], force, by)
+	}
+	if isDiscography(rel.Name, rel.Size) {
+		defer s.lockDiscography(ctx)()
 	}
 	return s.chooseMany(ctx, rel, ids, nil, false, force, nil, by)
 }

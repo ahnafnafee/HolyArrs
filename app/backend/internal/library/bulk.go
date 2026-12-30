@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
@@ -45,11 +46,14 @@ type BulkFail struct {
 }
 
 // RemoveMany works out (apply false) or carries out a delete of several
-// titles with one choice, title by title under one hold on the files. A
+// titles with one choice, title by title. The delete holds the files all the
+// way and plans again; a look does not wait for other work on files. A
 // title with a protected copy stays whole; the others go on without it.
 func (s *Service) RemoveMany(ctx context.Context, ids []int64, c RemoveChoice, apply bool, by domain.Actor) (BulkRemove, error) {
-	unlock := s.Store.LockFiles()
-	defer unlock()
+	if apply {
+		unlock := s.Store.LockFiles()
+		defer unlock()
+	}
 	db := s.Store.Read()
 	out := BulkRemove{Plans: []RemovePlan{}, Kept: map[string]int{}, Protected: []string{}, Failed: []BulkFail{}, HandsOff: parts.HandsOff(ctx, db)}
 	// The protection override is for one title on its own page, never a batch.
@@ -116,15 +120,21 @@ func (b *BulkRemove) addKept(p RemovePlan) {
 	}
 }
 
-// heldSize adds up the size of the files a plan holds.
+// heldSize adds up the size of the files a plan holds in one query.
 func heldSize(ctx context.Context, db database.Querier, held []RemoveFile) int64 {
-	var n int64
-	for _, h := range held {
-		var size int64
-		if db.QueryRowContext(ctx, "SELECT size FROM files WHERE id = ?", h.FileID).Scan(&size) == nil {
-			n += size
-		}
+	if len(held) == 0 {
+		return 0
 	}
+	ids := make([]int64, 0, len(held))
+	for _, h := range held {
+		ids = append(ids, h.FileID)
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return 0
+	}
+	var n int64
+	_ = db.QueryRowContext(ctx, "SELECT COALESCE(SUM(size), 0) FROM files WHERE id IN (SELECT value FROM json_each(?))", string(raw)).Scan(&n)
 	return n
 }
 

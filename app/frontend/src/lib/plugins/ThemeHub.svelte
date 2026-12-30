@@ -1,12 +1,12 @@
 <script lang="ts" module>
 	import type { ThemeFile as TF } from '#lib/accounts/index.ts';
 	/** One pack as GET /theme-packs lists it. */
-	interface PackRow { id: string; name: string; author?: string; updated?: string; state: 'installed' | 'available' | 'needs_app'; version?: string; installed?: string; update?: boolean; size?: number; needs_app?: string; source?: string; asset_base?: string; downloads?: number; stats?: { listed?: string; week?: number } }
+	interface PackRow { id: string; name: string; author?: string; description?: string; updated?: string; state: 'installed' | 'available' | 'needs_app'; version?: string; installed?: string; update?: boolean; size?: number; needs_app?: string; source?: string; asset_base?: string; downloads?: number; stats?: { listed?: string; week?: number } }
 	/** An installed pack as GET /my/themes lists it. */
 	interface PackTheme { id: string; version: string; source: string; asset_base: string; assets: string[] | null; theme: TF }
 	type Kind = 'builtin' | 'pack' | 'mine' | 'plugin';
 	/** One theme as the page shows it, whatever it came from. */
-	interface Item { key: string; kind: Kind; id: string; name: string; author: string; version: string; size?: number; updated?: string; installed: boolean; update: boolean; needsApp?: string; file?: TF; row?: PackRow; pic: string; mine?: number; plugin?: string }
+	interface Item { key: string; kind: Kind; id: string; name: string; author: string; version: string; size?: number; updated?: string; installed: boolean; update: boolean; needsApp?: string; file?: TF; row?: PackRow; pic: string; mine?: number; plugin?: string; pluginName?: string }
 	// List errors already sent to the bell this visit.
 	const toldErrors = new Set<string>();
 </script>
@@ -15,7 +15,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { copyText } from '#lib/ui/clipboard.ts';
-	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+	import { t, appLocale, lang } from '#lib/core/i18n/i18n.svelte.ts';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -36,7 +36,7 @@
 	import { DlFind } from '#lib/downloads/index.ts';
 	import { barTools, barLead, pluginScope } from '#lib/core/search-field.svelte.ts';
 	import { fitChips, arrowKeys } from './actions.ts';
-	import { devLink, devPicture, isProject, shortDate, numDate, readPluginsLook, savePluginsLook, shortCount, isNew, trendingIds, type PluginsLook } from './view.ts';
+	import { devLink, devPicture, shortDate, numDate, readPluginsLook, savePluginsLook, shortCount, isNew, trendingIds, themeModes, theirContact, type PluginsLook } from './view.ts';
 	import type { Plugin } from './types.ts';
 	import { ThemeEditor, ThemeSheets, ThemeAddSheet, ThemeMini, BUILT_IN, activeTheme, dropOwnTheme, loadAccountTheme, loadOwnThemes, ownThemes, setThemePick, switchTheme, theme, overrides, overrideFor, clearOverride, type ThemeFile, type EditInfo } from '#lib/accounts/index.ts';
 
@@ -72,7 +72,7 @@
 	let removing = $state<Item | null>(null);
 	let removeOpen = $state(false);
 	let pageWidth = $state(1200);
-	let vw = $state(1200);
+	let vw = $state(typeof window === 'undefined' ? 1200 : window.innerWidth);
 	const phone = $derived(pageWidth < 640);
 
 	async function loadPacks() {
@@ -111,7 +111,6 @@
 	onMount(() => {
 		pluginScope.on = true;
 		pluginScope.term = '';
-		pluginScope.placeholder = t('accounts.theme.hub.search');
 		void reload();
 		return () => {
 			barTools.snippet = null;
@@ -120,6 +119,10 @@
 			pluginScope.term = '';
 			pluginScope.placeholder = '';
 		};
+	});
+	// In an effect, so it follows the language: its words may arrive after the page.
+	$effect(() => {
+		pluginScope.placeholder = t('accounts.theme.hub.search');
 	});
 	$effect(() => {
 		barTools.snippet = vw >= 768 ? pageTools : null;
@@ -143,7 +146,8 @@
 	// The card's category: the first that says more than light or dark.
 	const mainCat = (it: Item) => catLabel(catsOf(it)[0]);
 	// Light and dark are not categories: a small mode tag at the end of the badge row says which modes the theme has.
-	const modeOf = (it: Item): 'both' | 'dark' | 'light' => (it.file?.dark && it.file?.light ? 'both' : it.file?.light ? 'light' : 'dark');
+	// Read from the installed file, or the one fetched for the preview; not known gives no tag.
+	const modeOf = (it: Item) => themeModes(it.file ?? peeks[it.id]);
 	const MODE_TIP = { both: 'accounts.theme.lightDark', dark: 'accounts.theme.darkOnly', light: 'accounts.theme.lightOnly' } as const;
 	// Versions always read x.y.z ("1" is 1.0.0).
 	function full(v: string | undefined): string {
@@ -159,8 +163,24 @@
 		christmas: 'accounts.theme.about.christmas',
 		ocean: 'accounts.theme.about.ocean'
 	};
-	const aboutOf = (it: Item) => it.file?.description || (ABOUT[it.id] ? t(ABOUT[it.id]) : about(it));
-	const contactOf = (it: Item) => it.file?.contact || (it.author.toLowerCase() === 'holyarrs' ? 'support@holyarrs.com' : '');
+	// Ours by where it comes from: built in, or one of our ids from the signed list. Never by the author's name, which anyone can write.
+	const isOurs = (it: Pick<Item, 'kind' | 'id' | 'row'>) => it.kind === 'builtin' || (it.kind === 'pack' && Object.hasOwn(ABOUT, it.id) && it.row?.source !== 'unsigned');
+	// Somebody else's theme that names us as its author gets no name.
+	const maker = (name = '') => (name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes('holyarrs') ? '' : name);
+	// Our own themes' words in the picked language; English, and a copy someone made, keeps the theme file's own.
+	const ours = (it: Item) => (lang.value !== 'en' && ABOUT[it.id] && isOurs(it) ? t(ABOUT[it.id]) : '');
+	// The maker's own links come from the theme's file: installed, or fetched for the preview. Somebody else's never lead to us.
+	const saysWho = (it: Item) => it.file ?? (it.kind === 'pack' && it.row?.source !== 'unsigned' ? peeks[it.id] : undefined);
+	const contactOf = (it: Item) => (isOurs(it) ? it.file?.contact || 'support@holyarrs.com' : theirContact(saysWho(it)?.contact));
+	/** The maker's GitHub profile, as on Plugins; '' when the file names none. */
+	function profileOf(it: Item): string {
+		if (isOurs(it)) return devLink('HolyArrs');
+		const f = saysWho(it);
+		return it.author && f?.author && f.github && maker(f.github) ? devLink(f.github) : '';
+	}
+
+	// A pack not installed yet: its signed file is fetched for a look (GET /theme-packs/{id}/preview), never installed or put in use.
+	let peeks = $state<Record<string, TF>>({});
 
 	// Every theme as one list: built in, packs (installed or on the list), your own, and plugins' themes.
 	const items = $derived.by<Item[]>(() => {
@@ -177,10 +197,12 @@
 				twin.row = r;
 				continue;
 			}
-			out.push({ key: `pack-${r.id}`, kind: 'pack', id: r.id, name: r.name, author: r.author || pt?.theme.author || 'HolyArrs', version: full(r.installed ?? r.version), size: r.size, updated: r.updated, installed: r.state === 'installed', update: !!r.update, needsApp: r.state === 'needs_app' ? r.needs_app : undefined, file: pt?.theme, row: r, pic: '' });
+			// The signed file's own author first (installed, or fetched for the preview), then the list's; not known stays empty. A file added by hand may be another theme with a listed id, so it only speaks for itself.
+			const author = isOurs({ kind: 'pack', id: r.id, row: r }) ? 'HolyArrs' : maker(pt?.theme.author || (r.source === 'unsigned' ? '' : peeks[r.id]?.author || r.author));
+			out.push({ key: `pack-${r.id}`, kind: 'pack', id: r.id, name: r.name, author, version: full(r.installed ?? r.version), size: r.size, updated: r.updated, installed: r.state === 'installed', update: !!r.update, needsApp: r.state === 'needs_app' ? r.needs_app : undefined, file: pt?.theme, row: r, pic: '' });
 		}
-		for (const o of ownThemes.list) out.push({ key: `mine-${o.id}`, kind: 'mine', id: o.theme.id, name: o.theme.name, author: o.theme.author || session.s.name, version: full(o.theme.version), installed: true, update: false, file: o.theme, pic: '', mine: o.id });
-		for (const p of ownThemes.plugins) out.push({ key: `plugin-${p.plugin}-${p.theme.id}`, kind: 'plugin', id: p.theme.id, name: p.theme.name, author: p.theme.author || p.plugin_name, version: full(p.theme.version), installed: true, update: false, file: p.theme, pic: '', plugin: p.plugin });
+		for (const o of ownThemes.list) out.push({ key: `mine-${o.id}`, kind: 'mine', id: o.theme.id, name: o.theme.name, author: o.theme.author ? maker(o.theme.author) : session.s.name, version: full(o.theme.version), installed: true, update: false, file: o.theme, pic: '', mine: o.id });
+		for (const p of ownThemes.plugins) out.push({ key: `plugin-${p.plugin}-${p.theme.id}`, kind: 'plugin', id: p.theme.id, name: p.theme.name, author: maker(p.theme.author) || p.plugin_name, version: full(p.theme.version), installed: true, update: false, file: p.theme, pic: '', plugin: p.plugin, pluginName: p.plugin_name });
 		return out;
 	});
 	const selected = $derived(theme.mine ? `mine-${theme.mine}` : theme.plugin ? `plugin-${theme.plugin}-${theme.id}` : packs.some((p) => p.id === theme.id) && !BUILT_IN.some((b) => b.id === theme.id) ? `pack-${theme.id}` : theme.id);
@@ -229,9 +251,11 @@
 
 	// The words under a theme's name.
 	function about(it: Item): string {
-		if (it.file?.description) return it.file.description;
+		const said = ours(it) || it.file?.description || (it.kind === 'pack' && it.row?.source !== 'unsigned' ? peeks[it.id]?.description || it.row?.description : '');
+		if (said) return said;
+		if (ABOUT[it.id] && (isOurs(it) || it.kind === 'mine')) return t(ABOUT[it.id]);
 		const modes = it.file ? (it.file.light && it.file.dark ? t('accounts.theme.lightDark') : it.file.light ? t('accounts.theme.lightOnly') : t('accounts.theme.darkOnly')) : '';
-		const from = it.kind === 'builtin' ? t('accounts.theme.hub.fromApp') : it.kind === 'mine' ? t('accounts.theme.hub.fromYou') : it.kind === 'plugin' ? t('accounts.theme.hub.fromPlugin', { name: it.author }) : it.row?.source === 'unsigned' ? t('accounts.theme.hub.fromHand') : t('accounts.theme.hub.fromList');
+		const from = it.kind === 'builtin' ? t('accounts.theme.hub.fromApp') : it.kind === 'mine' ? t('accounts.theme.hub.fromYou') : it.kind === 'plugin' ? t('accounts.theme.hub.fromPlugin', { name: it.pluginName ?? it.author }) : it.row?.source === 'unsigned' ? t('accounts.theme.hub.fromHand') : t('accounts.theme.hub.fromList');
 		return modes ? t('accounts.theme.hub.aboutLine', { modes, from }) : from;
 	}
 
@@ -245,7 +269,7 @@
 	let editBlurb = $state('');
 	let editFile = $state<TF | undefined>();
 	let editLive = $state(true), editKey = $state<string | undefined>(), editMine = $state<number | undefined>();
-	let editInfo = $state<{ name: string; author: string; avatar?: string; bare?: boolean; contact?: string; cats: string[]; builtin: boolean; customized: boolean; version: string; downloads?: number; owned: boolean; modes?: 'both' | 'dark' | 'light' } | undefined>();
+	let editInfo = $state<{ name: string; author: string; avatar?: string; bare?: boolean; contact?: string; link?: string; cats: string[]; builtin: boolean; customized: boolean; version: string; downloads?: number; owned: boolean; modes?: 'both' | 'dark' | 'light' } | undefined>();
 	function customize(it: Item) {
 		// Editing never switches the app's theme; the editor previews it on its own.
 		editLive = inUse(it);
@@ -253,17 +277,15 @@
 		editMine = it.mine;
 		modalOpen = false;
 		editCopy = false;
-		editBlurb = aboutOf(it);
+		editBlurb = about(it);
 		editFile = shownFile(it);
-		editInfo = { name: it.name, author: it.author, avatar: devPicture(it.author), bare: isProject(it.author) || it.author.toLowerCase() === 'holyarrs', contact: contactOf(it), cats: catsOf(it).map((c) => catLabel(c)), builtin: it.kind === 'builtin', customized: customized(it), version: it.version, downloads: it.row?.downloads, owned: it.kind === 'mine', modes: modeOf(it) };
+		editInfo = { name: it.name, author: it.author, avatar: isOurs(it) ? devPicture('HolyArrs') : '', bare: isOurs(it), contact: contactOf(it), link: profileOf(it), cats: catsOf(it).map((c) => catLabel(c)), builtin: it.kind === 'builtin', customized: customized(it), version: it.version, downloads: it.row?.downloads, owned: it.kind === 'mine', modes: modeOf(it) };
 		editing = true;
 	}
 	// The person's changes to a theme (theme-overrides), and the file shown for it with them.
 	const ovKey = (it: Item) => (it.kind === 'mine' ? `mine:${it.mine}` : it.kind === 'plugin' ? `plugin:${it.plugin}:${it.id}` : it.id);
 	const customized = (it: Item) => !!overrideFor(ovKey(it), it.id);
 	const shownFile = (it: Item) => overrideFor(ovKey(it), it.id) ?? it.file ?? peeks[it.id] ?? BUILT_IN.find((b) => b.id === it.id);
-	// A pack not installed yet: its signed file is fetched for a look (GET /theme-packs/{id}/preview), never installed or put in use.
-	let peeks = $state<Record<string, TF>>({});
 	const peeking = new Set<string>();
 	async function peek(it: Item, again = false) {
 		if (it.kind !== 'pack' || it.installed || it.file || !canManage || (!again && (peeks[it.id] || peeking.has(it.id)))) return;
@@ -278,15 +300,17 @@
 	// The cards of packs not installed get their look too, one at a time.
 	// Runs again when the list changes (Refresh, install, remove); peek skips the ones already fetched.
 	$effect(() => {
-		if (!loaded || !list || !canManage) return;
-		const todo = items.filter((i) => i.kind === 'pack' && !i.installed && !i.file);
-		// Untracked: a fetch that failed must not start the loop again by itself.
-		untrack(() => void (async () => { for (const i of todo) await peek(i); })());
+		if (!loaded || !list || !packs || !canManage) return;
+		// Untracked, the items too (they take the author from each look): a fetch that failed must not start the loop again by itself.
+		untrack(() => {
+			const todo = items.filter((i) => i.kind === 'pack' && !i.installed && !i.file);
+			void (async () => { for (const i of todo) await peek(i); })();
+		});
 	});
 	function resetTheme(it: Item) {
 		clearOverride(ovKey(it));
 		if (inUse(it)) setThemePick({});
-		toasts.push(`${it.name} is back to the original`, 'ok');
+		toasts.push(t('accounts.theme.hub.resetDone', { name: it.name }), 'ok');
 	}
 	const canRemove = (it: Item) => (it.kind === 'pack' && canManage) || it.kind === 'mine';
 	// The gear: Share, Reset to original (only with changes) and Remove (never for built-ins).
@@ -301,7 +325,7 @@
 		const reason = listFailed || list?.error || '';
 		if (!reason || toldErrors.has(reason)) return;
 		toldErrors.add(reason);
-		toasts.record("Couldn't read the theme list", 'fail', { body: reason });
+		toasts.record(t('accounts.theme.hub.listFailed'), 'fail', { body: reason });
 	});
 	// Share shows the theme it was opened from; it does not switch the page to it.
 	let shareFile = $state<ThemeFile | null>(null);
@@ -392,8 +416,13 @@
 	<span class="thumb" class:big><ThemeMini k={it.key} file={shownFile(it)} {big} label={t('accounts.theme.hub.preview', { name: it.name })} /></span>
 {/snippet}
 
+<!-- Who made it: our logo only on our own themes, a neutral mark for everyone else (an author's name is no GitHub login), nothing when not known. -->
+{#snippet who(it: Item)}
+	{#if it.author}<Avatar name={it.author} src={isOurs(it) ? devPicture('HolyArrs') : ''} bare={isOurs(it)} size={16} /><span class="bn" dir="auto">{it.author}</span>{/if}
+{/snippet}
+
 {#snippet by(it: Item)}
-	<span class="by xs"><Avatar name={it.author} src={devPicture(it.author)} bare={isProject(it.author)} size={16} /><span class="bn" dir="auto">{it.author}</span></span>
+	<span class="by xs">{@render who(it)}</span>
 {/snippet}
 
 {#snippet stTags(it: Item, down = false)}
@@ -406,8 +435,8 @@
 	{#if mainCat(it)}<span class="cat">{mainCat(it)}</span>{/if}{#if it.kind === 'builtin'}<span class="bi">{t('accounts.theme.hub.builtIn')}</span>{/if}{#if customized(it)}<span class="bi cz">{t('accounts.theme.hub.customized')}</span>{/if}{@render modeTag(modeOf(it))}
 {/snippet}
 
-{#snippet modeTag(m: 'both' | 'dark' | 'light')}
-	<span class="mtag" title={t(MODE_TIP[m])} aria-label={t(MODE_TIP[m])} role="img" data-testid="theme-mode-{m}">{#if m !== 'dark'}<Icon name="sun" size={12} />{/if}{#if m !== 'light'}<Icon name="moon" size={12} />{/if}</span>
+{#snippet modeTag(m: 'both' | 'dark' | 'light' | undefined)}
+	{#if m}<span class="mtag" title={t(MODE_TIP[m])} aria-label={t(MODE_TIP[m])} role="img" data-testid="theme-mode-{m}">{#if m !== 'dark'}<Icon name="sun" size={12} />{/if}{#if m !== 'light'}<Icon name="moon" size={12} />{/if}</span>{/if}
 {/snippet}
 
 {#snippet dlChip(it: Item)}
@@ -451,13 +480,12 @@
 {/snippet}
 
 {#snippet largeTile(it: Item)}
-	{@const who = it.kind === 'builtin' ? 'HolyArrs' : it.author}
 	{@const desc = about(it)}
 	<LargeCard label={t('plugins.openDetails', { name: it.name })} onopen={() => show(it)} picked={modalOpen && openKey === it.key} testid="theme-row" id={it.key}>
 		{#snippet media()}<span class="lmedia"><ThemeMini k={it.key} file={shownFile(it)} big label={t('accounts.theme.hub.preview', { name: it.name })} /></span>{/snippet}
 		{#snippet name()}{it.name}{@render stTags(it)}{/snippet}
 		{#snippet about()}{desc}{/snippet}
-		{#snippet by()}<Avatar name={who} src={devPicture(who)} bare={isProject(who)} size={16} /><span class="bn" dir="auto">{who}</span>{/snippet}
+		{#snippet by()}{@render who(it)}{/snippet}
 		{#snippet chips()}{@render footChips(it)}{/snippet}
 		{#snippet actions()}{@render cardAct(it)}{/snippet}
 		{#snippet extra()}{#if it.update}<span class="udot" role="img" aria-label={t('accounts.theme.packUpdate')}></span>{/if}{/snippet}
@@ -465,13 +493,12 @@
 {/snippet}
 
 {#snippet miniTile(it: Item)}
-	{@const who = it.kind === 'builtin' ? 'HolyArrs' : it.author}
 	{@const desc = about(it)}
 	<TileCard label={t('plugins.openDetails', { name: it.name })} onopen={() => show(it)} picked={modalOpen && openKey === it.key} testid="theme-row" id={it.key}>
 		{#snippet icon()}<span class="pic tpic" style:--pic="64px"><ThemeMini k={it.key} file={shownFile(it)} label={t('accounts.theme.hub.preview', { name: it.name })} /></span>{/snippet}
 		{#snippet name()}{it.name}<span class="tin">{@render stTags(it)}</span>{/snippet}
 		{#snippet about()}<span class="tdown" aria-hidden="true">{@render stTags(it, true)}</span><span class="otext">{desc}</span>{/snippet}
-		{#snippet by()}<Avatar name={who} src={devPicture(who)} bare={isProject(who)} size={16} /><span class="bn" dir="auto">{who}</span>{/snippet}
+		{#snippet by()}{@render who(it)}{/snippet}
 		{#snippet chips()}<span class="chips" use:fitChips><span class="chip xs mono vchip">{it.version}</span>{@render dlChip(it)}</span>{/snippet}
 		{#snippet actions()}{@render cardAct(it)}{/snippet}
 		{#snippet extra()}{#if it.update}<span class="udot" role="img" aria-label={t('accounts.theme.packUpdate')}></span>{/if}{/snippet}
@@ -489,13 +516,12 @@
 {/snippet}
 
 {#snippet row(it: Item)}
-	{@const who = it.kind === 'builtin' ? 'HolyArrs' : it.author}
 	{@const desc = about(it)}
 	<ListRow label={t('plugins.openDetails', { name: it.name })} onopen={() => show(it)} picked={modalOpen && openKey === it.key} testid="theme-row" id={it.key}>
 		{#snippet icon()}<span class="pic tpic" style:--pic="32px"><ThemeMini k={it.key} file={shownFile(it)} label={t('accounts.theme.hub.preview', { name: it.name })} /></span>{/snippet}
 		{#snippet name()}{it.name}{@render stTags(it)}{/snippet}
 		{#snippet about()}{desc}{/snippet}
-		{#snippet by()}<Avatar name={who} src={devPicture(who)} bare={isProject(who)} size={16} /><span class="bn" dir="auto">{who}</span>{/snippet}
+		{#snippet by()}{@render who(it)}{/snippet}
 		{#snippet ver()}<span class="mono" title={it.version}>{it.version}</span>{#if it.update}<span class="udot inl" role="img" aria-label={t('accounts.theme.packUpdate')}></span>{/if}{/snippet}
 		{#snippet dl()}{#if it.row?.downloads != null}<span data-testid="theme-downloads" title={t(dlOf(it) === 1 ? 'plugins.download' : 'plugins.downloads', { n: shortCount(dlOf(it), appLocale()) })}>{shortCount(dlOf(it), appLocale())}</span>{/if}{/snippet}
 		{#snippet actions()}{@render cardAct(it)}{/snippet}
@@ -557,7 +583,7 @@
 				<div class="who">
 					<h2 class="tname" dir="auto">{sel.name}</h2>
 					<div class="tdevs small">
-						{#if sel.author.toLowerCase() === 'holyarrs'}<a class="dev" href={devLink('HolyArrs')} target="_blank" rel="noopener noreferrer"><Avatar name="HolyArrs" src={devPicture('HolyArrs')} bare size={20} />HolyArrs</a>{:else}<span class="dev"><Avatar name={sel.author} src={devPicture(sel.author)} bare={isProject(sel.author)} size={20} />{sel.author}</span>{/if}
+						{#if isOurs(sel)}<a class="dev" href={devLink('HolyArrs')} target="_blank" rel="noopener noreferrer"><Avatar name="HolyArrs" src={devPicture('HolyArrs')} bare size={20} />HolyArrs</a>{:else if sel.author && profileOf(sel)}<a class="dev" href={profileOf(sel)} target="_blank" rel="noopener noreferrer" data-testid="theme-maker"><Avatar name={sel.author} size={20} /><span class="dn" dir="auto">{sel.author}</span></a>{:else if sel.author}<span class="dev"><Avatar name={sel.author} size={20} /><span class="dn" dir="auto">{sel.author}</span></span>{/if}
 						{#if contact}{#if contact.startsWith('https://')}<a class="ct" href={contact} target="_blank" rel="noopener noreferrer"><Icon name="mail" size={14} />{t('accounts.theme.hub.contact')}</a>{:else}<button type="button" class="ct" title={contact} onclick={() => copyContact(contact)}><Icon name={copied ? 'check' : 'mail'} size={14} />{copied ? t('plugins.copied') : t('accounts.theme.hub.contact')}</button>{/if}{/if}
 					</div>
 					<div class="xs muted tmeta">{#if mainCat(sel)}<span class="cat">{mainCat(sel)}</span>{/if}{#if sel.kind === 'builtin'}<span class="bi">{t('accounts.theme.hub.builtIn')}</span>{:else if sel.kind === 'pack' && sel.row?.source !== 'unsigned'}<span class="bi" data-testid="theme-signed">{t('plugins.signed')}</span>{/if}{#if customized(sel)}<span class="bi cz">{t('accounts.theme.hub.customized')}</span>{/if}{@render modeTag(modeOf(sel))}<span class="mono">{t('accounts.theme.hub.version', { v: sel.version })}</span></div>
@@ -565,7 +591,7 @@
 				<div class="tacts">{@render acts(sel)}</div>
 				<span class="shut"><IconButton icon="x" label={t('ui.sheet.close')} variant="tinted" size="sm" tooltip={false} onclick={() => (modalOpen = false)} /></span>
 			</header>
-			<section class="tabout"><h3>{t('accounts.theme.hub.description')}</h3><p class="small" dir="auto">{aboutOf(sel)}</p></section>
+			<section class="tabout"><h3>{t('accounts.theme.hub.description')}</h3><p class="small" dir="auto">{about(sel)}</p></section>
 		</div>
 	{/if}
 </Sheet>
@@ -633,8 +659,8 @@
 	.one { margin: 2px 0 0; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	.by { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); min-width: 0; overflow: hidden; white-space: nowrap; }
 	.bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.cat { justify-self: start; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--text); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
-	.tag { display: inline-flex; align-items: center; height: 18px; margin-left: 6px; padding: 0 7px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; vertical-align: 2px; background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--text); }
+	.cat { justify-self: start; display: inline-flex; align-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--text); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
+	.tag { display: inline-flex; align-items: center; margin-left: 6px; vertical-align: 2px; background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--text); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 
 	.card { display: grid; align-items: center; align-content: start; gap: 4px var(--s-2); padding: var(--s-3); overflow: hidden; }
 	.card > :not(.open) { position: relative; pointer-events: none; min-width: 0; }
@@ -648,7 +674,7 @@
 	.st { display: inline-flex; align-items: center; gap: 8px; }
 	@media (max-width: 767px), (pointer: coarse) { .st .abox { height: 44px; } }
 	.bi.cz { box-shadow: none; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
-	.bi { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
+	.bi { display: inline-flex; align-items: center; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.c9 { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'th' 'ct' 'nm' 'ds' 'by' 'ft'; }
 	/* The live mini-render on top of each card, 16:9. */
 	.thumb { grid-area: th; display: block; min-width: 0; border-radius: calc(14px * var(--radius-scale, 1)); overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 8px 20px -12px rgb(0 0 0 / 0.5); }
@@ -676,7 +702,9 @@
 	.card.big .full { margin: 0; color: var(--text-muted); line-height: 20px; }
 	.bfoot { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s-2); min-width: 0; }
 	.chips { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; gap: 4px; height: 22px; overflow: hidden; }
-	.chips .chip { flex: none; display: inline-block; height: 22px; line-height: 22px; padding: 0 6px; font-size: 11px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-muted); white-space: nowrap; }
+	.chips .chip { display: inline-flex; align-items: center; flex: none; background: var(--surface-2); color: var(--text-muted); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
+	/* A plain fact, not a status: no dot (app.css .chip draws one). */
+	.chips .chip::before { content: none; }
 	.chips .dshort, .chips:global(.sdate) .dlong { display: none; }
 	.chips:global(.sdate) .dshort { display: inline; }
 	.chips :global(.chip[hidden]) { display: none; }
@@ -711,6 +739,7 @@
 	.tname { margin: 0; font: var(--t-headline); font-size: 22px; font-weight: 650; overflow-wrap: anywhere; }
 	.tdevs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-3); }
 	.dev { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; }
+	.dev .dn { min-width: 0; overflow-wrap: anywhere; }
 	a.dev:hover { text-decoration: underline; }
 	.ct { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); color: var(--text); font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; }
 	.tmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); }
@@ -726,12 +755,12 @@
 	:global(.ui-sheet:has(.wextra .thumb.big) .dhead > .pic) { display: none; }
 	:global(.ui-sheet.lg:has(.info.pv11)) { --w: 760px; }
 
-	/* Symmetry pass. Scale: 4 8 12 16 24 32. Radii: cards --r-modal, rows --r-card, thumbs = card radius − 16px padding, tags/pills --r-pill.
+	/* Symmetry pass. Scale: 4 8 12 16 24 32. Radii: cards --r-modal, rows --r-card, thumbs = card radius − 16px padding, tags --tag-r.
 	   Controls: 32 (Use, close), 36 (editor footer), 44 (touch). Tags 20. Icons in 32px buttons 16. */
 	.card.s3 { border-radius: var(--r-modal); }
 	.card.c9 .thumb { border-radius: max(4px, calc(var(--r-modal) - 16px)); }
 	.card.c9 .ft { margin-top: 4px; }
-	.cat, .bi, .bi.cz { height: 20px; padding: 0 8px; border-radius: var(--r-pill); background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); font-size: 11px; font-weight: 600; line-height: 20px; }
+	.cat, .bi, .bi.cz { display: inline-flex; align-items: center; background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.chips .chip { height: 20px; line-height: 20px; }
 	.get :global(svg) { width: 16px; height: 16px; }
 	.lrows { gap: var(--s-2); }

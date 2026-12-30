@@ -11,7 +11,6 @@
 
 	let {
 		phone,
-		compact,
 		view,
 		setView,
 		sizeItems,
@@ -24,7 +23,6 @@
 		find
 	}: {
 		phone: boolean;
-		compact: boolean;
 		view: ImportView;
 		setView: (v: ImportView) => void;
 		sizeItems: MenuItem[] | null;
@@ -64,7 +62,7 @@
 <div class="itb" class:phone data-testid="import-toolbar">
 	{#if phone}
 		<div class="line">
-			<span class="pv"><LibraryViewSwitch value={view} {options} onchange={setView} compact /></span>
+			<span class="pv"><LibraryViewSwitch value={view} {options} onchange={setView} /></span>
 			<span class="gap"></span>
 			<IconButton icon="search" label={findLabel} aria-pressed={findOpen || hasWords} aria-expanded={findOpen || hasWords} onclick={toggleFind} data-testid="import-find-toggle" />
 		</div>
@@ -74,7 +72,7 @@
 		<div class="line wide">
 			{@render find()}
 			<span class="cap">{@render chips()}</span>
-			<span class="cap pv"><LibraryViewSwitch value={view} {options} onchange={setView} {sizeItems} {sizeLabel} {compact} /></span>
+			<span class="cap pv"><LibraryViewSwitch value={view} {options} onchange={setView} {sizeItems} {sizeLabel} /></span>
 		</div>
 	{/if}
 </div>

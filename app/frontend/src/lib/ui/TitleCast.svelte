@@ -18,15 +18,20 @@
 	let phase = $state<'loading' | 'ok' | 'error'>('loading');
 	let all = $state(false);
 
+	// a live update asks again for the same title: the cast stays until the answer is in
+	let shownId = 0;
 	// the live flag drops answers that arrive after the title changed
 	$effect(() => {
 		const id = titleId;
 		let live = true;
-		phase = 'loading';
-		people = [];
+		if (id !== shownId) {
+			shownId = id;
+			phase = 'loading';
+			people = [];
+		}
 		api.get<{ people: Credit[] }>(`/titles/${id}/people`)
 			.then((r) => { if (live) { people = r.people ?? []; phase = 'ok'; } })
-			.catch(() => { if (live) { phase = 'error'; } });
+			.catch(() => { if (live && !people.length) { phase = 'error'; } });
 		return () => { live = false; };
 	});
 

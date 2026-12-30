@@ -20,7 +20,7 @@ const traktReadKey = watchReadKey + "trakt"
 // else's rows change.
 func replaceTraktWatchState(ctx context.Context, s *database.Store, userID int64, name string, rows []watchRow, at time.Time) error {
 	return s.Write(ctx, func(tx *sql.Tx) error {
-		if !WatchHistoryOn(ctx, tx) {
+		if !keepWatchTx(ctx, tx) {
 			return nil
 		}
 		if _, err := tx.Exec("DELETE FROM trakt_watch_state WHERE user_id = ?", userID); err != nil {

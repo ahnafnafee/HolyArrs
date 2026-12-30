@@ -82,15 +82,20 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 	if err := database.Get(ctx, db, "releases", releaseID, &rel); err != nil {
 		return Choice{}, ErrNoRelease
 	}
+	if isDiscography(rel.Name, rel.Size) {
+		defer s.lockDiscography(ctx)()
+	}
 	if slotID == 0 && len(rel.MatchedSlotIDs) > 1 {
 		many, skipped, kind := s.packSlots(ctx, rel)
 		if len(many) > 1 || len(many) == 1 && len(skipped) > 0 {
 			return s.chooseMany(ctx, rel, many, skipped, kind == "artist", force, nil, by)
 		}
 		if len(many) == 0 && len(skipped) > 0 {
-
 			why := []string{"nothing would gain: " + strings.Join(skipped, "; ")}
 			if !force {
+				if limit := s.handLimit(ctx, rel); limit != "" {
+					why = append(why, limit)
+				}
 				return Choice{}, &NeedsForceError{Reasons: why}
 			}
 			if open := s.unprotectedSlots(ctx, rel); len(open) > 0 {
@@ -130,7 +135,7 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 		} else {
 			slotID = rel.MatchedSlotIDs[0]
 			for _, id := range rel.MatchedSlotIDs {
-				if !turnedDownFor(rel, id) {
+				if !TurnedDownFor(rel, id) {
 					slotID = id
 					break
 				}
@@ -154,7 +159,7 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 		return Choice{}, busyErr(c.sl.State)
 	}
 	ch := Choice{ReleaseID: rel.ID, SlotID: slotID, Warnings: []string{}}
-	refused := RefusedByRules(rel) || turnedDownFor(rel, slotID) || len(rel.MatchedSlotIDs) > 0 && !slices.Contains(rel.MatchedSlotIDs, slotID)
+	refused := RefusedByRules(rel) || TurnedDownFor(rel, slotID) || len(rel.MatchedSlotIDs) > 0 && !slices.Contains(rel.MatchedSlotIDs, slotID)
 	var overridden []string
 	if s.dangerousRel(ctx, rel) {
 		refused = true
@@ -168,7 +173,7 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 
 	// A music Slot that already has a copy as good is treated as refused, not silently replaced.
 	if c.cur != nil && mediafiles.IsMusicRules(c.pr.Body) {
-		jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Music: true}), Size: rel.Size, Protocol: rel.Protocol}
+		jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: asJudged(releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Music: true}), rel.Parsed), Size: rel.Size, Protocol: rel.Protocol}
 		if why := mediafiles.GainsWhy(jr, c.pr.Body, c.cur); why != "" {
 			refused = true
 			overridden = append(overridden, trackName(c.it)+" "+why)
@@ -176,7 +181,7 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 	}
 	if refused {
 		overridden = append(failReasons(rel), overridden...)
-		if turnedDownFor(rel, slotID) && len(TurnedDownSlots(rel)) > 0 {
+		if TurnedDownFor(rel, slotID) && len(TurnedDownSlots(rel)) > 0 {
 			why := "it was turned down for this episode"
 			if d, _ := rel.Verdict["turned_down_reason"].(string); d != "" {
 				why += ": " + d
@@ -186,6 +191,11 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 		if !slices.Contains(rel.MatchedSlotIDs, slotID) && len(rel.MatchedSlotIDs) > 0 {
 			overridden = append(overridden, "it was judged for another Slot")
 		}
+	}
+	if why := s.handLimit(ctx, rel); why != "" {
+		refused, overridden = true, append(overridden, why)
+	}
+	if refused {
 		if !force {
 			return Choice{}, &NeedsForceError{Reasons: overridden}
 		}
@@ -200,7 +210,9 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 	}
 	// The state is read again inside the write, so a copy protected or a Slot taken since the check above stops the pick.
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-
+		if err := handRoomTx(ctx, tx, rel.ID, force); err != nil {
+			return err
+		}
 		if _, err := freeStuckChoiceTx(ctx, tx, slotID, by); err != nil {
 			return err
 		}
@@ -214,10 +226,9 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 		if err := passOverHeldTx(tx, slotID, rel.ID, by); err != nil {
 			return err
 		}
-		if err := markChosenTx(tx, rel.ID, slotID, by); err != nil {
+		if ch.SlotIDs, err = pickWithPartnersTx(ctx, tx, c.ti.Kind, rel, slotID, by); err != nil {
 			return err
 		}
-
 		if only := TurnedDownSlots(rel); slices.Contains(only, slotID) {
 			if err := setTurnedDownSlotsTx(tx, rel.ID, slices.DeleteFunc(slices.Clone(only), func(x int64) bool { return x == slotID })); err != nil {
 				return err
@@ -232,11 +243,8 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 	if len(overridden) > 0 {
 		data["reasons_overridden"] = overridden
 	}
-	s.addEvent(ctx, by, nil, c.ti.ID, slotID, EventChosenByHand, "Chosen by hand: "+rel.Name, data)
-	s.publish("slot", map[string]any{"id": slotID, "state": mediafiles.SlotChosen, "reason": "chosen by hand: " + rel.Name})
-	if s.OnChosen != nil {
-		s.OnChosen(ctx, slotID, rel.ID)
-	}
+	s.tellChosen(ctx, by, c.ti.ID, ch, rel.Name, data)
+	s.sendAlbum(ctx, by, nil, slotID, rel.ID)
 	return ch, nil
 }
 
@@ -257,7 +265,7 @@ func (s *Searcher) fittingVersion(ctx context.Context, rel domain.Release, slotI
 	}
 	bySlot, _ := rel.Verdict["by_slot"].(map[string]any)
 	fits := func(id int64) bool {
-		if turnedDownFor(rel, id) {
+		if TurnedDownFor(rel, id) {
 			return false
 		}
 		c, err := s.loadSlot(ctx, id)
@@ -329,6 +337,9 @@ func (s *Searcher) TurnDownIf(ctx context.Context, releaseID, slotID int64, reas
 		s.addEvent(ctx, by, nil, 0, sid, EventReleaseTurnedDown, "Turned down "+rel.Name+": "+reason, map[string]any{"release_id": rel.ID})
 	}
 	s.publish("releases", map[string]any{"release_id": rel.ID, "state": "turned_down"})
+	if s.OnTurnedDown != nil {
+		s.OnTurnedDown(ctx, rel.ID, by)
+	}
 	return nil
 }
 
@@ -547,8 +558,8 @@ func unholdTx(tx *sql.Tx, releaseID int64, reason string, by domain.Actor, only 
 	return nil
 }
 
-// turnedDownFor reports whether the Release was turned down for this Slot.
-func turnedDownFor(rel domain.Release, slotID int64) bool {
+// TurnedDownFor reports whether the Release was turned down for this Slot.
+func TurnedDownFor(rel domain.Release, slotID int64) bool {
 	if only := TurnedDownSlots(rel); len(only) > 0 {
 		return slices.Contains(only, slotID)
 	}
@@ -561,10 +572,11 @@ func (s *Searcher) packSlots(ctx context.Context, rel domain.Release) (out []int
 	if kind != "show" && kind != "artist" {
 		return nil, nil, kind
 	}
-	jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Show: kind == "show", Music: kind == "artist"}), Size: rel.Size, Protocol: rel.Protocol}
+	p := asJudged(releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Show: kind == "show", Music: kind == "artist"}), rel.Parsed)
+	jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: p, Size: rel.Size, Protocol: rel.Protocol}
 	ups := s.policyUpgrades(ctx, rel.Name, rel.MatchedSlotIDs)
 	for _, id := range rel.MatchedSlotIDs {
-		if !s.takesPick(ctx, id) || turnedDownFor(rel, id) {
+		if !s.takesPick(ctx, id) || TurnedDownFor(rel, id) {
 			continue
 		}
 		if slotHasProtectedCopy(ctx, s.Store.Read(), id) {
@@ -647,7 +659,7 @@ func (s *Searcher) dangerousSeen(ctx context.Context) dangerousRels {
 func (s *Searcher) unprotectedSlots(ctx context.Context, rel domain.Release) []int64 {
 	var out []int64
 	for _, id := range rel.MatchedSlotIDs {
-		if !s.takesPick(ctx, id) || turnedDownFor(rel, id) || slotHasProtectedCopy(ctx, s.Store.Read(), id) {
+		if !s.takesPick(ctx, id) || TurnedDownFor(rel, id) || slotHasProtectedCopy(ctx, s.Store.Read(), id) {
 			continue
 		}
 		out = append(out, id)
@@ -674,9 +686,9 @@ func (s *Searcher) albumSearchSlots(ctx context.Context, rel domain.Release) (ga
 	if err != nil {
 		return nil, nil, nil, ""
 	}
-	jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Music: true}), Size: rel.Size, Protocol: rel.Protocol}
+	jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: asJudged(releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Music: true}), rel.Parsed), Size: rel.Size, Protocol: rel.Protocol}
 	for _, sl := range slots {
-		if !canTakePick(sl.State) && !StuckChoice(sl, time.Now()) || turnedDownFor(rel, sl.ID) {
+		if !canTakePick(sl.State) && !StuckChoice(sl, time.Now()) || TurnedDownFor(rel, sl.ID) {
 			continue
 		}
 		c, err := s.loadSlot(ctx, sl.ID)
@@ -710,6 +722,9 @@ func (s *Searcher) chooseMany(ctx context.Context, rel domain.Release, slots []i
 	if s.dangerousRel(ctx, rel) {
 		overridden = append(overridden, dangerousWhy)
 	}
+	if why := s.handLimit(ctx, rel); why != "" {
+		overridden = append(overridden, why)
+	}
 	if album && len(skipped) > 0 {
 		overridden = append(overridden, "the album would mix copies: "+strings.Join(skipped, "; "))
 	}
@@ -730,6 +745,9 @@ func (s *Searcher) chooseMany(ctx context.Context, rel domain.Release, slots []i
 	}
 	ch.SlotID = slots[0]
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		if err := handRoomTx(ctx, tx, rel.ID, force); err != nil {
+			return err
+		}
 		for _, id := range slots {
 			if _, err := freeStuckChoiceTx(ctx, tx, id, by); err != nil {
 				return err
@@ -766,26 +784,9 @@ func (s *Searcher) chooseMany(ctx context.Context, rel domain.Release, slots []i
 		data["reasons_overridden"] = overridden
 	}
 	titleID, _ := mediafiles.SlotTitleID(ctx, s.Store.Read(), took[0])
-	for _, id := range took {
-		s.addEvent(ctx, by, nil, titleID, id, EventChosenByHand, "Chosen by hand: "+rel.Name, data)
-		s.publish("slot", map[string]any{"id": id, "state": mediafiles.SlotChosen, "reason": "chosen by hand: " + rel.Name})
-	}
-	if s.OnChosen != nil {
-		s.OnChosen(ctx, took[0], rel.ID)
-	}
+	s.tellChosen(ctx, by, titleID, ch, rel.Name, data)
+	s.sendAlbum(ctx, by, nil, took[0], rel.ID)
 	return ch, nil
-}
-
-// searchedSlot is the Slot a search_slot Job looked for when it found rel, or 0.
-func searchedSlot(ctx context.Context, db *sql.DB, rel domain.Release) int64 {
-	if rel.JobID == nil {
-		return 0
-	}
-	var job domain.Job
-	if err := database.Get(ctx, db, "jobs", *rel.JobID, &job); err != nil || job.Kind != jobs.KindSearchSlot || job.Subject == nil || job.Subject.Type != "slot" {
-		return 0
-	}
-	return job.Subject.ID
 }
 
 // MagnetHash is the lower-case hex info hash a magnet link names, or "".

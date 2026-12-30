@@ -17,7 +17,7 @@ Plugins add extra features to HolyArrs, such as [remote access with Tailscale](r
 
 ## Limits
 
-Every running plugin is held to these limits:
+Every running plugin is held to these limits. A plugin can ask for more memory, processor, processes or open files; what it asks for is listed under Can access in its details before you install it, and installing approves it. An update that raises a limit above both the ones below and what you approved waits for your OK. If it asks for more than your server has, it gets what your server has.
 
 - Memory: up to 512 MB.
 - Processor: up to 1 CPU core.
@@ -52,8 +52,10 @@ To install Tailscale, follow these steps and pick **Tailscale**, then finish its
 - System folders and HolyArrs's own config folder can't be chosen.
 - An update that asks for more (a new website or folder, or writing where it could only read) is installed but stays stopped. Open the plugin, check the list, and select **Approve new access**.
 - If a chosen folder is removed or replaced, the plugin stops with "a folder this plugin uses moved or changed". Choose the folder again.
+- If the folder was only missing, for example because an NFS or SMB share was not mounted yet when HolyArrs started, the plugin starts by itself once the same folder is back. HolyArrs looks when it starts and then every minute. In Docker, a share that is mounted after the container started usually shows up only after you restart the container. To keep the plugin off, select **Remove**, or **Stop** once it runs.
 - On Unraid user shares and mergerfs, the mover or a server restart can make the same folder look like a new one. To keep it chosen, mount that folder itself in your container settings (for example `/mnt/user/downloads/complete` to `/downloads`) and choose that path. It must be a folder inside the pool, not the whole pool. HolyArrs then goes by the mount, so whatever sits at that host path is what the plugin gets.
 - That does not work for a folder further down inside a mount, or while any plugin may write to another folder. If the plugin stops, check the folder is still the right one, open the plugin and select **Save**.
+- A folder on an NFS or SMB share stays chosen after a server restart or a move to another host, as long as the share is mounted from the same server address and path, with the same NFS version (3 or 4). An SMB share mounted with `noserverino` is the exception: select **Save** again after a restart. If the plugin stops after you update from an older version, check the folder and select **Save** once; until then it does not start by itself on a share.
 
 ### Your own server (Tailscale with Headscale, FlareSolverr, subtitle sites)
 

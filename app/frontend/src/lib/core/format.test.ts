@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ago, agoLong, bytes, date, duration, folderHealth, greeting, percent, tone, words } from './format.ts';
+import { ago, agoLong, bytes, date, duration, folderHealth, greeting, percent, protocolWord, tone, words } from './format.ts';
 
 describe('format', () => {
+	it('names a network, also one a plugin brings', () => {
+		expect(['usenet', 'torrent', 'direct', 'soulseek', 'real-debrid'].map(protocolWord)).toEqual(['Usenet', 'Torrent', 'HTTP / HTTPS', 'Soulseek', 'Real-debrid']);
+	});
 	it('calendar days keep their day in every time zone', () => {
 		expect(date('2023-11-21T00:00:00Z')).toContain('21');
 		expect(date('2023-11-21')).toContain('21');
@@ -44,6 +47,7 @@ describe('format', () => {
 		expect(tone('whatever')).toBe('idle');
 		expect(words('needs_a_decision')).toBe('Needs a decision');
 		expect(folderHealth('no_hardlink')).toContain('full copy');
+		expect(folderHealth('unknown')).toBe('Could not check hardlinks');
 		expect(greeting(9)).toBe('Good morning');
 		expect(greeting(20)).toBe('Good evening');
 	});

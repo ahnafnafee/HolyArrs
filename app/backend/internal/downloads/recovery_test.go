@@ -11,6 +11,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
 // recoveryWorld is a world whose Manager sends a Slot's Release again by
@@ -83,6 +84,20 @@ func recoveryLines(t *testing.T, w *world) []string {
 		out = append(out, e.Summary)
 	}
 	return out
+}
+
+// A Release that waits for its Source's picks limit was not sent, so History does not say it was.
+func TestRecoverySaysNothingSentWhenItWaits(t *testing.T) {
+	w, m, _ := recoveryWorld(t)
+	failSend(t, w, m)
+	asked := 0
+	m.Resend = func(context.Context, int64, int64) error { asked++; return sources.ErrHeldForRoom }
+	w.advance(11 * time.Minute)
+	recoverDownloader(t, w, m)
+	m.resendAfterRecovery(context.Background())
+	if got := recoveryLines(t, w); asked != 1 || len(got) != 0 {
+		t.Fatalf("asked %d, History %q", asked, got)
+	}
 }
 
 // A send lost while the Downloader rested is sent again, once, when it answers.

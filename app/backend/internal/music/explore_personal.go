@@ -124,8 +124,14 @@ func (h *Handlers) personalMusicRows(ctx context.Context, member int64, region, 
 			al      musicLibAlbum
 		}
 		missingOf := map[int64][]musicLibAlbum{}
+		hadOf := map[int64]int{}
 		for _, al := range lib.albums {
-			if al.kind == "album" && !al.secondary && al.date != "" && al.date <= today && !lib.hadParts[al.partID] && !asked(al.mbid) {
+			if al.kind != "album" || al.secondary || al.date == "" || al.date > today {
+				continue
+			}
+			if lib.hadParts[al.partID] {
+				hadOf[al.titleID]++
+			} else if !asked(al.mbid) {
 				missingOf[al.titleID] = append(missingOf[al.titleID], al)
 			}
 		}
@@ -133,12 +139,7 @@ func (h *Handlers) personalMusicRows(ctx context.Context, member int64, region, 
 		for _, ar := range lib.artists {
 			n := in.released[ar.id]
 			miss := missingOf[ar.id]
-			had := 0
-			for _, al := range lib.albums {
-				if al.titleID == ar.id && al.kind == "album" && !al.secondary && al.date != "" && al.date <= today && lib.hadParts[al.partID] {
-					had++
-				}
-			}
+			had := hadOf[ar.id]
 			if n == 0 || len(miss) == 0 || had*2 < n {
 				continue
 			}

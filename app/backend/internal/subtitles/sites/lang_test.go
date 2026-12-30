@@ -14,7 +14,8 @@ func TestSiteLang(t *testing.T) {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
-	if !langWanted([]string{"pt"}, "pt-br") || langWanted([]string{"pt-br"}, "pt") || !langWanted([]string{"pt-br"}, "pt-br") || langWanted([]string{"en"}, "") {
+	if !langWanted([]string{"pt"}, "pt-br") || langWanted([]string{"pt-br"}, "pt") || !langWanted([]string{"pt-br"}, "pt-br") || langWanted([]string{"en"}, "") ||
+		!langWanted([]string{"ku"}, "ckb") || langWanted([]string{"ckb"}, "ku") {
 		t.Error("langWanted")
 	}
 }

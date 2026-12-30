@@ -68,7 +68,7 @@ func TestSameEpisode(t *testing.T) {
 	}
 	for _, c := range cases {
 		names := map[string]int{plainName(c.old.Title): max(c.seen, 1)}
-		if got := sameEpisode(c.old, indexEpisodes(eps), names); got != c.want {
+		if got, _ := sameEpisode(c.old, indexEpisodes(eps), names); got != c.want {
 			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
 		}
 	}
@@ -133,6 +133,8 @@ func TestAnotherEpisode(t *testing.T) {
 		{"far apart", oldEp("2020-03-01", "Guest Name"), true},
 		{"same name", oldEp("2020-03-01", "Bravo"), false},
 		{"same day", oldEp("2020-01-02", "Autre nom"), false},
+		{"a part of it, a day off", oldEp("2020-01-01", "Bravo (2)"), false},
+		{"a part of a name of another week", oldEp("2020-01-09", "Bravo (2)"), true},
 		{"no day", oldEp("", "Guest Name"), false},
 	} {
 		if got := anotherEpisode(eps[1], []OldEpisode{c.old}, eps); got != c.want {

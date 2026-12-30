@@ -7,6 +7,7 @@ import { api, message, ApiError } from '#lib/core/api.ts';
 import type { LibraryFolder } from '#lib/core/types.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import type { Library } from './welcome-steps.ts';
+import { folderExample, guessFolder } from './folder-guess.ts';
 
 export type MediaPart = 'movies' | 'shows' | 'music';
 
@@ -20,9 +21,9 @@ export function createWelcomeMedia(ctx: any) {
 	// saved/id: the folder already made; editing reopens it to type a new path.
 	
 	const kindRows: Pick<Row, 'part' | 'kind' | 'label' | 'icon' | 'hint'>[] = [
-		{ part: 'movies', kind: 'movie', get label() { return t('setup.movies'); }, icon: 'film', hint: '/movies' },
-		{ part: 'shows', kind: 'show', get label() { return t('setup.tvShows'); }, icon: 'tv', hint: '/tv' },
-		{ part: 'music', kind: 'music', get label() { return t('setup.music'); }, icon: 'music', hint: '/music' }
+		{ part: 'movies', kind: 'movie', get label() { return t('setup.movies'); }, icon: 'film', hint: folderExample.movie },
+		{ part: 'shows', kind: 'show', get label() { return t('setup.tvShows'); }, icon: 'tv', hint: folderExample.show },
+		{ part: 'music', kind: 'music', get label() { return t('setup.music'); }, icon: 'music', hint: folderExample.music }
 	];
 	let rows = $state<Row[]>([]);
 	let media = $state<Record<MediaPart, boolean>>({ movies: true, shows: true, music: false });
@@ -47,7 +48,7 @@ export function createWelcomeMedia(ctx: any) {
 	}
 	// The server's folder answers, in plain words.
 	function folderWords(text: string, kind: Kind = 'movie'): string {
-		if (/absolute/i.test(text)) return t('setup.fullPath', { path: kind === 'show' ? '/data/tv' : kind === 'music' ? '/data/music' : '/data/movies' });
+		if (/absolute/i.test(text)) return t('setup.fullPath', { path: folderExample[kind] });
 		if (/already a library folder/i.test(text)) return t('setup.folderUsed');
 		if (/does not exist|not a folder|no such file/i.test(text)) return t('setup.folderMissing');
 		if (/permission|read-only|access is denied|not allowed/i.test(text)) return t('setup.folderNoAccess');
@@ -185,15 +186,22 @@ export function createWelcomeMedia(ctx: any) {
 	// Folders: rows still empty take the path of a library of the same kind on the media server.
 	// The media server's own path (C:\Data\Plex\Movies on a Windows Plex) often means nothing here: the box gets
 	// the folder HolyArrs itself can see, the same one or the one with the same name (/media/Movies), else stays empty.
-	async function foldersHere(): Promise<string[]> {
+	// roots: HolyArrs' starting points (its mounts); here: those, one level in, and inside a "media" folder (/data/media/movies).
+	async function seeFolders(): Promise<{ roots: string[]; here: string[] }> {
 		type Ans = { folders: { path: string }[] };
+		const list = (p: string) => api.post<Ans>('/migrate/folders', { path: p, names: [] }).then((a) => a.folders.map((f) => f.path), () => [] as string[]);
 		try {
 			const roots = (await api.post<Ans>('/migrate/folders', { path: '', names: [] })).folders.map((f) => f.path);
-			const kids = await Promise.all(roots.map((p) => api.post<Ans>('/migrate/folders', { path: p, names: [] }).then((a) => a.folders.map((f) => f.path), () => [])));
-			return [...roots, ...kids.flat()];
+			const kids = (await Promise.all(roots.map(list))).flat();
+			const media = kids.filter((k) => /[\\/]media$/i.test(k)).slice(0, 4);
+			const deeper = (await Promise.all(media.map(list))).flat();
+			return { roots, here: [...roots, ...kids, ...deeper] };
 		} catch {
-			return [];
+			return { roots: [], here: [] };
 		}
+	}
+	async function foldersHere(): Promise<string[]> {
+		return (await seeFolders()).here;
 	}
 	function hereFor(p: string, here: string[]): string {
 		const clean = p.replace(/\\/g, '/').replace(/\/+$/, '');
@@ -220,6 +228,15 @@ export function createWelcomeMedia(ctx: any) {
 			if (l && !r.saved && !r.path.trim()) r.path = hereFor(l.paths[0], here);
 			// A part the owner already picked (or turned off) stays as picked.
 			if (l && !r.saved && !partsNow.answer) media[r.part] = true;
+		}
+		// Rows still empty: the matching folder HolyArrs can see (one /data mount, or /movies and /tv),
+		// shown in the box to check, saved only on Continue.
+		if (!rows.some((r) => media[r.part] && !r.saved && !r.path.trim())) return;
+		const seen = await seeFolders();
+		for (const r of rows) {
+			if (!media[r.part] || r.saved || r.path.trim()) continue;
+			const taken = rows.map((x) => x.saved || x.path.trim()).filter(Boolean);
+			r.path = guessFolder(r.kind, seen.here, seen.roots, taken);
 		}
 	}
 

@@ -3,7 +3,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import SettingsTile from '#lib/ui/SettingsTile.svelte';
 	import { partsNow, offPartName, LibraryCards } from '#lib/mediafiles/index.ts';
-	import { settingsNow, pageState } from '#lib/alerts/index.ts';
+	import { settingsNow, pageState, isBroken } from '#lib/alerts/index.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { groupOf, sections as all, visible, type GroupId } from '#lib/core/settings.ts';
@@ -26,7 +26,7 @@
 			<a href={to(s.href)} data-testid="section-page">
 				<SettingsTile icon={s.icon} tint={s.tint} />
 				<span class="txt"><strong>{s.label}</strong><span>{s.about}</span></span>
-				{#if flagged(s.href)}<span class="flag" title={t('settings.layout.needsAttention')}><span class="sr-only">, {t('settings.layout.needsAttentionLower')}</span></span>{/if}
+				{#if flagged(s.href)}<span class="flag" class:bad={isBroken(settingsNow.answer, [s.href])} title={t('settings.layout.needsAttention')}><span class="sr-only">, {t('settings.layout.needsAttentionLower')}</span></span>{/if}
 				<Icon name="chevronRight" size={16} />
 			</a>
 		</li>
@@ -44,7 +44,8 @@
 	.txt { display: block; min-width: 0; flex: 1; }
 	.txt strong { display: block; font: 600 15px/1.3 var(--font-ui); }
 	.txt span { display: block; margin-top: 2px; color: var(--text-muted); font: 400 13px/1.35 var(--font-ui); }
-	.flag { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--fail); }
+	.flag { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--wait); }
+	.flag.bad { background: var(--fail); }
 	.none { padding: 18px; color: var(--text-muted); }
 	@media (max-width: 767px) { .pages a { padding-inline: 14px; } }
 	@media (prefers-reduced-motion: reduce) { .pages a { transition: none; } }

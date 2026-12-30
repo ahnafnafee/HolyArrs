@@ -138,6 +138,12 @@ describe('home', () => {
 		expect(item.text).toBe("A Downloader has no save folder set, so HolyArrs can't import its finished downloads.");
 	});
 
+	it('names a Downloader with a send to check, linked to Settings > Downloaders', () => {
+		const [item] = attention({ failed: [], decisions: [], health: [{ ...check('unconfirmed_send:2', 'warning', 'unconfirmed_send'), subject: 'Lab' }] });
+		expect([item.reason, item.href]).toEqual(['Lab has a send to check', '/settings/downloaders']);
+		expect(item.text).toBe("HolyArrs can't tell whether a download arrived. Check the Downloader.");
+	});
+
 	it('follows the flap guard when the server sends the confirmed state', () => {
 		const flaky = { ...check('d', 'error', 'downloader'), confirmed: 'ok' as const };
 		const held = { ...check('s', 'ok', 'source'), confirmed: 'warning' as const };

@@ -269,7 +269,7 @@ func mainPressing(ps []metadata.Pressing) *metadata.Pressing {
 // recording id and by "n:"+name.
 func (h *Handlers) trackStates(ctx context.Context, partID int64) map[string]string {
 	out := map[string]string{}
-	rows, err := h.Store.Read().QueryContext(ctx, `SELECT COALESCE(i.recording_id, ''), COALESCE(i.name, ''), COALESCE(s.state, '') FROM items i
+	rows, err := h.Store.Read().QueryContext(ctx, `SELECT COALESCE(i.recording_id, ''), COALESCE(i.name, ''), COALESCE(s.state, ''), COALESCE((SELECT f.state = 'missing' FROM files f WHERE f.id = s.file_id), 0) FROM items i
 		LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = (SELECT id FROM versions WHERE title_id = i.title_id ORDER BY is_main DESC, id LIMIT 1)
 		WHERE i.part_id = ? AND i.kind = 'track'`, partID)
 	if err != nil {
@@ -278,13 +278,16 @@ func (h *Handlers) trackStates(ctx context.Context, partID int64) map[string]str
 	defer rows.Close()
 	for rows.Next() {
 		var rec, name, st string
-		if rows.Scan(&rec, &name, &st) != nil {
+		var gone bool
+		if rows.Scan(&rec, &name, &st, &gone) != nil {
 			continue
 		}
 		hv := "missing"
 		switch mediafiles.SlotState(st) {
 		case mediafiles.SlotInLibrary, mediafiles.SlotBetterWanted:
-			hv = "in_library"
+			if !gone {
+				hv = "in_library"
+			}
 		case mediafiles.SlotChosen, mediafiles.SlotDownloading, mediafiles.SlotImporting, mediafiles.SlotSearching:
 			hv = "downloading"
 		}

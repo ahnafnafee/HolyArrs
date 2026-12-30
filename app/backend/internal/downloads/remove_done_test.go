@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -291,18 +292,57 @@ func TestRemoveDoneRefusedWhileImporting(t *testing.T) {
 	}
 }
 
-// A read-only Downloader keeps its finished downloads.
+// A cut-off import that waits on its card holds the remove with its own
+// message until the person stops looking.
+func TestRemoveDoneCutOffOnItsCard(t *testing.T) {
+	w, m, id, eng := seededDownload(t, "qbittorrent", `{}`, Job{Detail: "uploading"})
+	for _, q := range []string{`UPDATE imports SET state = 'placing'`, `UPDATE slots SET state = 'needs_a_decision'`} {
+		if err := execSQL(w, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if rec := postRemove(t, w, m, id, `{}`); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Stop looking") || len(eng.removed) != 0 {
+		t.Fatalf("on its card: %d %s", rec.Code, rec.Body.String())
+	}
+	if err := execSQL(w, `UPDATE slots SET state = 'wanted'`); err != nil {
+		t.Fatal(err)
+	}
+	if rec := postRemove(t, w, m, id, `{}`); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"state":"cleaned"`) {
+		t.Fatalf("stopped looking: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// A read-only Downloader keeps its finished downloads: Remove ends only
+// HolyArrs' record and hides the job from Downloads (#2547), even when the
+// person asked to delete the files. While the files are placed it waits.
 func TestRemoveDoneReadOnlyDownloader(t *testing.T) {
 	w, m, id, eng := seededDownload(t, "qbittorrent", `{}`, Job{Detail: "uploading"})
 	if err := execSQL(w, `UPDATE downloaders SET writable = 0`); err != nil {
 		t.Fatal(err)
 	}
 	m.Forget(w.download(t, id).DownloaderID)
-	if err := m.Remove(context.Background(), id, RemoveChoice{}, luis, "luis"); !errors.Is(err, ErrDownloaderReadOnly) || len(eng.removed) != 0 {
+	if err := execSQL(w, `UPDATE imports SET state = 'placing'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true}, luis, "luis"); !errors.Is(err, ErrImporting) {
+		t.Fatalf("while placing: %v", err)
+	}
+	if err := execSQL(w, `UPDATE imports SET state = 'done'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true, InClient: InClientRemove}, luis, "luis"); err != nil || len(eng.removed) != 0 {
 		t.Fatalf("%v %v", err, eng.removed)
 	}
-	if d := w.download(t, id); d.State != "finished" {
+	d := w.download(t, id)
+	if d.State != "cleaned" {
 		t.Fatalf("download %s", d.State)
+	}
+	var pending *int64
+	if err := m.Store.Read().QueryRow("SELECT removal_pending FROM downloads WHERE id = ?", id).Scan(&pending); err != nil || pending != nil && *pending != 0 {
+		t.Fatalf("a client removal was queued: %v %v", pending, err)
+	}
+	if !hiddenKeys(context.Background(), m.Store.Read())[clientKey{d.DownloaderID, strings.ToLower(d.ExternalID)}] {
+		t.Fatal("job not hidden")
 	}
 }
 
@@ -344,7 +384,7 @@ func TestDownloadsViewDoneRowRemovable(t *testing.T) {
 		t.Fatalf("owner %+v", r)
 	}
 	exec41(t, x.s, `UPDATE downloaders SET writable = 0`)
-	if r := viewAs(t, x, owner); len(r) != 1 || r[0].CanAct {
+	if r := viewAs(t, x, owner); len(r) != 1 || r[0].CanAct || !r[0].HideOnly {
 		t.Fatalf("read-only Downloader %+v", r)
 	}
 	exec41(t, x.s, `UPDATE downloaders SET writable = 1`)

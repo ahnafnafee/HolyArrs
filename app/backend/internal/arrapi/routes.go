@@ -176,6 +176,7 @@ func Lidarr(d Deps) http.Handler {
 // common adds the routes both sides answer.
 func (h *handler) common(mux *http.ServeMux) {
 	mux.HandleFunc("GET /system/status", h.status)
+	mux.HandleFunc("GET /parse", h.parseTitle)
 	mux.HandleFunc("GET /health", h.systemHealth)
 	mux.HandleFunc("GET /qualityprofile", h.qualityProfiles)
 	mux.HandleFunc("GET /qualityprofile/schema", h.profileSchema)
@@ -184,6 +185,7 @@ func (h *handler) common(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /qualityprofile/{id}", h.putProfile)
 	mux.HandleFunc("DELETE /qualityprofile/{id}", h.deleteProfile)
 	mux.HandleFunc("GET /language", h.languages)
+	mux.HandleFunc("GET /language/{id}", h.oneLanguage)
 	mux.HandleFunc("GET /customformat", h.listFormats)
 	mux.HandleFunc("GET /customformat/{id}", h.getFormat)
 	mux.HandleFunc("POST /customformat", h.addFormat)
@@ -199,6 +201,8 @@ func (h *handler) common(mux *http.ServeMux) {
 	mux.HandleFunc("GET /tag/{id}", h.getTag)
 	mux.HandleFunc("GET /queue", h.queue)
 	mux.HandleFunc("GET /history", h.history)
+	mux.HandleFunc("POST /history/failed/{id}", h.failGrab)
+	mux.HandleFunc("POST /downloadclient/test", h.testDownloadClient)
 	mux.HandleFunc("GET /downloadclient", h.listDownloadClients)
 	mux.HandleFunc("GET /downloadclient/{id}", h.getDownloadClient)
 	mux.HandleFunc("GET /diskspace", h.diskSpace)

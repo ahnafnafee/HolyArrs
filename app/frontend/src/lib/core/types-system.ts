@@ -8,6 +8,8 @@ export interface ApiKey {
 	last_used_at?: string;
 	scopes?: string[];
 	mcp_groups?: string[];
+	// The key's person, when it is not the caller's own (the owner's full list).
+	owner?: string;
 }
 
 export interface UpdateInfo {
@@ -42,7 +44,7 @@ export interface Hide {
 export interface HealthCheck {
 	id: number;
 	key: string;
-	kind: 'library_folder' | 'disk_space' | 'source' | 'downloader' | 'backups' | 'update' | 'config_disk' | 'config_folder' | 'waiting_downloads' | 'clear_waiting' | 'save_folder' | 'no_downloader' | 'same_downloader' | 'people_check' | 'plugin_import_check';
+	kind: 'library_folder' | 'disk_space' | 'source' | 'downloader' | 'backups' | 'update' | 'config_disk' | 'config_folder' | 'waiting_downloads' | 'clear_waiting' | 'save_folder' | 'no_downloader' | 'same_downloader' | 'unconfirmed_send' | 'people_check' | 'plugin_import_check';
 	subject: string;
 	state: 'ok' | 'warning' | 'error';
 	message: string;
@@ -88,6 +90,8 @@ export interface CalendarEntry {
 	collection?: string;
 	studio?: string;
 	cinema_date?: string;
+	digital_date?: string;
+	physical_date?: string;
 	home_date?: string;
 	length_min?: number;
 	nth?: number;
@@ -101,4 +105,12 @@ export interface CalendarFollower {
 	name: string;
 	avatar?: string;
 	me?: boolean;
+}
+
+export interface LastSearch {
+	at?: string;
+	failed: boolean;
+	found: number;
+	dropped: number;
+	dropped_sources?: string[];
 }

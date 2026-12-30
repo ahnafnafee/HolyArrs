@@ -241,7 +241,7 @@ const seriesTries = 3
 // seriesOf lists the movies of the film series of the first movie named
 // name that belongs to one, oldest first; none when it has no series.
 func (h *Handlers) seriesOf(ctx context.Context, r *http.Request, name string) ([]metadata.DiscoverItem, error) {
-	ms, err := h.Metadata.Search(ctx, name, 0)
+	ms, err := h.Metadata.Search(metadata.SearchContext(ctx, r), name, 0)
 	if err != nil {
 		return nil, err
 	}

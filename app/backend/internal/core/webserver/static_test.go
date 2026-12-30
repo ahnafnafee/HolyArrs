@@ -140,6 +140,33 @@ func TestServeBrotli(t *testing.T) {
 	if try("a.js", "gzip") != nil || try("b.css", "br") != nil {
 		t.Fatal("served brotli where it should not")
 	}
+	// Second request with If-None-Match returns 304.
+	etag := w.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("ServeBrotli missing ETag")
+	}
+	w2 := httptest.NewRecorder()
+	r2 := httptest.NewRequest(http.MethodGet, "/a.js", nil)
+	r2.Header.Set("Accept-Encoding", "br")
+	r2.Header.Set("If-None-Match", etag)
+	if !ServeBrotli(w2, r2, fsys, "a.js") || w2.Code != http.StatusNotModified {
+		t.Fatalf("expected 304 on matching ETag, got %d", w2.Code)
+	}
+}
+
+func TestCacheHeadersPreservesAcceptEncodingVary(t *testing.T) {
+	w := httptest.NewRecorder()
+	w.Header().Add("Vary", "Accept-Encoding")
+	CacheHeaders(w, "private, no-cache", false)
+	if n := len(w.Header().Values("Vary")); n != 2 {
+		t.Fatalf("Vary on %d lines, want what was there and one more", n)
+	}
+	joined := strings.ToLower(strings.Join(w.Header().Values("Vary"), ", "))
+	for _, want := range []string{"accept-encoding", "cookie", "authorization", "x-holyarrs-language", "accept-language"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("Vary %q missing %q", joined, want)
+		}
+	}
 }
 
 // TestOldPluginsAddressForwards: /plugins became /add-ons; bookmarks and their sub-paths forward, under a URL base too.

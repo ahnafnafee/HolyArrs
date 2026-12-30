@@ -40,17 +40,8 @@ func (h HostedTVDB) Show(ctx context.Context, id string) (Show, error) {
 	if strconv.FormatInt(sh.ID, 10) != v {
 		return Show{}, ErrServiceInvalid
 	}
-	var eps struct {
-		Episodes []struct {
-			ID       int64  `json:"tvdb_id"`
-			Season   int    `json:"season"`
-			Episode  int    `json:"episode"`
-			Absolute int    `json:"absolute"`
-			AirDate  string `json:"air_date"`
-			Name     string `json:"name"`
-		} `json:"episodes"`
-	}
-	if err := h.get(ctx, "/metadata/v1/shows/tvdb/"+v+"/episodes", nil, &eps); err != nil {
+	eps, err := h.episodes(ctx, v)
+	if err != nil {
 		return Show{}, err
 	}
 	if len(eps.Episodes) > serviceMaxEpisodes {
@@ -80,6 +71,52 @@ func (h HostedTVDB) Show(ctx context.Context, id string) (Show, error) {
 		out.Episodes = append(out.Episodes, ep)
 	}
 	out.finish()
+	return out, nil
+}
+
+// hostedTVDBEpisodes is one show's episodes as the server gives them.
+type hostedTVDBEpisodes struct {
+	Status   string `json:"status"`
+	Episodes []struct {
+		ID       int64  `json:"tvdb_id"`
+		Season   int    `json:"season"`
+		Episode  int    `json:"episode"`
+		Absolute int    `json:"absolute"`
+		AirDate  string `json:"air_date"`
+		Name     string `json:"name"`
+	} `json:"episodes"`
+}
+
+func (h HostedTVDB) episodes(ctx context.Context, v string) (eps hostedTVDBEpisodes, err error) {
+	err = h.get(ctx, "/metadata/v1/shows/tvdb/"+v+"/episodes", nil, &eps)
+	return eps, err
+}
+
+// ShowSummary takes "tvdb:<id>" and returns the show's status and season
+// numbers in one request, for a show a search already named.
+func (h HostedTVDB) ShowSummary(ctx context.Context, id string) (Show, error) {
+	kind, v, ok := splitID(id)
+	if !ok || kind != "tvdb" {
+		return Show{}, errTVDBServerOff
+	}
+	if n, err := strconv.ParseInt(v, 10, 64); err != nil || n <= 0 {
+		return Show{}, ErrShowNotFound
+	}
+	eps, err := h.episodes(ctx, v)
+	if err != nil {
+		return Show{}, err
+	}
+	out := Show{Source: "tvdb", IDs: map[string]string{"tvdb": v}}
+	if eps.Status != "" {
+		out.Status = tvdbStatus(eps.Status)
+	}
+	seen := map[int]bool{}
+	for _, e := range eps.Episodes {
+		if e.Season >= 0 && !seen[e.Season] {
+			seen[e.Season] = true
+			out.Seasons = append(out.Seasons, Season{Number: e.Season})
+		}
+	}
 	return out, nil
 }
 

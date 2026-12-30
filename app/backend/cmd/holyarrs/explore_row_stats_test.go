@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // route: GET /api/v1/explore/row-stats
@@ -63,4 +66,55 @@ func TestExploreRowStatsRoute(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Explore answers while another write runs, and its shown rows are counted
+// once that write is done.
+func TestExploreHeadDoesNotWaitForAWrite(t *testing.T) {
+	t.Setenv("HOLYARRS_FLAGS", "")
+	a, s, _ := exploreRig(t)
+	srv := httptest.NewServer(a.Handler())
+	defer srv.Close()
+	if err := a.explore.BuildPool(context.Background(), 1, "all"); err != nil {
+		t.Fatal(err)
+	}
+	c := &http.Client{Timeout: 10 * time.Second}
+	head := func() error {
+		resp, err := c.Get(srv.URL + "/api/v1/explore/head?type=all")
+		if err == nil {
+			resp.Body.Close()
+		}
+		return err
+	}
+	shown := func() (n int) {
+		_ = s.Read().QueryRow("SELECT COALESCE(SUM(shown), 0) FROM explore_counts").Scan(&n)
+		return n
+	}
+	wait := func(more int) int {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); shown() <= more; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatalf("shown rows not counted: %d", shown())
+			}
+		}
+		return shown()
+	}
+	// The first visit of a day keeps its row titles and card pictures.
+	if err := head(); err != nil {
+		t.Fatal(err)
+	}
+	before := wait(0)
+	started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = s.Write(context.Background(), func(*sql.Tx) error { close(started); <-release; return nil })
+	}()
+	<-started
+	err := head()
+	close(release)
+	<-done
+	if err != nil {
+		t.Fatalf("Explore waited for the other write: %v", err)
+	}
+	wait(before)
 }

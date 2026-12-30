@@ -171,7 +171,8 @@
 	// The next requests load as the end of the list scrolls near.
 	let moreAt = $state<HTMLElement>();
 	$effect(() => {
-		if (!moreAt || typeof IntersectionObserver === 'undefined') return;
+		// Looked at again after each read: a page that adds few cards leaves the end in view, and it would not say so twice.
+		if (!moreAt || !ctx.listCap || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) ctx.loadMore(); }, { rootMargin: '0px 0px 800px 0px' });
 		io.observe(moreAt);
 		return () => io.disconnect();
@@ -360,9 +361,6 @@
 		</div>
 		</div>
 		<div class="right">
-			{#if ctx.reports >= 0}
-				<a class="rp-btn" href={to('/requests/reports')} data-testid="reports-link" aria-label={ctx.reports ? t('requests.board.reportsOpen', { n: ctx.reports }) : t('requests.reports.title')}><Icon name="alert" size={16} /><span class="rp-v">{t('requests.reports.title')}</span>{#if ctx.reports}<span class="rp-n" aria-hidden="true">{ctx.reports > 99 ? '99+' : ctx.reports}</span>{/if}</a>
-			{/if}
 			{#if ctx.approverTab === 'pending' && toApprove.length > 1}
 				<button type="button" class="approve-all" in:fade={{ duration: ms(200) }} data-testid="approve-all" onclick={() => ctx.approveAll(toApprove, (a) => !status || statusOf(a) === status)}><Icon name="check" size={16} />{t('requests.board.approveAll')}<span class="aa-n">{aaN}</span></button>
 			{/if}
@@ -370,6 +368,9 @@
 				<button type="button" class="approve-all clear" in:fade={{ duration: ms(200) }} data-testid="clear-failed" onclick={() => ctx.clearAll('failed', () => failedClear.asks, failedClear.n, failedClear.narrowed)}><Icon name="trash" size={16} />{t('requests.board.clearFailed')}<span class="aa-n">{failedClear.n}</span></button>
 			{:else if ctx.approverTab === 'done' && doneClear.n > 0}
 				<button type="button" class="approve-all clear" in:fade={{ duration: ms(200) }} data-testid="clear-finished" onclick={() => ctx.clearAll('finished', () => doneClear.asks, doneClear.n, doneClear.narrowed)}><Icon name="trash" size={16} />{t('requests.board.clearFinished')}<span class="aa-n">{doneClear.n}</span></button>
+			{/if}
+			{#if ctx.reports >= 0}
+				<a class="rp-btn" href={to('/requests/reports')} data-testid="reports-link" aria-label={ctx.reports ? t('requests.board.reportsOpen', { n: ctx.reports }) : t('requests.reports.title')}><Icon name="alert" size={16} /><span class="rp-v">{t('requests.reports.title')}</span>{#if ctx.reports}<span class="rp-n" aria-hidden="true">{ctx.reports > 99 ? '99+' : ctx.reports}</span>{/if}</a>
 			{/if}
 			<RequestsFilter {ctx} {types} {subs} {hasSubs} {subsTotal} {filterCount} {status} {toneOf} {setStatus} {ms} bind:open={sfMenu} bind:btn={sfBtn} />
 		</div>
@@ -411,7 +412,7 @@
 					<button type="button" class="open" aria-label={t('requests.board.open', { name: a.name, who: personText(w.name) })} aria-haspopup="dialog" onclick={(e) => void show(a, e.currentTarget)}></button>
 					{#if askHref(a)}<a class="cl-go" href={to(askHref(a))} aria-label={t(a.kind === 'artist' ? 'requests.board.pageForArtist' : a.kind === 'show' ? 'requests.board.pageForShow' : 'requests.board.pageForMovie', { name: a.name })} title={t(a.kind === 'artist' ? 'requests.window.pageArtist' : a.kind === 'show' ? 'requests.window.pageShow' : 'requests.window.pageMovie')}><Icon name="arrowUpRight" size={16} /></a>{/if}
 					<div class="ban" class:noart={!wide && !photo && !a.poster}>
-						{#if wide}<img class="ban-img" src={wide} alt="" loading="lazy" decoding="async" />{:else if photo}<span class="ban-img" aria-hidden="true" style:background-image={`url("${photo}")`}></span>{:else if a.poster}<span class="ban-img soft" aria-hidden="true" style:background-image={`url("${proxied(a.poster)}")`}></span>{/if}
+						{#if wide}{#key wide}<img class="ban-img" src={wide} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).hidden = true)} />{/key}{:else if photo}<span class="ban-img" aria-hidden="true" style:background-image={`url("${photo}")`}></span>{:else if a.poster}<span class="ban-img soft" aria-hidden="true" style:background-image={`url("${proxied(a.poster)}")`}></span>{/if}
 					</div>
 					<div class="top">
 						<div class="ban-cap">{#if ctx.isNew(a.id)}<span class="new-mark" data-testid="ask-new">{t('requests.board.new')}</span>{/if}<h2 class="ban-t">{a.name}</h2><span class="ban-f">{#if qualityTag(a)}<span class="ap4k-tag" title={t('requests.board.qualityTitle', { quality: qualityTag(a) })}>{qualityTag(a)}</span>{/if}{[kindOf(a), a.year, wants(a)].filter(Boolean).join(' · ')}{#if folderWord(a)}<span class="ban-folder" data-testid="ask-folder">{` · ${folderWord(a)}`}</span>{/if}</span></div>
@@ -444,17 +445,18 @@
 					{/if}
 				</li>
 			{:else}
-					<li class="calm">
-						<span class="calm-ic"><Icon name="check" size={24} /></span>
+					<!-- Not "nothing here" while the server counts more in this tab than was read; the way out of a filter stays. -->
+					{#if !ctx.listCap || filterCount}<li class="calm">
+						{#if !ctx.listCap}<span class="calm-ic"><Icon name="check" size={24} /></span>{/if}
 						{#if filterCount}
-							<h2>{status ? t('requests.board.nothingStatus', { status: status.toLowerCase() }) : t('requests.board.noKind', { kind: (types.find((ty) => ty.k === ctx.kind)?.label ?? '').toLowerCase() })}</h2>
+							{#if !ctx.listCap}<h2>{status ? t('requests.board.nothingStatus', { status: status.toLowerCase() }) : t('requests.board.noKind', { kind: (types.find((ty) => ty.k === ctx.kind)?.label ?? '').toLowerCase() })}</h2>{/if}
 							<p>{t('requests.board.hidden')}</p>
 							<button type="button" class="calm-all" onclick={showAll}>{t('requests.board.showAll')}</button>
 						{:else}
 							<h2>{calm(ctx.approverTab)?.title ?? t('requests.board.nothingNow')}</h2>
 							<p>{calm(ctx.approverTab)?.text ?? ''}</p>
 						{/if}
-					</li>
+					</li>{/if}
 			{/each}
 		</ul>
 		{/key}
@@ -498,7 +500,7 @@
 	.toolbar .tabs::-webkit-scrollbar { display: none; }
 	.toolbar .right { flex: none; }
 	.right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-	.tabs { position: relative; display: flex; align-items: center; gap: 2px; height: 40px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
+	.tabs { position: relative; display: flex; align-items: center; gap: 2px; height: 40px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.tab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 0; border-radius: calc(9px * var(--radius-scale, 1)); background: none; color: color-mix(in srgb, var(--text) 88%, var(--bg)); font: 500 13.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: color 200ms var(--ease-out), background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 	.tab:hover, .tab[aria-pressed='true'] { color: var(--text); }
 	.tab:hover:not([aria-pressed='true']) { background: color-mix(in srgb, var(--text) 6%, transparent); }
@@ -509,15 +511,15 @@
 	:global(:root[data-theme='dark']) .pw.on .n.wait { color: #ffd08a; }
 	@media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .pw.on .n.wait { color: #ffd08a; } }
 	.tab .fail-dot { width: 6px; height: 6px; margin-left: -2px; border-radius: 50%; background: var(--fail, #e5484d); }
-	.approve-all { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); transition: transform 160ms var(--ease-out), background 200ms var(--ease-out); }
+	.approve-all { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); transition: transform 160ms var(--ease-out), background 200ms var(--ease-out); }
 	.approve-all:hover { background: var(--surface-2); }
 	.rp-btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); color: var(--text); font: 500 13px/1 var(--font-ui); white-space: nowrap; text-decoration: none; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); transition: background 160ms var(--ease-out); }
 	.rp-btn:hover { background: var(--surface-2); }
 	.rp-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.rp-n { flex: none; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: calc(9px * var(--radius-scale, 1)); background: var(--accent-fill); color: var(--text-on-red); font: 600 11px/18px var(--font-ui); text-align: center; font-variant-numeric: tabular-nums; }
+	.rp-n { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; background: var(--accent-fill); color: var(--text-on-red); text-align: center;  min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); font-variant-numeric: tabular-nums; }
 	/* Narrow phones: the three toolbar buttons drop their icons together so each word fits. */
 	@media (max-width: 379px) { .right .approve-all :global(svg), .right .rp-btn :global(svg), .right :global(.sf-btn .sf-funnel) { display: none; } }
-	.new-mark { align-self: flex-start; margin-bottom: 4px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--accent-fill); color: var(--text-on-red); font: 600 11px/16px var(--font-ui); }
+	.new-mark { display: inline-flex; align-items: center; align-self: flex-start; margin-bottom: 4px; background: var(--accent-fill); color: var(--text-on-red); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.capped { margin: 0; color: var(--text-muted); font: var(--t-footnote); }
 	.more { height: 1px; }
 	.approve-all:active { transform: scale(0.96); }
@@ -529,9 +531,9 @@
 
 	.cards { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 	/* The card takes the sheet's own colour (dark in dark mode, pale in light), so no band shows under the sheet. */
-	.bc { --top: 170px; --gap: 10px; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--r-modal); background: #17181d; box-shadow: 0 0 0 1px var(--line), 0 12px 32px -16px color-mix(in srgb, var(--shade, #000) 60%, transparent); transition: box-shadow 380ms cubic-bezier(0.4, 0, 0.2, 1); }
+	.bc { --top: 170px; --gap: 10px; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--r-modal); background: #17181d; box-shadow: 0 0 0 1px var(--line), 0 12px 32px -16px color-mix(in srgb, var(--shade, #000) 60%, transparent); transition: box-shadow 380ms cubic-bezier(0.4, 0, 0.2, 1); content-visibility: auto; contain-intrinsic-size: auto 340px; }
 	/* Desktop: a small "open its page" link fades into the card's top-right corner on hover; touch uses the window's link. */
-	.cl-go { position: absolute; top: 10px; right: 10px; z-index: 5; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-btn); color: #fff; background: rgb(20 20 24 / 0.42); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 16px -6px color-mix(in srgb, var(--shade, #000) 50%, transparent); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); opacity: 0; transform: translateY(-3px) scale(0.96); transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease; }
+	.cl-go { position: absolute; top: 10px; right: 10px; z-index: 5; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-btn); color: #fff; background: rgb(20 20 24 / 0.42); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 16px -6px color-mix(in srgb, var(--shade, #000) 50%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); opacity: 0; transform: translateY(-3px) scale(0.96); transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease; }
 	.cl-go:hover { background: rgb(20 20 24 / 0.62); }
 	.cl-go:focus-visible { opacity: 1; transform: none; outline: none; box-shadow: var(--focus-ring); }
 	@media (hover: hover) and (pointer: fine) { .bc:hover .cl-go { opacity: 1; transform: none; } }
@@ -551,7 +553,7 @@
 	.ban-cap { min-width: 0; display: flex; flex-direction: column; gap: 3px; color: #fff; }
 	.ban-t { margin: 0; font: 800 22px/1.05 var(--font-display, var(--font-ui)); letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	.ban-f { font: 600 12px/1.3 var(--font-ui); color: rgb(255 255 255 / 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.ap4k-tag { display: inline-block; margin-right: 6px; padding: 0 5px; border: 1px solid rgb(255 255 255 / 0.7); border-radius: calc(4px * var(--radius-scale, 1)); background: rgb(0 0 0 / 0.35); color: #fff; font: 800 10.5px/1.5 var(--font-ui); letter-spacing: 0.04em; vertical-align: 1px; }
+	.ap4k-tag { display: inline-flex; align-items: center; margin-right: 6px; border: 1px solid rgb(255 255 255 / 0.7); background: rgb(0 0 0 / 0.35); color: #fff; vertical-align: 1px; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	/* Clicks pass through the sheet to the card's open layer; only its buttons take their own. */
 	.sheet-b, .top { pointer-events: none; }
 	.sheet-b button { pointer-events: auto; }
@@ -569,7 +571,8 @@
 	.b:active { transform: scale(0.96); }
 	.b.no { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
 	.b.no:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
-	.b.yes { background: var(--text); color: var(--bg); }
+	.b.yes { background: var(--ok-fill); color: #fff; }
+	.b.yes:hover { background: var(--ok-fill-hover); }
 	.said { grid-column: 1 / -1; display: flex; }
 	.state { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; color: var(--text-muted); font: var(--t-footnote); }
 	.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
@@ -637,7 +640,7 @@
 		.approve-all, .rp-btn { justify-content: center; }
 		/* Three buttons share the phone row: the count is on the Pending tab already. */
 		.approve-all { white-space: nowrap; }
-		.rp-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.rp-v { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 		/* The count is on the Pending tab already, so only the Clear buttons say it. */
 		.aa-n { display: none; }
 		.approve-all.clear .aa-n { display: inline; }

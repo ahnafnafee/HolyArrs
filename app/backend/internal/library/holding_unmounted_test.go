@@ -120,3 +120,36 @@ func TestCleanHoldingKeepsUnresolvedHold(t *testing.T) {
 		t.Fatalf("after restore %+v unresolved %d", f, unresolved)
 	}
 }
+
+// An old copy that could not be put back leaves its Slot empty, and Rejected when
+// the download was refused for good. Restore fills that Slot again. A Rejected
+// Slot that has a file keeps it.
+func TestRestoreFillsARejectedSlot(t *testing.T) {
+	for _, full := range []bool{false, true} {
+		svc, s, lf, _, fs := deleteWorld(t)
+		ctx := context.Background()
+		h := importer.HoldingDir + "/" + svc.now().Format("2006-01-02") + "/" + fs[1].RelativePath
+		writeFile(t, filepath.Join(lf.Path, filepath.FromSlash(h)), "x")
+		if err := os.Remove(filepath.Join(lf.Path, filepath.FromSlash(fs[1].RelativePath))); err != nil {
+			t.Fatal(err)
+		}
+		setFile(t, s, fs[1].ID, "UPDATE files SET state = 'replaced', relative_path = ?, hold_unresolved = 1 WHERE id = ?", h)
+		var has any
+		want := fs[1].ID
+		if full {
+			has, want = fs[0].ID, fs[0].ID
+		}
+		setFile(t, s, fs[1].SlotIDs[0], "UPDATE slots SET state = 'rejected', file_id = ? WHERE id = ?", has)
+		if res, _, err := svc.RestoreHeld(ctx, []int64{fs[1].ID}, "", domain.System); err != nil || len(res) != 1 || res[0].Result != "restored" {
+			t.Fatalf("restore %+v %v", res, err)
+		}
+		var state string
+		var file sql.NullInt64
+		if err := s.Read().QueryRow("SELECT state, file_id FROM slots WHERE id = ?", fs[1].SlotIDs[0]).Scan(&state, &file); err != nil {
+			t.Fatal(err)
+		}
+		if file.Int64 != want || !full && state != "in_library" {
+			t.Fatalf("full %v: slot %s, file %v", full, state, file)
+		}
+	}
+}

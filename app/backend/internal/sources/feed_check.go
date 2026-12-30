@@ -167,13 +167,7 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 					return true, prepared, nil
 				}
 			}
-			m := mediafiles.MatchRelease(p, refs)
-			if m.Title == nil && hasShow {
-				m = mediafiles.MatchRelease(mediafiles.ParseForLibrary(item.Title, releasename.Hints{Size: item.Size, Show: true}, refs), refs)
-			}
-			if m.Title == nil && hasArtist {
-				m = mediafiles.MatchRelease(releasename.Parse(item.Title, releasename.Hints{Size: item.Size, Music: true}), refs)
-			}
+			m := matchFeedItem(item, refs, hasShow, hasArtist)
 			if m.Title != nil && mediafiles.SourceTakesTitle(answer.src.Tags, m.Title.Tags, m.Title.RuleTags, m.Title.TagsOnly) {
 				return true, prepared, nil
 			}
@@ -189,6 +183,12 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 	}
 	for _, answer := range answers {
 		if answer.observed && answer.callErr == nil {
+			// A limit over more than an hour, such as a day, has to know these
+			// after a restart, so they are stored.
+			if l := answer.src.Limits; l.SearchesPerWindow > 0 && l.WindowSeconds > 3600 {
+				Record(ctx, s.Store, answer.src.ID, "feed", answer.callTook, nil)
+				continue
+			}
 			s.rememberQuietFeedCall(ctx, answer.src, answer.observedAt, answer.callTook)
 		}
 	}

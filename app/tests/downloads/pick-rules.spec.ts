@@ -194,6 +194,32 @@ test('your own trait is made, used in Never and taken out of the rules when remo
 	}
 });
 
+// A trait built from an indexer flag condition keeps the flag picked.
+test('a trait is made from an indexer flag condition', async () => {
+	const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	try {
+		await page.goto('/settings/pick-rules');
+		await page.locator('#own-traits').getByRole('button', { name: 'Make a trait' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Make a trait' });
+		await sheet.getByLabel('Name').fill('From inside');
+		await sheet.getByTestId('ot-match').getByText('Conditions', { exact: true }).click();
+		// The four choices don't fit on one line here: they wrap, and nothing slides sideways (#3444).
+		const sideways = await sheet.locator('form').evaluate((f) => f.parentElement!.scrollWidth - f.parentElement!.clientWidth);
+		expect(sideways).toBeLessThanOrEqual(0);
+		const cond = sheet.getByTestId('ot-condition');
+		await cond.getByLabel('What condition 1 tests').selectOption({ label: 'Indexer flag' });
+		await expect(cond.getByLabel('Value')).toHaveValue('freeleech');
+		await cond.getByLabel('Value').selectOption({ label: 'Internal' });
+		await sheet.getByRole('button', { name: 'Make trait' }).click();
+		await expect(page.getByTestId('own-trait')).toContainText('Indexer flag: Internal');
+		await page.reload();
+		await expect(page.getByTestId('own-trait')).toContainText('Indexer flag: Internal');
+	} finally {
+		const ts = ((await (await page.request.get('/api/v1/own-traits')).json()) as { own_traits: { id: number }[] }).own_traits;
+		for (const t of ts) await page.request.delete(`/api/v1/own-traits/${t.id}`, { headers: { 'X-CSRF-Token': me.csrf } });
+	}
+});
+
 // A trait an app sent keeps its tests; only its name is yours to change,
 // and the app sending it again leaves that name.
 test('a trait an app sent is renamed and keeps the name when sent again', async () => {
@@ -274,4 +300,90 @@ test('accessibility: the list, the remove sheet and a copy in the editor with Ad
 	const bar = page.getByTestId('savebar');
 	await bar.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished)));
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('opening a set, or undoing a change by hand, shows no unsaved change; a real one does', async () => {
+	test.setTimeout(90_000); // every set, and thirteen changes made and put back
+	const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const call = (method: string, path: string, data?: unknown) => page.request.fetch(`/api/v1${path}`, { method, data, headers: { 'X-CSRF-Token': me.csrf } });
+	type Rules = { id: number; name: string; kinds: string[]; body: Record<string, unknown> };
+	const all = ((await (await call('GET', '/pick-rules')).json()) as { pick_rules: Rules[] }).pick_rules;
+	const standard = (await (await call('GET', `/pick-rules/${all.find((r) => r.name === 'Standard')!.id}`)).json()) as Rules;
+	// Prefers torrents with "first" off, has equal steps, and carries a TRaSH Guides profile.
+	const body = { ...standard.body, protocol: { prefer: 'torrent', wait_minutes_torrent: 0, wait_minutes_usenet: 0, skip_wait_at_good_enough: false }, equal_steps: [['1080p_web', '1080p_tv']], synced: { from: 'trash', app: 'radarr', profile_id: 'x', name: 'Guide', at: '2026-01-01T00:00:00Z' } };
+	const sent = await call('POST', '/pick-rules', { name: 'Guide set', kinds: ['movie', 'show'], body, movie_folder_id: 0, show_folder_id: 0 });
+	expect(sent.status(), await sent.text()).toBeLessThan(300);
+	const made = (await sent.json()) as Rules;
+	const bar = page.getByTestId('savebar');
+	const open = async (id: number) => {
+		await page.goto(`/settings/pick-rules/${id}`);
+		await expect(page.locator('#pr-replace-small')).toBeVisible();
+	};
+	try {
+		expect(all.some((r) => r.kinds.includes('music'))).toBe(true);
+		for (const r of [...all, made]) {
+			await open(r.id);
+			await expect(bar, r.name).toHaveCount(0);
+		}
+		await expect(page.getByTestId('trash-resync')).toBeEnabled();
+		await openAdvanced(page);
+
+		// Each change shows the bar, and putting it back by hand hides it.
+		const box = (id: string, v: string) => () => page.locator(id).fill(v);
+		const chip = (name: string) => () => page.getByRole('button', { name, exact: true }).first().click();
+		const pick = (name: string) => () => page.getByRole('radio', { name, exact: true }).click();
+		const undo: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
+			['small files', () => page.locator('#pr-replace-small').check(), () => page.locator('#pr-replace-small').uncheck()],
+			['prefer', pick('Either'), pick('Torrent')],
+			['torrents first', () => page.locator('#pr-protocol-first').check(), () => page.locator('#pr-protocol-first').uncheck()],
+			['good enough points', box('#pr-good-enough-points', '5'), box('#pr-good-enough-points', '')],
+			['fixed copies age', box('#pr-proper-age', '3'), box('#pr-proper-age', '')],
+			['size', box('#pr-size-max', '7'), box('#pr-size-max', '6')],
+			['language', chip('French'), chip('French')],
+			['equal steps', () => page.getByTestId('step-equal-1080p_tv').click(), () => page.getByTestId('step-equal-1080p_tv').click()],
+			['name', box('#pr-name', 'Other'), box('#pr-name', 'Guide set')],
+			['kinds', () => page.locator('#pr-kinds').getByLabel('TV shows').uncheck(), () => page.locator('#pr-kinds').getByLabel('TV shows').check()],
+			['movie folder', () => page.locator('#pr-folder-movie').selectOption({ index: 1 }), () => page.locator('#pr-folder-movie').selectOption({ index: 0 })],
+			['show folder', () => page.locator('#pr-folder-show').selectOption({ index: 1 }), () => page.locator('#pr-folder-show').selectOption({ index: 0 })],
+			['a step size', () => page.locator('#pr-size-add').selectOption('1080p_web'), () => page.getByTestId('own-sizes').getByRole('button').click()]
+		];
+		for (const [what, change, back] of undo) {
+			await change();
+			await expect(bar, `${what} changed`).toBeVisible();
+			await back();
+			await expect(bar, `${what} put back`).toHaveCount(0);
+		}
+		// Leaving the empty blocked group box adds nothing; a group added and taken off neither.
+		const group = page.locator('#pr-group-add');
+		await group.focus();
+		await group.blur();
+		await expect(bar).toHaveCount(0);
+		await group.fill('AAA');
+		await group.press('Enter');
+		await expect(bar).toBeVisible();
+		await page.getByRole('button', { name: 'Remove AAA' }).click();
+		await expect(bar).toHaveCount(0);
+		// With a change, leaving asks first; with it put back, it asks nothing.
+		const away = page.locator('aside').getByRole('link', { name: 'Quality Rules', exact: true });
+		const ask = page.getByRole('dialog', { name: 'Leave without saving?' });
+		await page.locator('#pr-replace-small').check();
+		await away.click();
+		await ask.getByRole('button', { name: 'Stay' }).click();
+		await expect(ask).toBeHidden();
+		await page.locator('#pr-replace-small').uncheck();
+		await away.click();
+		await expect(page).toHaveURL(/\/settings\/pick-rules$/);
+		await expect(ask).toHaveCount(0);
+
+		// A real change is still kept, and stays after a reload.
+		await open(made.id);
+		await page.locator('#pr-replace-small').check();
+		await bar.getByRole('button', { name: 'Save' }).click();
+		await expect(bar).toHaveCount(0);
+		await page.reload();
+		await expect(page.locator('#pr-replace-small')).toBeChecked();
+		await expect(bar).toHaveCount(0);
+	} finally {
+		await call('DELETE', `/pick-rules/${made.id}`);
+	}
 });

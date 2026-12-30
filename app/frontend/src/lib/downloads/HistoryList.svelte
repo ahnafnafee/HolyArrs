@@ -16,7 +16,7 @@
 	import { dropAiTwins, partOf, rowExtra, rowStep } from './history-search.ts';
 	import { sysSplit } from './history-panel.ts';
 	import { rowText, type LineContext } from './history-lines.ts';
-	import { onMount, tick, untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { dateTime } from '../core/format.ts';
 	import type { EventRecord, TitleView } from '../core/types.ts';
 
@@ -71,11 +71,18 @@
 	const reload = () => feed.load(filter, kinds);
 	// One reload re-reads every page on screen, so the list never shrinks and grows back.
 	const refresh = () => feed.load(filter, kinds, 0, false, Math.min(Math.max(SIZE, feed.events.length), SIZE * 5));
+	const queryKey = $derived(JSON.stringify([filter, kinds]));
+	let lastQuery = '';
 	$effect(() => {
-		void [filter, kinds];
+		const key = queryKey;
+		if (key === lastQuery) return;
+		lastQuery = key;
 		untrack(reload);
 	});
-	onMount(() => feed.watch(() => !paused && refresh()));
+	$effect(() => {
+		if (paused) return;
+		return feed.watch(refresh);
+	});
 	// Turning Live back on catches up once.
 	$effect(() => {
 		if (!paused) untrack(() => feed.loaded && void refresh());
@@ -108,6 +115,7 @@
 			return { key: d.key, main, ins, quiet, events: d.rows.reduce((n, r) => n + r.events.length, 0), failed: d.rows.filter((r) => rowStep(r).failed).length };
 		});
 	});
+	let stripReady = $state(false);
 	let older = $state(false);
 	const dayShown = $derived(older ? days : days.slice(0, OPEN_DAYS));
 	const hidden = $derived(days.length - dayShown.length);
@@ -168,7 +176,7 @@
 		const name = bare ? serverWords(split?.name || w.line) || extra || w.name : w.name;
 		// A failed row says "Failed" on the right, so its second line is the reason only.
 		const second = bare ? serverWords(split?.line ?? '') : (s.failed ? extra : [s.label, extra].filter(Boolean).join(' · '));
-		return { title: !bare && part ? `${name} · ${part}` : name, second, failed: s.failed, label: s.label };
+		return { title: !bare && part ? `${name} · ${part}` : name, second, failed: s.failed, needs: s.needs, label: s.label };
 	}
 	// The small cover: the title's poster, or the first letter for a row about no title.
 	function cover(r: HistoryRow, title: string) {
@@ -248,7 +256,7 @@
 	<button type="button" class="sr" class:on data-key={r.key} data-testid="history-row" data-kind={r.head.Kind} data-steps={r.steps.length ? r.events.length : undefined} aria-current={on ? 'true' : undefined} aria-controls={panelOn ? panelId : undefined} aria-expanded={inPlace ? on : undefined} onclick={() => choose(r)}>
 		{#if c}<span class="pz" class:square={c.square} aria-hidden="true"><Poster src={c.src} name={c.name} /></span>{:else}<span class="pz ini" aria-hidden="true">{initial(l.title)}</span>{/if}
 		<span class="tx"><b data-testid="history-title"><PersonText text={l.title} /></b>{#if l.second}<small><PersonText text={l.second} /></small>{/if}</span>
-		<span class="rt">{#if l.failed}<span class="fl">{l.label}</span>{/if}<time datetime={r.head.At} title={dateTime(r.head.At)}>{clock(r.head.At)}</time></span>
+		<span class="rt">{#if l.failed}<span class="fl" class:needs={l.needs}>{l.label}</span>{/if}<time datetime={r.head.At} title={dateTime(r.head.At)}>{clock(r.head.At)}</time></span>
 	</button>
 {/snippet}
 
@@ -286,8 +294,8 @@
 <Frame {feed} {empty} {onall} count={false} onretry={reload} onmore={() => { feed.manual = true; void feed.load(filter, kinds, feed.next, true); }}>
 	<div class="split" class:side={panelOn} data-testid="look-days">
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="left" bind:this={list} onkeydown={key}>
-			<FailedStrip />
+		<div class="left" class:wait={!stripReady} bind:this={list} onkeydown={key}>
+			<FailedStrip bind:ready={stripReady} />
 			{#each dayShown as d (d.key)}
 				<section class="dg" aria-labelledby="day-{d.key}">
 					<div class="dh">
@@ -359,12 +367,14 @@
 	.split.side ~ :global(.more) { padding-right: 424px; }
 	.left { min-width: 0; display: grid; align-content: start; }
 	.dh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 28px 0 12px; }
+	/* The strip on top is read on its own: the days wait for it, so they never drop 70px under the reader. */
+	.left.wait { visibility: hidden; }
 	.left > .dg:first-child > .dh, :global(.fs) + .dg > .dh { margin-top: 0; }
 	.dh h2 { margin: 0; font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; color: var(--text); }
 	.dh small { color: var(--text-muted); font: 500 13px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
-	.dh b { color: var(--wait-text); font-weight: 600; }
+	.dh b { color: var(--fail-text); font-weight: 600; }
 	.card { min-width: 0; padding: 0; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
-	.sr { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 8px 20px; border: 0; background: none; color: var(--text); text-align: start; font: inherit; cursor: pointer; box-sizing: border-box; }
+	.sr { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 8px 20px; border: 0; background: none; color: var(--text); text-align: start; font: inherit; cursor: pointer; box-sizing: border-box; content-visibility: auto; contain-intrinsic-size: auto 66px; }
 	.xp { background: color-mix(in srgb, var(--text) 3%, transparent); box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
 	.xp:focus-visible { outline: none; }
 	.xp + .sr, .sr + .sr, .xp + .xp { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
@@ -376,12 +386,14 @@
 	.pz :global(.poster) { border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
 	.pz.ini { display: grid; place-items: center; height: 36px; border-radius: 50%; background: var(--surface-3, var(--surface-2)); color: var(--text-muted); font: 700 14px/1 var(--font-ui); }
 	.tx { display: grid; gap: 3px; flex: 1; min-width: 0; }
-	.tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.2 var(--font-ui); }
-	.tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
+	.tx b { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.2 var(--font-ui); }
+	.tx small { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.rt { display: inline-flex; align-items: center; gap: 12px; flex: none; margin-inline-start: auto; }
 	time { flex: none; color: var(--text-muted); font: 500 14px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.fl { display: inline-flex; align-items: center; gap: 6px; color: var(--wait-text); font: 600 13px/1 var(--font-ui); white-space: nowrap; }
-	.fl::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--wait); }
+	.fl { display: inline-flex; align-items: center; gap: 6px; color: var(--fail-text); font: 600 13px/1 var(--font-ui); white-space: nowrap; }
+	.fl::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--fail); }
+	.fl.needs { color: var(--wait-text); }
+	.fl.needs::before { background: var(--wait); }
 	.chv { display: inline-flex; flex: none; margin-inline-start: auto; color: var(--text-muted); }
 	.fold { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 0 20px; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); cursor: pointer; }
 	.fold:hover { color: var(--text); }
@@ -404,10 +416,10 @@
 	.tiles > div { display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--r-card); background: var(--surface-2); }
 	.tiles small { color: var(--text-muted); font: 500 13px/1.2 var(--font-ui); }
 	.tiles b { font: 700 24px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-	.tiles .w b { color: var(--wait-text); }
+	.tiles .w b { color: var(--fail-text); }
 	.hrs { display: flex; align-items: flex-end; gap: 3px; height: 80px; }
 	.hrs i { flex: 1; min-width: 0; border-radius: 2px; background: color-mix(in srgb, var(--text) 40%, transparent); }
-	.hrs i.w { background: var(--wait); }
+	.hrs i.w { background: var(--fail); }
 	.hrl { display: flex; justify-content: space-between; margin-top: 6px; color: var(--text-muted); font: 500 12px/1 var(--font-ui); }
 	.li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 32px; font: 600 14px/1.3 var(--font-ui); }
 	.li span:last-child { color: var(--text-muted); font-weight: 500; text-align: end; }
@@ -419,7 +431,7 @@
 	.qm { justify-content: center; color: var(--text-muted); }
 	.qh:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.ql { display: grid; margin: 0 0 6px; padding: 0 0 0 12px; list-style: none; }
-	.qi { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; }
+	.qi { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; content-visibility: auto; contain-intrinsic-size: auto 48px; }
 	.qs { padding-left: 12px; }
 	.qs .qi { min-height: 40px; padding: 2px 0; }
 	.qs .qi :global(b), .qs .qi :global(small) { font: 500 13px/1.3 var(--font-ui); }

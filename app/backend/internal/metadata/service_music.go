@@ -247,6 +247,18 @@ func TracklistOnly(ctx context.Context) context.Context {
 // IsTracklistOnly says ctx was marked by TracklistOnly.
 func IsTracklistOnly(ctx context.Context) bool { return ctx.Value(tracklistOnlyKey{}) != nil }
 
+type oneEditionKey struct{}
+
+// OneEdition marks a background ctx that needs one edition's songs, not every
+// edition: Pressings then asks the metadata server once an album. Unlike
+// MemberLookup it keeps its place in line when MusicBrainz is asked directly.
+func OneEdition(ctx context.Context) context.Context {
+	return context.WithValue(ctx, oneEditionKey{}, true)
+}
+
+// IsOneEdition says ctx was marked by OneEdition.
+func IsOneEdition(ctx context.Context) bool { return ctx.Value(oneEditionKey{}) != nil }
+
 // WholeArtist marks ctx so Artist never answers with a partial package
 // kept on disk (an album page whose album the package does not list).
 func WholeArtist(ctx context.Context) context.Context {
@@ -419,10 +431,13 @@ func (m *serviceMusic) Pressings(ctx context.Context, albumMBID string) ([]Press
 	}
 	albumMBID = strings.ToLower(albumMBID)
 	// A page view takes the stored edition kept on disk when a package has it.
-	if l := m.service.localMusic(); l != nil && IsMemberLookup(ctx) {
+	if l := m.service.localMusic(); l != nil && (IsMemberLookup(ctx) || IsOneEdition(ctx)) {
 		if ps, ok, err := l.LocalPressings(ctx, albumMBID); ok {
 			return ps, err
 		}
+	}
+	if IsOneEdition(ctx) {
+		return m.oneEdition(ctx, albumMBID)
 	}
 	request := ctx
 	timeout := libraryPressingsTimeout
@@ -552,6 +567,26 @@ func (m *serviceMusic) Pressings(ctx context.Context, albumMBID string) ([]Press
 		}
 	}
 	return out, ErrListCut
+}
+
+// oneEdition reads the album's chosen edition in one request and never asks
+// for the others. With the server off, MusicBrainz answers as it does for the
+// Library.
+func (m *serviceMusic) oneEdition(ctx context.Context, albumMBID string) ([]Pressing, error) {
+	ctx, cancel := context.WithTimeout(ctx, libraryPressingsTimeout)
+	defer cancel()
+	p, err := m.service.MusicAlbum(ctx, albumMBID)
+	if err != nil {
+		return m.fallbackPressings(ctx, albumMBID, nil, err)
+	}
+	ps, ok := p.pressings()
+	if !ok {
+		return nil, nil // no songs known yet
+	}
+	if p.EditionCount <= 1 && p.EditionsComplete {
+		return ps, nil
+	}
+	return ps, ErrListCut
 }
 
 // badEdition says err is about one edition only (gone, or its answer is odd

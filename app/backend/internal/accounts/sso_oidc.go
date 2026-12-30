@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"io"
 	"net"
@@ -30,9 +31,11 @@ const (
 )
 
 var (
-	errOIDCConfig   = errors.New("OIDC configuration is invalid")
-	errOIDCFlow     = errors.New("OIDC sign-in could not be continued")
-	errOIDCProvider = errors.New("OIDC provider did not accept sign-in")
+	errOIDCConfig         = errors.New("OIDC configuration is invalid")
+	errOIDCConfigIssuer   = fmt.Errorf("%w: issuer", errOIDCConfig)
+	errOIDCConfigRedirect = fmt.Errorf("%w: callback address", errOIDCConfig)
+	errOIDCFlow           = errors.New("OIDC sign-in could not be continued")
+	errOIDCProvider       = errors.New("OIDC provider did not accept sign-in")
 )
 
 // OIDCOptions configures one fixed OpenID Connect provider.
@@ -42,6 +45,7 @@ type OIDCOptions struct {
 	ClientSecret      string
 	RedirectURL       string
 	AllowJoin         bool
+	AskEmail          bool // ask for the email scope too, and userinfo when the ID token has no email
 	AllowLocal        bool
 	AllowLoopbackHTTP bool
 	GroupsClaim       string            // claim that carries groups; "" turns roles from groups off
@@ -85,6 +89,7 @@ type oidcClaims struct {
 	display  string
 	authTime time.Time // the provider's auth_time; zero when it sent none
 	role     string    // role from groups; "" leaves the role alone
+	email    string    // for messages, never to find an account; "" for none that counts
 }
 
 type oidcResult struct {
@@ -99,7 +104,7 @@ type oidcResult struct {
 func newOIDCRuntime(opt OIDCOptions) (*oidcRuntime, error) {
 	issuer, redirect, err := validateOIDCOptions(opt)
 	if err != nil {
-		return nil, errOIDCConfig
+		return nil, err
 	}
 	client := newOIDCHTTPClient(opt, issuer)
 	ctx, cancel := context.WithCancel(oidc.ClientContext(context.Background(), client))
@@ -216,26 +221,29 @@ func (r *oidcRuntime) finishDiscovery(done chan struct{}, err error, oauth *oaut
 }
 
 func validateOIDCOptions(opt OIDCOptions) (*url.URL, *url.URL, error) {
-	if strings.TrimSpace(opt.Issuer) != opt.Issuer || strings.TrimSpace(opt.ClientID) == "" || opt.ClientID != strings.TrimSpace(opt.ClientID) ||
-		strings.TrimSpace(opt.RedirectURL) != opt.RedirectURL || len(opt.Issuer) > 1000 || len(opt.ClientID) > 1000 ||
-		len(opt.ClientSecret) > 4096 || len(opt.RedirectURL) > 2000 {
-		return nil, nil, errOIDCConfig
+	if strings.TrimSpace(opt.Issuer) != opt.Issuer || len(opt.Issuer) > 1000 {
+		return nil, nil, errOIDCConfigIssuer
 	}
 	issuer, err := url.Parse(opt.Issuer)
-	if err != nil || issuer.Host == "" || issuer.User != nil || issuer.RawQuery != "" || issuer.Fragment != "" {
-		return nil, nil, errOIDCConfig
+	if err != nil || issuer.Host == "" || issuer.User != nil || issuer.RawQuery != "" || issuer.Fragment != "" ||
+		!oidcURLSchemeAllowed(issuer, opt.AllowLoopbackHTTP) {
+		return nil, nil, errOIDCConfigIssuer
+	}
+	if strings.TrimSpace(opt.RedirectURL) != opt.RedirectURL || len(opt.RedirectURL) > 2000 {
+		return nil, nil, errOIDCConfigRedirect
 	}
 	redirect, err := url.Parse(opt.RedirectURL)
 	if err != nil || redirect.Host == "" || redirect.User != nil || redirect.RawQuery != "" || redirect.Fragment != "" || redirect.RawPath != "" ||
 		!strings.HasSuffix(redirect.Path, "/api/v1/auth/oidc/callback") {
-		return nil, nil, errOIDCConfig
+		return nil, nil, errOIDCConfigRedirect
 	}
 	base := strings.TrimSuffix(redirect.Path, "/api/v1/auth/oidc/callback")
 	cleanBase, err := webserver.CleanURLBase(base)
-	if err != nil || cleanBase != base {
-		return nil, nil, errOIDCConfig
+	if err != nil || cleanBase != base || !oidcURLSchemeAllowed(redirect, opt.AllowLoopbackHTTP) {
+		return nil, nil, errOIDCConfigRedirect
 	}
-	if !oidcURLSchemeAllowed(issuer, opt.AllowLoopbackHTTP) || !oidcURLSchemeAllowed(redirect, opt.AllowLoopbackHTTP) {
+	if strings.TrimSpace(opt.ClientID) == "" || opt.ClientID != strings.TrimSpace(opt.ClientID) ||
+		len(opt.ClientID) > 1000 || len(opt.ClientSecret) > 4096 {
 		return nil, nil, errOIDCConfig
 	}
 	return issuer, redirect, nil
@@ -412,8 +420,18 @@ func (r *oidcRuntime) exchange(ctx context.Context, code string, tx oidcTransact
 		display = strings.TrimSpace(extra.PreferredUsername)
 	}
 	var info map[string]any
+	hasEmail := strings.TrimSpace(extra.Email) != ""
 	if !ssoText(display, 200) || role == "" && r.opt.GroupsClaim != "" {
 		info = r.userInfo(ctx, tok, id.Subject)
+	} else if r.opt.AskEmail && !hasEmail {
+		// The sign-in can do without it, so a provider that hangs doesn't hold it up.
+		short, cancel := context.WithTimeout(ctx, ssoEmailWait)
+		info = r.userInfo(short, tok, id.Subject)
+		cancel()
+	}
+	email := ssoEmail(all)
+	if !hasEmail {
+		email = ssoEmail(info)
 	}
 	if !ssoText(display, 200) {
 		display = userInfoName(info)
@@ -433,7 +451,7 @@ func (r *oidcRuntime) exchange(ctx context.Context, code string, tx oidcTransact
 	if extra.AuthTime > 0 {
 		at = time.Unix(extra.AuthTime, 0)
 	}
-	return oidcClaims{subject: id.Subject, display: display, authTime: at, role: role}, nil
+	return oidcClaims{subject: id.Subject, display: display, authTime: at, role: role, email: email}, nil
 }
 
 // userInfo asks the userinfo endpoint for what the ID token lacks: a name or
@@ -478,12 +496,18 @@ func userInfoName(info map[string]any) string {
 }
 
 // oidcScopes asks for groups too when roles come from groups; most
-// providers send the groups claim only for this scope.
+// providers send the groups claim only for this scope. The email scope is the
+// owner's choice: some providers refuse the sign-in for a scope the client
+// isn't set up for.
 func oidcScopes(o OIDCOptions) []string {
+	scopes := []string{oidc.ScopeOpenID, "profile"}
 	if o.GroupsClaim != "" && len(o.GroupRoles) > 0 {
-		return []string{oidc.ScopeOpenID, "profile", "groups"}
+		scopes = append(scopes, "groups")
 	}
-	return []string{oidc.ScopeOpenID, "profile"}
+	if o.AskEmail {
+		scopes = append(scopes, "email")
+	}
+	return scopes
 }
 
 func (r *oidcRuntime) saveResult(now time.Time, claims oidcClaims, tx oidcTransaction) (string, error) {
@@ -622,7 +646,7 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		logOIDCRefusal(a.now(), why)
 		a.setOIDCCookie(w, o, "", -1)
 		if oidcBrowserNavigation(r) {
-			http.Redirect(w, r, webserver.URLBaseFrom(r.Context())+"/login?sso=elsewhere", http.StatusSeeOther)
+			http.Redirect(w, r, "/login?sso=elsewhere", http.StatusSeeOther)
 			return
 		}
 		fail(w, http.StatusBadRequest, "OIDC callback was not accepted")
@@ -651,7 +675,7 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	failed := func(why string) {
 		logOIDCFailure(a.now(), why)
 		a.setOIDCCookie(w, o, "", -1)
-		http.Redirect(w, r, webserver.URLBaseFrom(r.Context())+"/login?sso=failed", http.StatusSeeOther)
+		http.Redirect(w, r, "/login?sso=failed", http.StatusSeeOther)
 	}
 	query := r.URL.Query()
 	codes, providerErrors := query["code"], query["error"]
@@ -682,8 +706,7 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	if tx.userID != 0 {
 		to = "/account?sso=finish"
 	}
-	// Under a URL base the pages live below it too.
-	http.Redirect(w, r, webserver.URLBaseFrom(r.Context())+to, http.StatusSeeOther)
+	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
 func (a *Auth) oidcFinish(w http.ResponseWriter, r *http.Request, linking bool) {
@@ -722,6 +745,7 @@ func (a *Auth) oidcFinish(w http.ResponseWriter, r *http.Request, linking bool) 
 			fail(w, http.StatusConflict, "OIDC identity could not be linked")
 			return
 		}
+		a.keepSSOEmail(r.Context(), result.userID, result.email)
 		writeJSON(w, http.StatusOK, map[string]bool{"linked": true})
 		a.ssoPassed(r)
 		return
@@ -732,6 +756,7 @@ func (a *Auth) oidcFinish(w http.ResponseWriter, r *http.Request, linking bool) 
 		fail(w, http.StatusUnauthorized, "OIDC identity is not allowed to sign in")
 		return
 	}
+	a.keepSSOEmail(r.Context(), id, result.email)
 	a.ssoPassed(r)
 	if !result.freshAt.IsZero() {
 		r = r.WithContext(withOutsideProof(r.Context(), result.freshAt))

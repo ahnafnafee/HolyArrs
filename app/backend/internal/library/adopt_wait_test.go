@@ -54,8 +54,8 @@ func TestAdoptWaitable(t *testing.T) {
 		{"anything else", errors.New("no such folder in the Library folder"), false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := adoptWaitable(c.err); got != c.want {
-				t.Fatalf("adoptWaitable(%v) = %v, want %v", c.err, got, c.want)
+			if got := AdoptWaitable(c.err); got != c.want {
+				t.Fatalf("AdoptWaitable(%v) = %v, want %v", c.err, got, c.want)
 			}
 		})
 	}

@@ -3,37 +3,94 @@ package main
 import (
 	"bytes"
 	"crypto/ed25519"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins"
 )
+
+// publishTools finds Python and the folder with the publishing script, or skips the test.
+func publishTools(t *testing.T) (py, tools string) {
+	t.Helper()
+	_, here, _, _ := runtime.Caller(0)
+	tools = filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "deploy", "release", "plugins")
+	if _, err := os.Stat(filepath.Join(tools, "publish.py")); err != nil {
+		t.Skip("deploy/release/plugins not in this checkout")
+	}
+	for _, name := range []string{"python3", "python"} {
+		// Windows has a python3 shortcut that only opens the Store.
+		if p, err := exec.LookPath(name); err == nil && exec.Command(p, "--version").Run() == nil {
+			return p, tools
+		}
+	}
+	t.Skip("python not installed")
+	return "", ""
+}
+
+// TestPublishLimits asks the publishing script and the app about the same
+// plugins. A plugin the app takes must publish, or it fails after it was
+// approved, and one the app refuses must not get that far.
+func TestPublishLimits(t *testing.T) {
+	py, tools := publishTools(t)
+	const most = 100
+	plugin := func(hosts, folders, settings int) []byte {
+		t.Helper()
+		access := map[string][]string{"hosts": {}, "folders": {}, "actions": accounts.PluginScopeList()}
+		for i := range hosts {
+			access["hosts"] = append(access["hosts"], fmt.Sprintf("h%d.example.com", i))
+		}
+		for i := range folders {
+			access["folders"] = append(access["folders"], fmt.Sprintf("folder%d", i))
+		}
+		fields := []map[string]string{}
+		for i := range settings {
+			fields = append(fields, map[string]string{"key": fmt.Sprintf("s%d", i), "label": "Setting", "type": "text"})
+		}
+		b, err := json.Marshal(map[string]any{"id": "example", "name": "Example", "version": "1.0.0", "author": "HolyArrs",
+			"access": access, "settings": fields, "min_app_version": "1.3.0", "sha256": strings.Repeat("0", 64)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	for _, c := range []struct {
+		name                     string
+		hosts, folders, settings int
+		takes                    bool
+	}{
+		{"as much as the app takes, and every permission", most, most, most, true},
+		{"one website more", most + 1, 0, 0, false},
+		{"one folder more", 0, most + 1, 0, false},
+		{"one setting more", 0, 0, most + 1, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			b := plugin(c.hosts, c.folders, c.settings)
+			if _, err := plugins.ParseManifest(b); (err == nil) != c.takes {
+				t.Errorf("the app: %v", err)
+			}
+			script := exec.Command(py, "-B", "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); import publish; publish.check_lengths(json.load(sys.stdin))", tools)
+			script.Stdin = bytes.NewReader(b)
+			if out, err := script.CombinedOutput(); (err == nil) != c.takes || (err != nil && !strings.Contains(string(out), fmt.Sprintf("the most is %d", most))) {
+				t.Errorf("publish.py: %v\n%s", err, out)
+			}
+		})
+	}
+}
 
 // TestPublishJob runs the release-tools publishing script in dry-run mode
 // with a throwaway key and checks its output with the engine's own code:
 // empty first lists, two publishes, then a block.
 func TestPublishJob(t *testing.T) {
-	_, here, _, _ := runtime.Caller(0)
-	tools := filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "deploy", "release", "plugins")
-	if _, err := os.Stat(filepath.Join(tools, "publish.py")); err != nil {
-		t.Skip("deploy/release/plugins not in this checkout")
-	}
-	py := ""
-	for _, name := range []string{"python3", "python"} {
-		// Windows has a python3 shortcut that only opens the Store.
-		if p, err := exec.LookPath(name); err == nil && exec.Command(p, "--version").Run() == nil {
-			py = p
-			break
-		}
-	}
-	if py == "" {
-		t.Skip("python not installed")
-	}
+	py, tools := publishTools(t)
 	tmp := t.TempDir()
 	bin := filepath.Join(tmp, "pluginkey")
 	if runtime.GOOS == "windows" {
@@ -252,6 +309,100 @@ func TestPublishJob(t *testing.T) {
 	other, _, _ := ed25519.GenerateKey(nil)
 	if _, err := plugins.VerifyList(other, read(t, blk, "plugins.json"), plugins.KindPlugins, 0); err == nil {
 		t.Fatal("list verified with an unrelated key")
+	}
+}
+
+// TestPublishResources checks a plugin's own limits reach the published
+// manifest, and that a plugin whose oldest app can't read them is refused.
+func TestPublishResources(t *testing.T) {
+	py, tools := publishTools(t)
+	tmp := t.TempDir()
+	bin := filepath.Join(tmp, "pluginkey")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	keyDir := t.TempDir()
+	var secret bytes.Buffer
+	if _, err := keygenPlain(&secret, filepath.Join(keyDir, pubFile)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(keyDir, keyFile), secret.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	example := filepath.Join(tools, "test", "example-plugin")
+	all := map[string]any{"memory_mib": 2048, "cpus": 4, "processes": 512, "open_files": 4096}
+	for _, c := range []struct {
+		name      string
+		min       string
+		resources any
+		want      *plugins.Resources
+		refused   string
+	}{
+		{"every limit", "1.4.25", all, &plugins.Resources{MemoryMiB: 2048, CPUs: 4, Processes: 512, OpenFiles: 4096}, ""},
+		{"one limit", "1.5.0", map[string]any{"memory_mib": 1024}, &plugins.Resources{MemoryMiB: 1024}, ""},
+		{"no limits of its own", "1.2.1", nil, nil, ""},
+		{"a minimum that turns the plugin off", "1.4.24", all, nil, "resources needs min_app_version 1.4.25 or newer"},
+		{"a minimum too old to read them", "1.2.9", all, nil, "resources needs min_app_version 1.4.25 or newer"},
+		{"more than the app allows", "1.4.25", map[string]any{"cpus": 65}, nil, `resources "cpus" must be 1 to 64`},
+		{"a limit the app doesn't know", "1.4.25", map[string]any{"disk_mib": 100}, nil, `unknown resources key "disk_mib"`},
+		{"no limit named", "1.3.0", map[string]any{}, nil, "resources must name at least one limit"},
+		{"zero", "1.3.0", 0, nil, "resources must name at least one limit"},
+		{"false", "1.3.0", false, nil, "resources must name at least one limit"},
+		{"an empty string", "1.3.0", "", nil, "resources must name at least one limit"},
+		{"a minimum with a v", "v1.3.0", all, nil, "min_app_version must be a plain version"},
+		{"a minimum with a build part", "1.3.0+x", all, nil, "min_app_version must be a plain version"},
+		{"no minimum", "", all, nil, "min_app_version must be a plain version"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src := t.TempDir()
+			copyTree(t, example, src)
+			meta := map[string]any{}
+			if err := json.Unmarshal(read(t, example, "holyarrs-plugin.json"), &meta); err != nil {
+				t.Fatal(err)
+			}
+			// Events need a newer app by themselves, so they are left out here.
+			delete(meta["access"].(map[string]any), "events")
+			meta["min_app_version"] = c.min
+			if c.resources != nil {
+				meta["resources"] = c.resources
+			}
+			b, err := json.Marshal(meta)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(src, "holyarrs-plugin.json"), b, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			tree := t.TempDir()
+			out, err := exec.Command(py, filepath.Join(tools, "publish.py"), "publish", "--id", "example", "--version", "1.0.0",
+				"--src", src, "--pluginkey", bin, "--key", filepath.Join(keyDir, keyFile),
+				"--main-pub", filepath.Join(keyDir, pubFile), "--live-url", "", "--out", tree).CombinedOutput()
+			if c.refused != "" {
+				if err == nil || !strings.Contains(string(out), c.refused) {
+					t.Fatalf("not refused with %q: %v\n%s", c.refused, err, out)
+				}
+				if left, _ := os.ReadDir(tree); len(left) != 0 {
+					t.Fatalf("a refused run wrote into the tree: %v", left)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("publish: %v\n%s", err, out)
+			}
+			for _, plat := range plugins.Platforms {
+				dir := filepath.Join(tree, filepath.FromSlash(plugins.FileBase("example", "1.0.0", plat)))
+				m, err := plugins.ParseManifest(read(t, dir, "manifest.json"))
+				if err != nil {
+					t.Fatalf("%s: %v", plat, err)
+				}
+				if !reflect.DeepEqual(m.Resources, c.want) {
+					t.Fatalf("%s: resources %+v, want %+v", plat, m.Resources, c.want)
+				}
+			}
+		})
 	}
 }
 

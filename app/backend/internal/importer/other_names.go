@@ -39,3 +39,6 @@ func otherTitles(ctx context.Context, db *sql.DB, kind string, id int64) ([]medi
 	}
 	return refs, nil
 }
+
+// titleNames are a title's own name and its other names.
+func titleNames(ti mediafiles.Title) []string { return append([]string{ti.Name}, OtherNames(ti)...) }

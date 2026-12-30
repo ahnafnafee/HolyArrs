@@ -100,6 +100,8 @@
 	/* Whole words only: two-word names wrap between the words, never inside one. */
 	.label { width: 100%; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 	.compact { display: none; }
+	/* Short desktop windows: a slimmer bar leaves the step more room. */
+	@media (min-width: 1100px) and (max-height: 880px) { .stepbar { margin: 14px 0 6px; padding-block: 8px 6px; } }
 	/* Phones: a "Step n of N" line over a segmented line, so nothing crowds or scrolls sideways. */
 	@media (max-width: 600px) {
 		.stepbar { display: flex; flex-direction: column-reverse; gap: 8px; margin: var(--s-3) 0 var(--s-4); padding: 10px 12px 12px; }

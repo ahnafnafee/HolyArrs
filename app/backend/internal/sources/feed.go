@@ -25,7 +25,7 @@ const (
 	SettingMissingBetter = "missing_search_better"
 	// SettingRespectsGate makes bulk searches skip Slots that are not out yet.
 	SettingRespectsGate = "bulk_search_respects_gate"
-	// SettingBulkCap is the most Slots one bulk search asked by a person queues.
+	// SettingBulkCap is the most searches one bulk search asked by a person queues.
 	SettingBulkCap = "bulk_search_cap"
 	// defaultBulkCap is used when SettingBulkCap is unset or not a positive number.
 	defaultBulkCap = 500
@@ -44,6 +44,8 @@ const (
 	SettingRefuseTiny  = "refuse_tiny_releases"
 	// A download whose audio lacks the Version's languages is turned down and searched again. Off unless "true".
 	SettingTurnDownAudio = "turn_down_wrong_audio"
+	// SettingNameShowsAudio refuses a Release whose name does not clearly show the Version's audio language. Off unless "true".
+	SettingNameShowsAudio = "name_shows_audio"
 
 	// SettingHoldUnknown holds a Release of unknown size or date for a person to choose in automatic searches. Off by default, so such a Release only gets a warning.
 	SettingHoldUnknown = "hold_unknown_releases"
@@ -85,13 +87,14 @@ var askCatchUpPerRun = 3
 
 // Register adds the search Job handlers to a queue.
 func (s *Searcher) Register(q *jobs.Queue) {
-	q.Handle(jobs.KindSearchSlot, s.Handle)
+	q.Handle(jobs.KindSearchSlot, s.givesTurn(s.Handle))
 	q.Handle(jobs.KindFeedCheck, s.HandleFeed)
 	q.Handle(jobs.KindGrabHeld, s.HandleGrabHeld)
 	q.Handle(jobs.KindSearchMissing, s.HandleSearchMissing)
-	q.Handle(jobs.KindSearchSeason, s.HandleSeason)
-	q.Handle(jobs.KindSearchAlbum, s.HandleAlbum)
+	q.Handle(jobs.KindSearchSeason, s.givesTurn(s.HandleSeason))
+	q.Handle(jobs.KindSearchAlbum, s.givesTurn(s.HandleAlbum))
 	q.Handle(jobs.KindReleaseCheck, s.HandleCheck)
+	q.Handle(jobs.KindSendGroup, s.HandleSendGroup)
 }
 
 // HandleFeed reads the newest Releases of every feed Source, matches them to Titles whose Slots want one, judges them per Slot, and chooses or holds the best.
@@ -205,6 +208,7 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 		}
 	}
 	s.retryResting(ctx, srcs)
+	s.knownFakes(ctx, all)
 	all = dedupeEach(all, func(f found) { drops.add(f.src, f.item.Title, dropSame) })
 	s.noteGroupReleases(ctx, all)
 	// Nothing to match: skip loading Slots, which at library scale costs one record per episode or track.
@@ -255,7 +259,7 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 	if err := s.dropUnmatched(ctx, unmatched, drops); err != nil {
 		return err
 	}
-	ctxs := make(map[int64][]slotCtx, len(byTitle))
+	ctxs, films := make(map[int64][]slotCtx, len(byTitle)), map[string]filmLookup{}
 	for titleID := range byTitle {
 		slots, err := mediafiles.LookingSlotsOfTitle(ctx, db, titleID, lookingStateNames(), soon)
 		if err != nil {
@@ -266,6 +270,7 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 			if err != nil {
 				return err
 			}
+			c.films = films
 			// A copy the list does not know picks its Sources by the title's own tags.
 			if cp, ok := copies[c.ver.ID]; ok {
 				c.from = cp
@@ -319,7 +324,7 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 				}
 			}
 			if c.sl.State == mediafiles.SlotHeld && c.sl.HeldReleaseID != nil {
-				if f, ok := s.storedFound(ctx, *c.sl.HeldReleaseID); ok && c.from.takes(f.src.Tags, c.pr.Body.Tags) {
+				if f, ok := s.storedFound(ctx, *c.sl.HeldReleaseID, false); ok && c.from.takes(f.src.Tags, c.pr.Body.Tags) {
 					cands = append(cands, f)
 				}
 			}
@@ -351,6 +356,12 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 				name := cands[w].item.Title
 				if err := s.settleChosen(guarded(ctx, vs[w]), c.sl.ID, ids[w], name, by); errors.Is(err, ErrBusy) {
 					continue
+				} else if sourceFull(err) != nil {
+					if err := s.holdFull(ctx, err, []int64{c.sl.ID}, ids[w], name, by); err != nil {
+						return err
+					}
+					held++
+					continue
 				} else if err != nil {
 					return err
 				}
@@ -371,8 +382,8 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 					return err
 				}
 				held++
-				s.addEvent(ctx, by, &jobID, c.ti.ID, c.sl.ID, EventReleaseHeld, "Feed check holding "+name, noted(map[string]any{"release_id": ids[w]}, c.note))
-				s.publish("slot", map[string]any{"id": c.sl.ID, "state": mediafiles.SlotHeld, "reason": "holding " + name})
+				s.addEvent(ctx, by, &jobID, c.ti.ID, c.sl.ID, EventReleaseHeld, "Feed check holding "+name, noted(heldData(ids[w], vs[w]), c.note))
+				s.publish("slot", map[string]any{"id": c.sl.ID, "state": mediafiles.SlotHeld, "reason": holdingWhy(name, vs[w])})
 			}
 		}
 		if !judgedMovie {
@@ -401,7 +412,7 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 	return nil
 }
 
-// ProbeGrabHeld reports whether the scheduled held-Release Job can change a Slot: a held Release's wait is over, or a Slot is held only for a stall hold (grabHeld frees those). It finds nothing while the Sources part is off.
+// ProbeGrabHeld reports whether the scheduled held-Release Job can change a Slot: a held Release's wait is over, a Slot is held only for a stall hold (grabHeld frees those), or a Source at its picks limit has room again. It finds nothing while the Sources part is off.
 func (s *Searcher) ProbeGrabHeld(ctx context.Context, now time.Time) (bool, any, error) {
 	if !s.on() {
 		return false, nil, nil
@@ -410,8 +421,11 @@ func (s *Searcher) ProbeGrabHeld(ctx context.Context, now time.Time) (bool, any,
 	if err != nil || due {
 		return due, nil, err
 	}
-	holds, err := s.stallOnlyHolds(ctx, now.UTC())
-	return len(holds) > 0, nil, err
+	if holds, err := s.stallOnlyHolds(ctx, now.UTC()); err != nil || len(holds) > 0 {
+		return len(holds) > 0, nil, err
+	}
+	room, err := s.limitHoldsWithRoom(ctx, now.UTC())
+	return len(room) > 0, nil, err
 }
 
 // HandleGrabHeld chooses every Held Release whose wait is over.
@@ -429,7 +443,7 @@ func (s *Searcher) HandleGrabHeld(ctx context.Context, r *jobs.Run) error {
 }
 
 // HandleSearchMissing queues a search for Slots still looking, least recently searched first.
-// The scheduled run takes up to missing_search_count wanted Slots, plus better_wanted ones when missing_search_better is on. A person can pass which ("missing" or "better") to search the whole list up to bulk_search_cap. Slots not out yet are skipped while bulk_search_respects_gate is on.
+// The scheduled run queues up to missing_search_count searches for wanted Slots, and better_wanted ones when missing_search_better is on; missingSlots says how they are counted. A person can pass which ("missing" or "better") to search the whole list up to bulk_search_cap. Slots not out yet are skipped while bulk_search_respects_gate is on.
 func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 	if s.sourcesOff(r) {
 		return nil
@@ -489,6 +503,16 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 		s.OnSubtitleSearch(ctx, subtitles.ReleaseSearchScope{TitleID: int64(titleID), Kind: subtitleKind, KeptOnly: true, DueOnly: true})
 	}
 
+	// An empty episode that a leftover file in its folder may be is skipped by
+	// its own search, so it gets no place under the cap: the next ones do.
+	var held []int64
+	if limit > 0 {
+		var err error
+		if held, err = leftoverHeldSlots(ctx, db, filter); err != nil {
+			return err
+		}
+	}
+
 	// Approved requests go first. A Title with an approved ask and something never searched gets the one-title search that approval starts, oldest approval first, whatever the cap. The same Job is used so the two never run twice.
 	// It is skipped while approval's own scan and search are still to run, and after a one-title search was queued since the approval. Then the Title rejoins the oldest-searched-first turn below. Without this, an ask approved behind a large never-searched Library would wait for months.
 	// Like approval, it covers shows and music whatever the nightly switches, unless "Search when approved" is off.
@@ -499,7 +523,7 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 		approveOn := database.SettingOr(ctx, db, "this_app", "ask_search_on_approve", "") != "false"
 
 		// The approved asks are few. The jobs table only grows, so it is read once for the last one-title search of each Title, and through its state index for what is still to run.
-		tids, err := approvedAskTitles(ctx, db, filter, approveOn || Setting(ctx, db, SettingMissingShows) != "false",
+		tids, err := approvedAskTitles(ctx, db, filter, held, approveOn || Setting(ctx, db, SettingMissingShows) != "false",
 			approveOn || Setting(ctx, db, SettingMissingMusic) != "false", min(limit, askCatchUpPerRun))
 		if err != nil {
 			return err
@@ -518,8 +542,17 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 		}
 		startAfter = at
 	}
-	list, err := missingSlots(ctx, db, filter, shows, music, askTitles, limit)
+	// The later episodes of a show that takes a few at a time wait for their turn.
+	few, later, err := s.nextFewSlots(ctx, db, filter, shows, held)
 	if err != nil {
+		return err
+	}
+	held = append(held, later...)
+	list, err := missingSlots(ctx, db, filter, shows, music, askTitles, held, few, limit)
+	if err != nil {
+		return err
+	}
+	if list, err = s.lookPastLimit(ctx, list, jobActor(r)); err != nil {
 		return err
 	}
 	ids := make([]int64, 0, len(list))
@@ -527,13 +560,17 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 		ids = append(ids, f.id)
 	}
 
-	// Episodes of one season in one Version are searched together as a season when there are several. A single one gets an episode search.
-	type seasonKey struct{ part, ver int64 }
+	// Episodes of one season in one Version are searched together as a season when there are several. A single one gets an episode search, and so do the next few of a show that takes a few at a time.
 	perSeason := map[seasonKey]int{}
 	for _, f := range list {
-		if f.kind == "show" && f.part > 0 {
-			perSeason[seasonKey{f.part, f.ver}]++
+		if k, together := f.searchedTogether(few); together && f.kind == "show" {
+			perSeason[k]++
 		}
+	}
+	// A season still airing, or whose own search finds nothing, goes on with its episodes one by one. Together the seasons of one run search at most as many as the limit, or a night of old seasons would ask the Sources ten times over; the other episodes get their turn later.
+	var alone map[seasonKey]int
+	if titleID == 0 {
+		alone = dealPlaces(perSeason, limit)
 	}
 	queued, seasons, albums := 0, 0, 0
 	start := time.Now().UTC()
@@ -555,6 +592,11 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 			params["version_id"] = f.ver
 			kind, subject = jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: f.part}
 			key = fmt.Sprintf("search_season:%d:%d", f.part, f.ver)
+			if n := alone[k]; n > 0 {
+				params["alone"], params["better"] = n, slices.Contains(states, string(mediafiles.SlotBetterWanted))
+				// Its own key: a request for the season that comes while this waits searches every episode.
+				key = "missing_" + key
+			}
 		}
 		// Tracks are always searched as their album.
 		if k := (seasonKey{f.part, f.ver}); f.kind == "artist" && f.part > 0 {
@@ -602,7 +644,7 @@ func Checks(ctx context.Context, db *sql.DB) mediafiles.Checks {
 	}
 	return mediafiles.Checks{Early: Setting(ctx, db, SettingRefuseEarly) != "false", Grace: time.Duration(grace) * time.Hour,
 		Tiny: Setting(ctx, db, SettingRefuseTiny) != "false", HoldUnknown: Setting(ctx, db, SettingHoldUnknown) == "true",
-		EpisodeMinutes: minutes}
+		EpisodeMinutes: minutes, NameShowsAudio: Setting(ctx, db, SettingNameShowsAudio) == "true"}
 }
 
 // wantedTitleRefs lists one small record per active Title that still has a Slot looking, so a feed can be matched without loading every Slot. A Title's record takes a Release when any of its copies would; copies says, by Version, how each copy picks its Sources.
@@ -630,7 +672,7 @@ func (s *Searcher) wantedTitleRefs(ctx context.Context) ([]mediafiles.TitleRef, 
 	}
 	copies := map[int64]copySources{}
 	refs := titleRefs(titles)
-	s.withSeasonNames(ctx, refs)
+	mediafiles.AddSeasonNames(ctx, s.Store.Read(), refs)
 	for i := range refs {
 		refs[i].RuleTags = ruleTags[refs[i].ID]
 		kind := titles[i].Kind
@@ -666,7 +708,7 @@ func (s *Searcher) dropUnmatched(ctx context.Context, fs []found, drops *feedDro
 		return err
 	}
 	refs := titleRefs(titles)
-	s.withSeasonNames(ctx, refs)
+	mediafiles.AddSeasonNames(ctx, s.Store.Read(), refs)
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
 	for _, f := range fs {
@@ -679,10 +721,11 @@ func (s *Searcher) dropUnmatched(ctx context.Context, fs []found, drops *feedDro
 	return nil
 }
 
-// storedFound turns a held Release back into a candidate. Its link is already stored without keys.
-func (s *Searcher) storedFound(ctx context.Context, id int64) (found, bool) {
+// storedFound turns a held Release back into a candidate, or with took one that
+// was just chosen. Its link is already stored without keys.
+func (s *Searcher) storedFound(ctx context.Context, id int64, took bool) (found, bool) {
 	var rel domain.Release
-	if err := database.Get(ctx, s.Store.Read(), "releases", id, &rel); err != nil || rel.State != "held" {
+	if err := database.Get(ctx, s.Store.Read(), "releases", id, &rel); err != nil || rel.State != "held" && !(took && rel.State == "chosen") {
 		return found{}, false
 	}
 	var src domain.Source
@@ -697,7 +740,8 @@ func (s *Searcher) storedFound(ctx context.Context, id int64) (found, bool) {
 		it.InfoHash = *rel.InfoHash
 	}
 	it.readStored(rel.Parsed, src)
-	return found{src: src, item: it, relID: rel.ID, byID: matchedByID(rel)}, true
+	it.Fake = fakeBefore(rel)
+	return found{src: src, item: it, relID: rel.ID, byID: mediafiles.MatchedByID(rel)}, true
 }
 
 // movieOut returns a movie's first known release day: cinema, digital or disc.

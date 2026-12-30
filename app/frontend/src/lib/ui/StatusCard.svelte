@@ -65,7 +65,7 @@
 	.warn { display: flex; align-items: flex-start; gap: 6px; color: var(--fail-text); }
 	.warn :global(svg) { flex: none; margin-top: 3px; }
 	.facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0 20px; }
-	.fact { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; height: 26px; padding: 0 10px; border-radius: calc(8px * var(--radius-scale, 1)); background: var(--surface-2); color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.fact { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; background: var(--surface-2); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.sbar { margin: 12px 0 0 20px; }
 	.actions { display: flex; flex-wrap: wrap; gap: 8px; }
 	.text :global(.notice) { margin: 8px 0 0 20px; }

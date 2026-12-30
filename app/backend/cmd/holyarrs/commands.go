@@ -63,7 +63,8 @@ func healthBase(addr string) string {
 	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
 		host = "127.0.0.1"
 	}
-	return "http://" + net.JoinHostPort(host, port)
+	// The zone of a link-local address (fe80::1%eth0) is escaped in a link.
+	return "http://" + net.JoinHostPort(strings.ReplaceAll(host, "%", "%25"), port)
 }
 
 // logFolderCheck logs one line on the Library and download folders, and a

@@ -67,6 +67,18 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 		return 1
 	}
 	keys = append([]key{{"normal audio", normal, normal, true}}, keys...)
+	// A name that shows the Version's audio language beats one that only may
+	// hold it (MULTI, DUAL, no language word): those are checked only after
+	// the download, and often lack it (#2541).
+	if slices.ContainsFunc(idx, func(i int) bool { return vs[i].AudioUnsure }) {
+		shown := func(i int) int {
+			if vs[i].AudioUnsure {
+				return 0
+			}
+			return 1
+		}
+		keys = append([]key{{"audio language shown", shown, shown, true}}, keys...)
+	}
 	if rules.Language.WaitDays > 0 {
 		// With a language wait, a wanted language wins over the original.
 		lang := func(i int) int {
@@ -113,6 +125,9 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 			if x, y := k.a(a), k.a(b); x != y {
 				if k.name == "normal audio" {
 					return y - x, "on audio description (normal audio preferred)"
+				}
+				if k.name == "audio language shown" {
+					return y - x, "on audio language (the name shows the language this Version needs)"
 				}
 				if k.name == "preferred protocol" {
 					return y - x, "on preferred protocol"
@@ -164,6 +179,14 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 				return -1, "on Source priority"
 			}
 			return 1, "on Source priority"
+		}
+		// Seeders only tell torrents apart. A Usenet Release has none to give, so
+		// a tie goes to it instead of to any torrent that lists a count.
+		if x, y := rels[a].Protocol == "usenet", rels[b].Protocol == "usenet"; x != y {
+			if x {
+				return -1, "on protocol (Usenet needs no seeders)"
+			}
+			return 1, "on protocol (Usenet needs no seeders)"
 		}
 		// The exact count, not its band: 190 seeders beat 60 before size or
 		// age decide. A missing count ranks below any known one.
@@ -241,20 +264,22 @@ func ReachesGoodEnough(releaseName string, rules PickRulesBody) bool {
 // ReachesGoodEnoughFor is ReachesGoodEnough for a file of Title t: language
 // and year tests read t's original language and year (withTitle).
 func ReachesGoodEnoughFor(releaseName string, t Title, rules PickRulesBody) bool {
-	return reachesGoodEnough(releaseName, "", t, rules)
+	return reachesGoodEnough(releaseName, "", nil, t, rules)
 }
 
 // reachesGoodEnough is ReachesGoodEnoughFor with the group stored on the
-// File (withGroup).
-func reachesGoodEnough(releaseName, group string, t Title, rules PickRulesBody) bool {
-	p := releasename.Parse(releaseName, hintsFor(rules))
-	withTitle(&p, t)
-	withGroup(&p, group)
-	idx := rankStep(rules, stepIndex(rules, StepFor(p)))
+// File (withGroup) and the indexer flags of the Release it came from.
+func reachesGoodEnough(releaseName, group string, flags []string, t Title, rules PickRulesBody) bool {
+	return currentReaches(currentOfTitleFile(releaseName, group, flags, 0, time.Time{}, nil, t, rules), rules)
+}
+
+// currentReaches says whether a copy's step and points reach good enough.
+func currentReaches(cur Current, rules PickRulesBody) bool {
+	idx := rankStep(rules, stepIndex(rules, cur.Step))
 	if idx < 0 || idx < stepIndex(rules, rules.GoodEnoughAt) {
 		return false
 	}
-	return rules.GoodEnoughPoints == nil || sumPoints(p, rules) >= *rules.GoodEnoughPoints
+	return rules.GoodEnoughPoints == nil || cur.Points >= *rules.GoodEnoughPoints
 }
 
 // CurrentOf describes a File already in the Library from its release name,
@@ -274,15 +299,16 @@ func CurrentOfFile(releaseName string, size int64, importedAt time.Time, audio [
 // CurrentOfTitleFile is CurrentOfFile for a File of Title t: language and
 // year tests read t's original language and year (withTitle).
 func CurrentOfTitleFile(releaseName string, size int64, importedAt time.Time, audio []string, t Title, rules PickRulesBody) Current {
-	return currentOfTitleFile(releaseName, "", size, importedAt, audio, t, rules)
+	return currentOfTitleFile(releaseName, "", nil, size, importedAt, audio, t, rules)
 }
 
 // currentOfTitleFile is CurrentOfTitleFile with the group stored on the
-// File (withGroup).
-func currentOfTitleFile(releaseName, group string, size int64, importedAt time.Time, audio []string, t Title, rules PickRulesBody) Current {
+// File (withGroup) and the indexer flags of the Release it came from.
+func currentOfTitleFile(releaseName, group string, flags []string, size int64, importedAt time.Time, audio []string, t Title, rules PickRulesBody) Current {
 	p := releasename.Parse(releaseName, hintsFor(rules))
 	p.Size = size
 	p.AudioLanguages = audio
+	p.SourceFlags = flags
 	withTitle(&p, t)
 	withGroup(&p, group)
 	return Current{Step: StepFor(p), Points: sumPoints(p, rules), Group: p.Group.Value, Fix: p.Fix, ImportedAt: importedAt, parse: &p}

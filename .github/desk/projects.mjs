@@ -38,8 +38,12 @@ export function prStatus(pr) {
 }
 
 // Also the Status of an issue in another repo, where the Desk bot sets no fields.
+// The other repos have no area labels: the repo itself says what an item is about,
+// so nothing there waits in New for a person to label it.
 function status(pr) {
-  if (!pr.assignees?.length || !(pr.labels ?? []).some((l) => !NOT_AREA.has(l))) return 'New';
+  const labels = pr.labels ?? [];
+  const addon = !!pr.repo && pr.repo !== MAIN_REPO;
+  if (!addon && (!pr.assignees?.length || !labels.some((l) => !NOT_AREA.has(l)))) return 'New';
   // Someone else spoke last (bot comments don't count either way).
   const talk = [...(pr.comments ?? []), ...(pr.reviews ?? []).filter((r) => r.body).map((r) => ({ author: r.author, createdAt: r.submittedAt }))]
     .filter((c) => !c.isBot && !isBotLogin(c.author)).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
@@ -48,7 +52,7 @@ function status(pr) {
   const ours = (pr.reviews ?? []).filter((r) => isUs(r) && ['APPROVED', 'CHANGES_REQUESTED'].includes(r.state))
     .sort((a, b) => (a.submittedAt < b.submittedAt ? -1 : 1)).at(-1);
   if (isRelease(pr.milestone)) return 'Scheduled';
-  if (pr.isDraft || ours?.state === 'CHANGES_REQUESTED') return 'Waiting';
+  if (pr.isDraft || ours?.state === 'CHANGES_REQUESTED' || (addon && labels.includes(NEEDS_INFO))) return 'Waiting';
   return 'Planned';
 }
 
@@ -61,7 +65,8 @@ function status(pr) {
 export const publicStatus = (s) => (s === 'Reply' ? 'New' : s === 'Waiting' ? 'Needs info' : s);
 
 // Status of an issue in an add-on repo: an answer owed or a release wins, then the
-// stage label (Needs info -> Waiting, Confirmed/Fixing -> Bugs, Requests -> Voting), else New.
+// stage label (Needs info -> Waiting, Confirmed/Fixing -> Bugs, Requests -> Voting), then
+// the label or type its form set. New only when there is nothing to go on.
 function addonStatus(it) {
   const s = status(it);
   if (s === 'Reply' || s === 'Scheduled') return s;
@@ -69,7 +74,9 @@ function addonStatus(it) {
   if (l.includes(NEEDS_INFO)) return 'Waiting';
   if (l.includes(CONFIRMED) || l.includes(FIXING)) return 'Bugs';
   if (l.includes(REQUESTS)) return 'Voting';
-  return 'New';
+  if (l.includes('site broken') || it.type === 'Bug') return 'Bugs';
+  if (l.includes('site request') || it.type === 'Feature' || it.type === 'Idea') return 'Voting';
+  return it.type ? 'Planned' : 'New';
 }
 
 export function place(item) {
@@ -125,7 +132,7 @@ export function plan(openItems, current, which) {
 
 const SEARCH = `query($q:String!,$cursor:String){ rateLimit{remaining} search(type:ISSUE,query:$q,first:50,after:$cursor){ pageInfo{hasNextPage endCursor} nodes{
   __typename
-  ... on Issue { id number title repository{nameWithOwner isPrivate} milestone{title state} labels(first:30){ nodes{ name } }
+  ... on Issue { id number title issueType{name} repository{nameWithOwner isPrivate} milestone{title state} labels(first:30){ nodes{ name } }
     assignees(first:5){ nodes{ login } } comments(last:5){ nodes{ createdAt author{ login __typename } } }
     issueFieldValues(first:10){ nodes{ ... on IssueFieldSingleSelectValue { name field { ... on IssueFieldSingleSelect { id } } } } } }
   ... on PullRequest { id number title isDraft headRefName repository{nameWithOwner isPrivate} milestone{title state}
@@ -173,7 +180,7 @@ export async function listOpen(github, q = `org:${ORG} is:open`) {
       if (!n?.id) continue;
       const vals = n.issueFieldValues?.nodes ?? [];
       out.push({
-        id: n.id, label: labelOf(n), repo: n.repository?.nameWithOwner ?? null, private: n.repository?.isPrivate !== false, isPR: n.__typename === 'PullRequest', milestone: n.milestone ?? null,
+        id: n.id, label: labelOf(n), repo: n.repository?.nameWithOwner ?? null, private: n.repository?.isPrivate !== false, isPR: n.__typename === 'PullRequest', type: n.issueType?.name ?? null, milestone: n.milestone ?? null,
         desk: vals.find((v) => v?.field?.id === DESK_FIELD)?.name ?? null,
         roadmap: vals.find((v) => v?.field?.id === ROADMAP_FIELD)?.name ?? null,
         labels: n.labels?.nodes.map((l) => l.name) ?? [],

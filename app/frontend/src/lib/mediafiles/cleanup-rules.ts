@@ -144,6 +144,8 @@ export function ruleBody(d: RuleDraft) {
 
 /** A draft can be saved: a name and at least one condition. */
 export function draftReady(d: RuleDraft): boolean {
+	// An emptied days box is not 0 days: that would pick everything finished up to now.
+	if (d.finished && typeof d.finishedDays !== 'number') return false;
 	return !!d.name.trim() && Object.keys(ruleBody(d).conditions).length > 0;
 }
 

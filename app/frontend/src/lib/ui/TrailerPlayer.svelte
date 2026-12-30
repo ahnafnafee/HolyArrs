@@ -471,7 +471,7 @@
 
 <svelte:window onmessage={onMessage} />
 
-<div class="ui-trailer" class:shown class:quick={repeat} bind:this={box}>
+<div class="ui-trailer" class:shown class:quick={repeat} data-heard={(shown && heard) || undefined} bind:this={box}>
 	{#key `${at}:${run}`}
 		{#if src?.kind === 'direct'}
 			<video
@@ -566,9 +566,10 @@
 	.ui-trailer { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); pointer-events: none; container-type: size; }
 	.ui-trailer.shown { opacity: 1; }
 	.ui-trailer.quick { transition-duration: var(--dur-fast); }
-	video, iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+	/* 1px past every edge: at fractional sizes the picture otherwise stops short and the backdrop shows as a thin line. The box clips the rest. */
+	video, iframe { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); border: 0; object-fit: cover; }
 	/* Scales the 16:9 embed so it covers the box like the video does. */
-	iframe { left: 50%; top: 50%; width: max(100%, 177.78cqh); height: max(100%, 56.25cqw); translate: -50% -50%; }
+	iframe { left: 50%; top: 50%; width: max(100% + 2px, 177.78cqh); height: max(100% + 2px, 56.25cqw); translate: -50% -50%; }
 	/* The sound video sits hidden above the picture until it takes over. */
 	video.up { opacity: 0; z-index: 1; }
 	video.up.swapped { opacity: 1; }

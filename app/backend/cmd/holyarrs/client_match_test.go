@@ -72,6 +72,7 @@ func addQB(t *testing.T, st *database.Store, url string) int64 {
 func TestClientMatchLinksAndConfirms(t *testing.T) {
 	t.Parallel()
 	r := newAskRig(t)
+	r.api.s.Library.UnlinkDownloads = downloads.UnlinkTitleTx
 	addQB(t, r.st, mediaClient(t).URL)
 	md := r.md
 	var mu sync.Mutex
@@ -166,6 +167,85 @@ func TestOutsideRemoveNeedsSettings(t *testing.T) {
 	r.ana.call("POST", path, "", 403)
 	r.ana.call("POST", fmt.Sprintf("/api/v1/downloaders/%d/items/%s/pause", dl, isoHash), "", 200)
 	r.owner.call("POST", path, `{"delete_files":false}`, 200)
+}
+
+// route: POST /api/v1/titles/{id}/delete
+// route: GET /api/v1/downloads/view
+// route: GET /api/v1/downloads/matches
+// route: POST /api/v1/downloads/matches/{id}/pick
+// Deleting a title that still has an outside Downloader item does not cause
+// downloads_auto_add to re-add it; the user can still confirm the suggestion
+// by hand to bring it back.
+func TestClientMatchDoesNotReaddDeletedTitle(t *testing.T) {
+	t.Parallel()
+	r := newAskRig(t)
+	r.api.s.Library.UnlinkDownloads = downloads.UnlinkTitleTx
+	addQB(t, r.st, mediaClient(t).URL)
+	r.owner.call("PUT", "/api/v1/settings/downloaders", `{"stalled_after_hours":6,"stalled_act_hours":24,"grab_spacing_seconds":2,"downloads_auto_add":true}`, 200)
+
+	feedStore(t, r.api)
+	matchStored(t, r.api)
+
+	var view viewRows
+	_ = json.Unmarshal(r.owner.call("GET", "/api/v1/downloads/view", "", 200), &view)
+	var sure downloads.DownloadRow
+	for _, x := range view.Downloads {
+		if x.Hash == sureHash {
+			sure = x
+		}
+	}
+	if !sure.Linked || sure.TitleID == 0 {
+		t.Fatalf("expected auto-added sure row before delete, got %+v", sure)
+	}
+	var tmdbID string
+	if err := r.st.Read().QueryRow("SELECT json_extract(source_ids, '$.tmdb') FROM titles WHERE id = ?", sure.TitleID).Scan(&tmdbID); err != nil {
+		t.Fatal(err)
+	}
+
+	r.owner.call("POST", fmt.Sprintf("/api/v1/titles/%d/delete", sure.TitleID), `{"delete_files":true,"apply":true}`, 200)
+	matchStored(t, r.api)
+
+	if n := count(t, r.st, "SELECT COUNT(*) FROM titles WHERE kind = 'movie' AND state != 'removed' AND json_extract(source_ids, '$.tmdb') = ?", tmdbID); n != 0 {
+		t.Fatalf("deleted movie was re-added: %d active rows", n)
+	}
+
+	view = viewRows{}
+	_ = json.Unmarshal(r.owner.call("GET", "/api/v1/downloads/view", "", 200), &view)
+	sure = downloads.DownloadRow{}
+	for _, x := range view.Downloads {
+		if x.Hash == sureHash {
+			sure = x
+		}
+	}
+	if sure.Linked || sure.TitleID != 0 {
+		t.Fatalf("expected unlinked row after delete, got %+v", sure)
+	}
+
+	var list struct {
+		Matches []downloads.MatchView `json:"matches"`
+	}
+	_ = json.Unmarshal(r.owner.call("GET", "/api/v1/downloads/matches", "", 200), &list)
+	var matchID int64
+	var candID string
+	for _, m := range list.Matches {
+		if m.Hash == sureHash {
+			matchID = m.ID
+			for _, c := range m.Candidates {
+				if c.ID == "tmdb:"+tmdbID {
+					candID = c.ID
+				}
+			}
+		}
+	}
+	if matchID == 0 || candID == "" {
+		t.Fatalf("expected suggestion for deleted movie in matches list, got %+v", list.Matches)
+	}
+
+	var picked downloads.MatchView
+	_ = json.Unmarshal(r.owner.call("POST", fmt.Sprintf("/api/v1/downloads/matches/%d/pick", matchID), fmt.Sprintf(`{"candidate":%q}`, candID), 200), &picked)
+	if picked.State != downloads.LinkLinked || picked.TitleID == 0 {
+		t.Fatalf("expected manual pick to re-add and link, got %+v", picked)
+	}
 }
 
 // route: POST /api/v1/downloaders/{id}/items/{hash}/trackers

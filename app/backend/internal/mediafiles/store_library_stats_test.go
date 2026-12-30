@@ -49,6 +49,21 @@ func statsFile(t *testing.T, s *database.Store, kind, name string, quality Quali
 			if _, err := database.Insert(tx, "files", &f, database.System); err != nil {
 				return err
 			}
+			if kind == "artist" {
+				continue
+			}
+			itemKind := map[string]string{"show": "episode"}[kind]
+			if itemKind == "" {
+				itemKind = kind
+			}
+			item := &Item{TitleID: title.ID, Kind: itemKind, KeepUpToDate: true, Numbers: Numbers{}, SourceIDs: map[string]string{}}
+			if _, err := database.Insert(tx, "items", item, database.System); err != nil {
+				return err
+			}
+			slot := &Slot{ItemID: item.ID, VersionID: version.ID, State: SlotInLibrary, FileID: &f.ID}
+			if _, err := database.Insert(tx, "slots", slot, database.System); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -203,6 +218,13 @@ func TestLibraryStatsBigLibrary(t *testing.T) {
 		{files, []any{1, info, "{}", "movie"}},
 		{files, []any{6, info, "{}", "show"}},
 		{files, []any{6, "{}", `{"source":"flac"}`, "artist"}},
+		// Every video file fills a Slot of its own, as an imported file does.
+		{`INSERT INTO items(created_at, created_by, updated_at, updated_by, title_id, kind, name)
+			SELECT f.created_at, f.created_by, f.updated_at, f.updated_by, v.title_id, 'episode', 'f' || f.id
+			FROM files f JOIN versions v ON v.id = f.version_id JOIN titles t ON t.id = v.title_id WHERE t.kind != 'artist' AND v.folder_name LIKE 'T%'`, nil},
+		{`INSERT INTO slots(created_at, created_by, updated_at, updated_by, item_id, version_id, state, file_id)
+			SELECT f.created_at, f.created_by, f.updated_at, f.updated_by, i.id, f.version_id, 'in_library', f.id
+			FROM files f JOIN items i ON i.name = 'f' || f.id`, nil},
 	} {
 		if err := s.Write(context.Background(), func(tx *sql.Tx) error {
 			_, err := tx.Exec(step.q, step.args...)
@@ -305,5 +327,39 @@ func TestLibraryStatFilesMatchBuckets(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// A trailer is a main file no Slot holds. It is not one of the title's files.
+func TestLibraryStatsLeavesOutTrailers(t *testing.T) {
+	s, _ := openTest(t, database.Options{})
+	id := statsFile(t, s, "movie", "Dune", Quality{}, map[string]any{})
+	err := s.Write(context.Background(), func(tx *sql.Tx) error {
+		var vid int64
+		if err := tx.QueryRow("SELECT id FROM versions WHERE title_id = ?", id).Scan(&vid); err != nil {
+			return err
+		}
+		f := File{VersionID: vid, SlotIDs: []int64{}, RelativePath: "Trailers/Dune-trailer.mkv", Size: 10, AddedAt: time.Now().UTC(),
+			Languages: []string{}, MediaInfo: map[string]any{}, Origin: "found", PlacedBy: "move", Role: "main", State: "present"}
+		_, err := database.Insert(tx, "files", &f, database.System)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := LibraryStatsOf(context.Background(), s, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := kindOf(t, st, "movies"); m.Files != 1 || m.Bytes != 100 {
+		t.Fatalf("movies %+v", m)
+	}
+	n, err := TitleSize(context.Background(), s.Read(), id)
+	if err != nil || n != 100 {
+		t.Fatalf("size %d %v", n, err)
+	}
+	copies, err := TitleCopies(context.Background(), s.Read(), TitleSelection{})
+	if err != nil || copies[id].FileID == 0 {
+		t.Fatalf("copies %+v %v", copies, err)
 	}
 }

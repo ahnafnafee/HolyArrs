@@ -25,6 +25,7 @@ type askBaseline struct {
 	UserID          int64  `json:"user_id"`
 	AskedAt         string `json:"asked_at"`
 	UserFingerprint string `json:"user_fingerprint"`
+	State           string `json:"state,omitempty"` // as imported: a finished one can be undone too
 }
 
 type askPersonMark struct {
@@ -200,6 +201,9 @@ func (r *run) folder(it Item) (string, string) {
 	if !filepath.IsAbs(p) || !isDir(p) {
 		r.missing = f.Path
 		return ResNotFound, "no folder at " + f.Path + " on this server; add a path rule"
+	}
+	if r.away[filepath.Clean(p)] {
+		return r.leaveOut(f.Path)
 	}
 	if r.dry {
 		return ResCreate, "a " + f.Kind + " Library folder at " + f.Path

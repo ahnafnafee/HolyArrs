@@ -227,13 +227,130 @@ test('Missing subtitles: every movie missing Spanish, by show too, and Search al
 	// One show: its episode misses English and Spanish.
 	await page.getByLabel('Kind').selectOption('');
 	await page.getByLabel('Language').selectOption('');
-	await page.getByLabel('Movie or show').selectOption({ label: 'Fennel Clock (2)' });
+	// The title filter is a search box: the page never reads its list with the rows or on
+	// filter changes, only once on first use; typing narrows it and a choice filters the rows.
+	let listReads = 0;
+	page.on('request', (r) => {
+		if (r.url().includes('titles_only=1')) listReads++;
+	});
+	const rowsRead = () => page.waitForResponse((r) => r.url().includes('/subtitles/missing?') && r.url().includes('titles=0'));
+	const box = page.getByRole('combobox', { name: 'Movie or show' });
+	// Named from the list, the box carries the year as the option does; named from the rows, it has none.
+	const fennelYear = /^Fennel Clock \(\d{4}\)$/;
+	const options = page.getByRole('listbox', { name: 'Movie or show' }).getByRole('option');
+	let read = rowsRead();
+	await page.reload();
+	await read;
+	// Tabbing into the box does not read the list either.
+	await box.focus();
+	read = rowsRead();
+	await page.getByLabel('Kind').selectOption('episode');
+	await read;
+	read = rowsRead();
+	await page.getByLabel('Kind').selectOption('movie');
+	await read;
+	expect(listReads).toBe(0);
+	// The app reuses a read it made a moment ago, so no response is awaited here.
+	await page.getByLabel('Kind').selectOption('');
+	const status = page.locator(`[id="${await box.getAttribute('aria-describedby')}"]`);
+	await expect(status).toHaveAttribute('role', 'status');
+	const listRead = page.waitForResponse((r) => r.url().includes('titles_only=1'));
+	await box.click();
+	await listRead;
+	await expect(options.first()).toHaveText('All of them');
+	await box.fill('fennel');
+	await expect(options).toHaveText(['All of them', /^Fennel Clock \(\d{4}\)\s*2 missing$/]);
+	await expect(status).toHaveText('1 result');
+	read = rowsRead();
+	await options.filter({ hasText: 'Fennel Clock' }).click();
+	await read;
 	await expect(rows).toHaveCount(2);
 	await expect(rows.first()).toContainText('Fennel Clock S01E01');
+	await expect(box).toHaveValue(fennelYear);
+	expect(listReads).toBe(1);
+
+	// Opened on one title: the box names it from the rows, with no list read.
+	await expect(page).toHaveURL(/title=\d+/);
+	const fennel = new URL(page.url()).searchParams.get('title');
+	listReads = 0;
+	read = rowsRead();
+	await page.reload();
+	await read;
+	await expect(box).toHaveValue('Fennel Clock');
+	read = rowsRead();
+	await page.getByLabel('Language').selectOption('es');
+	await read;
+	expect(listReads).toBe(0);
+	// A filter that leaves its rows out keeps the name, still with no list read.
+	read = rowsRead();
+	await page.getByLabel('Kind').selectOption('movie');
+	await read;
+	await expect(page.getByTestId('missing-subtitle')).toHaveCount(0);
+	await expect(box).toHaveValue('Fennel Clock');
+	expect(listReads).toBe(0);
+	await page.getByLabel('Kind').selectOption('');
+	await page.getByLabel('Language').selectOption('');
+	await expect(rows).toHaveCount(2);
 	await axe(page, 'missing subtitles');
 
-	// Back to every movie missing Spanish; Search all follows its Jobs.
-	await page.getByLabel('Movie or show').selectOption({ label: 'All of them' });
+	// A link to one title with no rows under the other filters still names it, from the list.
+	read = rowsRead();
+	await page.goto(`/library/missing-subtitles?kind=movie&title=${fennel}`);
+	await read;
+	await expect(page.getByTestId('missing-subtitle')).toHaveCount(0);
+	await expect(box).toHaveValue(fennelYear);
+
+	// The clear button goes back to all of them; the keyboard picks a title again.
+	await page.getByTestId('title-filter-clear').click();
+	await expect(page).not.toHaveURL(/title=/);
+	await expect(box).toHaveValue('');
+	await page.getByLabel('Kind').selectOption('');
+	// Typing and Enter, with no option on, picks the first match.
+	await box.click();
+	await box.fill('fennel');
+	await box.press('Enter');
+	await expect(page).toHaveURL(new RegExp(`title=${fennel}`));
+	await page.getByTestId('title-filter-clear').click();
+	await expect(page).not.toHaveURL(/title=/);
+	await box.click();
+	await box.fill('fennel');
+	// A press on the list's padding keeps it open.
+	await options.first().locator('..').locator('..').click({ position: { x: 3, y: 30 } }); // clear of the rounded corner
+	await expect(options.first()).toBeVisible();
+	await box.press('ArrowDown');
+	await box.press('Enter');
+	await expect(page).toHaveURL(new RegExp(`title=${fennel}`));
+	await expect(box).toHaveValue(fennelYear);
+	// Focus stays in the box, and typing replaces the chosen name, right away or after a click.
+	await expect(box).toBeFocused();
+	await page.keyboard.type('quill');
+	await expect(box).toHaveValue('quill');
+	await expect(options.filter({ hasText: 'Quill Atlas' })).toHaveCount(1);
+	await box.press('Escape');
+	await expect(box).toHaveValue(fennelYear);
+	await box.click();
+	// The name is selected just after the click.
+	await expect.poll(() => box.evaluate((e: HTMLInputElement) => (e.selectionEnd ?? 0) - (e.selectionStart ?? 0) === e.value.length)).toBe(true);
+	await page.keyboard.type('quill');
+	await expect(options.filter({ hasText: 'Quill Atlas' })).toHaveCount(1);
+	await box.press('Escape');
+
+	// A list that cannot be read says so.
+	await page.route(/titles_only=1/, (route) => route.fulfill({ status: 500, json: { error: 'down' } }));
+	read = rowsRead();
+	await page.reload();
+	await read;
+	await box.click();
+	await expect(status).toHaveText('Could not load this.');
+	await expect(page.locator('.panel .note')).toHaveText('Could not load this.');
+	await page.unroute(/titles_only=1/);
+	await box.press('Escape');
+
+	// Back to every movie missing Spanish (an emptied box and Enter); Search all follows its Jobs.
+	await box.click();
+	await box.fill('');
+	await box.press('Enter');
+	await expect(page).not.toHaveURL(/title=/);
 	await page.getByLabel('Language').selectOption('es');
 	await page.getByLabel('Kind').selectOption('movie');
 	await page.getByTestId('search-all-subtitles').click();
@@ -243,6 +360,94 @@ test('Missing subtitles: every movie missing Spanish, by show too, and Search al
 		await page.reload();
 		await expect(rows.filter({ hasText: 'Quill Atlas' })).toHaveCount(0, { timeout: 2000 });
 	}).toPass({ timeout: 30_000 });
+});
+
+const title = (id: number, name: string) => ({ id, name, kind: 'movie', count: 1 });
+
+// fakeLive answers the page's live stream. Its first request after reset gets an event
+// from one server run; later ones answer 204 until restart, which sends one event from a
+// new run (missed news) and moves the page clock until reads() reaches one more. Routed
+// before sign-in, so no request reaches the real stream.
+async function fakeLive(p: Page) {
+	let served = 0;
+	let restart = false;
+	const event = (id: string) => `id: ${id}\ndata: {"topic":"ping","data":{}}\n\n`;
+	await p.route(/\/live(?:\?|$)/, (route) => {
+		if (served++ === 0) return route.fulfill({ contentType: 'text/event-stream', body: event('before-1') });
+		if (!restart) return route.fulfill({ status: 204 });
+		restart = false;
+		return route.fulfill({ contentType: 'text/event-stream', body: event('after-1') });
+	});
+	return {
+		reset: () => (served = 0),
+		// The list is read again at most every 30 seconds; the clock jumps past the stream's retry and that wait.
+		async restart(reads: () => number) {
+			const want = reads() + 1;
+			restart = true;
+			await expect
+				.poll(async () => {
+					await p.clock.fastForward(10_000);
+					return reads();
+				}, { timeout: 30_000 })
+				.toBe(want);
+			expect(restart).toBe(false);
+		}
+	};
+}
+
+test('Missing subtitles: after the live stream may have missed news, the title list is read again and the arrow keys stay on their title', async ({ browser }) => {
+	const p = await fresh(browser);
+	const live = await fakeLive(p);
+	await signIn(p, owner());
+	// The second read of the title list no longer has the first title.
+	const lists = [
+		[title(901, 'Alder Bay'), title(902, 'Birch Hollow'), title(903, 'Cedar Point')],
+		[title(902, 'Birch Hollow'), title(903, 'Cedar Point')]
+	];
+	let listReads = 0;
+	await p.route(/titles_only=1/, (route) => route.fulfill({ json: { titles: lists[Math.min(listReads++, 1)] } }));
+	await p.clock.install();
+	live.reset();
+	await p.goto('/library/missing-subtitles');
+	const box = p.getByRole('combobox', { name: 'Movie or show' });
+	const options = p.getByRole('listbox', { name: 'Movie or show' }).getByRole('option');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Alder Bay/, /^Birch Hollow/, /^Cedar Point/]);
+	await box.press('ArrowDown');
+	await box.press('ArrowDown');
+	await box.press('ArrowDown');
+	await expect(box).toHaveAttribute('aria-activedescendant', (await options.nth(2).getAttribute('id')) ?? '');
+	await live.restart(() => listReads);
+	await expect(options).toHaveText(['All of them', /^Birch Hollow/, /^Cedar Point/]);
+	await box.press('Enter');
+	await expect(p).toHaveURL(/title=902(&|$)/);
+	// Punctuation alone is nothing to search for: no option is on and Enter picks nothing.
+	await box.click();
+	await box.fill('?');
+	await expect(box).not.toHaveAttribute('aria-activedescendant');
+	await box.press('Enter');
+	await expect(box).toHaveValue('?');
+	await expect(p).toHaveURL(/title=902(&|$)/);
+	await p.context().close();
+});
+
+test('Missing subtitles: a title list that could not load is read again after the live stream may have missed news', async ({ browser }) => {
+	const p = await fresh(browser);
+	const live = await fakeLive(p);
+	await signIn(p, owner());
+	let listReads = 0;
+	await p.route(/titles_only=1/, (route) =>
+		listReads++ === 0 ? route.fulfill({ status: 500, json: { error: 'down' } }) : route.fulfill({ json: { titles: [title(902, 'Birch Hollow')] } })
+	);
+	await p.clock.install();
+	live.reset();
+	await p.goto('/library/missing-subtitles');
+	const box = p.getByRole('combobox', { name: 'Movie or show' });
+	await box.click();
+	await expect(box).toHaveAccessibleDescription('Could not load this.');
+	await live.restart(() => listReads);
+	await expect(p.getByRole('listbox', { name: 'Movie or show' }).getByRole('option')).toHaveText(['All of them', /^Birch Hollow/]);
+	await p.context().close();
 });
 
 test('Movie page: its own languages, every result with score and reasons, Choose a subtitle, Sync fix, Turn down, History', async () => {

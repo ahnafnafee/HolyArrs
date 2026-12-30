@@ -90,14 +90,27 @@ func runImport(t *testing.T, args ...string) (int, string) {
 
 func TestImportSecretsOffline(t *testing.T) {
 	dir := configDir(t)
+	marked := func() bool {
+		mark, err := database.WorkMark(filepath.Join(dir, database.MainFile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mark != 0
+	}
 	p := secretsFile(t, cliFile)
 	code, out := runImport(t, "-file", p, "-config", dir, "-dry-run")
 	if code != 0 || !strings.Contains(out, "would set") || !strings.Contains(out, "dry run: nothing was changed") {
 		t.Fatalf("dry %d\n%s", code, out)
 	}
+	if marked() {
+		t.Fatal("a dry run is no work on the data")
+	}
 	code, out = runImport(t, "-file", p, "-config", dir)
 	if code != 0 || !strings.Contains(out, "mode: offline") || !strings.Contains(out, "indexers[1]") || strings.Count(out, " set") < 5 {
 		t.Fatalf("run %d\n%s", code, out)
+	}
+	if !marked() {
+		t.Fatal("the import did not mark its work")
 	}
 	code, out = runImport(t, "-file", p, "-config", dir, "-delete")
 	if code != 0 || strings.Contains(out, " set") || !strings.Contains(out, "unchanged") {

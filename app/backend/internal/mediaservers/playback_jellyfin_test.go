@@ -272,7 +272,9 @@ func TestPlaybackAcrossServers(t *testing.T) {
 		want   int
 	}{
 		{"GET", webserver.Caller{Role: webserver.RoleOwner, Via: "session"}, http.StatusOK},
-		{"GET", webserver.Caller{Role: webserver.RoleAdmin, Via: "session"}, http.StatusForbidden},
+		{"GET", webserver.Caller{Role: webserver.RoleAdmin, Via: "session"}, http.StatusOK},
+		{"GET", webserver.Caller{Role: webserver.RoleMember, Via: "session"}, http.StatusForbidden},
+		{"DELETE", webserver.Caller{Role: webserver.RoleAdmin, Via: "session"}, http.StatusForbidden},
 		{"GET", webserver.Caller{Role: webserver.RoleOwner, Via: "api_key"}, http.StatusForbidden},
 		{"DELETE", webserver.Caller{Role: webserver.RoleOwner, Via: "session"}, http.StatusNotFound},
 	} {

@@ -34,5 +34,5 @@
 
 <style>
 	.seen { margin: 0; display: flex; align-items: center; gap: 6px; font: var(--t-footnote); color: var(--ok-text); }
-	.seen.bad { color: var(--bad-text, #ff6b6b); }
+	.seen.bad { color: var(--fail-text); }
 </style>

@@ -287,6 +287,17 @@ func (v *Vault) GetVersion(ctx context.Context, id int64) (string, [32]byte, err
 	return plain, sha256.Sum256([]byte(stored)), err
 }
 
+// SameTx says, inside the caller's transaction, whether a secret still is the
+// one GetVersion gave this digest for.
+func SameTx(ctx context.Context, q database.Querier, id int64, digest [32]byte) (bool, error) {
+	var stored string
+	err := q.QueryRowContext(ctx, "SELECT value FROM secrets WHERE id = ?", id).Scan(&stored)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil && sha256.Sum256([]byte(stored)) == digest, err
+}
+
 // Values returns every stored secret in the clear, for masking them in the
 // app log only (internal/core/logs). Callers must never log or answer them.
 func (v *Vault) Values(ctx context.Context) ([]string, error) {
@@ -402,28 +413,32 @@ func Mask(plain string) string {
 // SetSetting stores a secret setting, such as the TMDB token, encrypted. The
 // settings row holds only a reference.
 func (v *Vault) SetSetting(ctx context.Context, grp, key, plain string, by database.Actor) error {
-	return v.s.Write(ctx, func(tx *sql.Tx) error {
-		cur, err := database.Setting(ctx, tx, grp, key)
-		if err != nil {
-			return err
-		}
-		if ref, ok := strings.CutPrefix(cur, settingRef); ok {
-			if id, err := strconv.ParseInt(ref, 10, 64); err == nil {
-				v.told(plain)
-				sealed, err := v.seal(id, plain)
-				if err != nil {
-					return err
-				}
-				_, err = tx.Exec("UPDATE secrets SET value = ?, updated_at = ?, updated_by = ? WHERE id = ?", sealed, now(), actor(by), id)
+	return v.s.Write(ctx, func(tx *sql.Tx) error { return v.SetSettingTx(ctx, tx, grp, key, plain, by) })
+}
+
+// SetSettingTx is SetSetting inside the caller's transaction, for a secret
+// that has to be saved together with other values.
+func (v *Vault) SetSettingTx(ctx context.Context, tx *sql.Tx, grp, key, plain string, by database.Actor) error {
+	cur, err := database.Setting(ctx, tx, grp, key)
+	if err != nil {
+		return err
+	}
+	if ref, ok := strings.CutPrefix(cur, settingRef); ok {
+		if id, err := strconv.ParseInt(ref, 10, 64); err == nil {
+			v.told(plain)
+			sealed, err := v.seal(id, plain)
+			if err != nil {
 				return err
 			}
-		}
-		id, err := v.PutTx(tx, "setting:"+grp+"/"+key, plain, by)
-		if err != nil {
+			_, err = tx.Exec("UPDATE secrets SET value = ?, updated_at = ?, updated_by = ? WHERE id = ?", sealed, now(), actor(by), id)
 			return err
 		}
-		return database.PutSetting(tx, grp, key, settingRef+strconv.FormatInt(id, 10), by, time.Now())
-	})
+	}
+	id, err := v.PutTx(tx, "setting:"+grp+"/"+key, plain, by)
+	if err != nil {
+		return err
+	}
+	return database.PutSetting(tx, grp, key, settingRef+strconv.FormatInt(id, 10), by, time.Now())
 }
 
 // Setting reads a secret setting; "" when it is not set.

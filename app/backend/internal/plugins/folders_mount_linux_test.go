@@ -94,6 +94,81 @@ func TestOpenFolderNewInodeSameMount(t *testing.T) {
 	refused("a link", dev, ino, mount)
 }
 
+// An NFS share gets whatever device number is free when it is mounted, so a
+// restart or another host changes it. The folder stays approved only while its
+// inode and the share are the same.
+func TestOpenFolderNFSNewDevice(t *testing.T) {
+	set := fakeMounts(t)
+	media := t.TempDir()
+	dir := filepath.Join(media, "movies")
+	os.Mkdir(dir, 0o700)
+	dev, ino, err := folderID(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := func(d, i uint64, mount string) error {
+		f, err := openFolder(dir, d, i, mount)
+		if err == nil {
+			f.Close()
+		}
+		return err
+	}
+	for what, m := range map[string][3]string{
+		"a folder below the mount":      {media, "nfs4", "nas:/export/media"},
+		"an NFSv3 share":                {media, "nfs", "nas:/export/media"},
+		"a bind mount of the folder":    {dir, "nfs4", "nas:/export/media/movies"}, // the kernel puts the subfolder in the source, the root stays /
+		"a share name with odd letters": {media, "nfs4", `nas:/my\040media`},
+	} {
+		set(m[0], m[1], m[2], "/")
+		f, err := os.Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mount := mountOf(f, dir)
+		f.Close()
+		if mount != m[1]+" "+m[2]+" /" {
+			t.Errorf("%s: mount = %q", what, mount)
+		}
+		if err := open(dev+1, ino, mount); err != nil {
+			t.Errorf("%s, new device: %v", what, err)
+		}
+		if open(dev, ino+1, mount) == nil || open(dev+1, ino+1, mount) == nil {
+			t.Errorf("%s: another folder on the same share was accepted", what)
+		}
+		if open(dev+1, ino, "") == nil {
+			t.Errorf("%s: an approval that never noted the share was accepted", what)
+		}
+	}
+
+	const mount = "nfs4 nas:/export/media /"
+	for what, m := range map[string][3]string{
+		"another share with the same inode":    {media, "nfs4", "nas:/export/private"},
+		"another server with the same inode":   {media, "nfs4", "nas2:/export/media"},
+		"a bind mount of another folder":       {dir, "nfs4", "nas:/export/media/private"},
+		"a disk with the same inode":           {media, "xfs", "nas:/export/media"},
+		"a FUSE filesystem that calls it NFS":  {media, "fuse.nfs4", "nas:/export/media"},
+		"a user share mounted at the folder":   {dir, "fuse.shfs", "nas:/export/media"},
+		"the same share over another protocol": {media, "nfs", "nas:/export/media"},
+	} {
+		set(m[0], m[1], m[2], "/")
+		if open(dev+1, ino, mount) == nil {
+			t.Errorf("%s was accepted", what)
+		}
+	}
+
+	set(media, "nfs4", "nas:/export/media", "/")
+	os.Rename(dir, dir+".old")
+	os.Mkdir(dir, 0o700)
+	if open(dev+1, ino, mount) == nil {
+		t.Error("a folder swapped into the same place was accepted")
+	}
+	os.Remove(dir)
+	os.Symlink(dir+".old", dir)
+	if open(dev+1, ino, mount) == nil {
+		t.Error("a link to the chosen folder was followed")
+	}
+}
+
 func TestOthersWrite(t *testing.T) {
 	set := fakeMounts(t)
 	set("/downloads", "fuse.shfs", "shfs", "/data/downloads")
@@ -201,5 +276,24 @@ func TestRecordAndForgetMounts(t *testing.T) {
 	save(map[string]FolderGrant{"reader": chosen, "writer": writer})
 	if err := e.forgetMounts(); err != nil || mount("reader") != "" {
 		t.Errorf("kept while a plugin writes elsewhere: %v", err)
+	}
+
+	// On NFS the inode is still checked, so a plugin that writes elsewhere
+	// can't pass another folder off as this one: the share is noted and kept.
+	set(filepath.Dir(dir), "nfs4", "nas:/export", "/")
+	const share = "nfs4 nas:/export /"
+	chosen.Mount = "" // as saved before shares were noted
+	save(map[string]FolderGrant{"reader": chosen, "writer": writer})
+	if err := e.recordMounts("reader", opened); err != nil || mount("reader") != share {
+		t.Errorf("share noted as %q: %v", mount("reader"), err)
+	}
+	if err := e.forgetMounts(); err != nil || mount("reader") != share {
+		t.Errorf("share dropped: %v", err)
+	}
+	remounted := chosen
+	remounted.Dev++
+	save(map[string]FolderGrant{"reader": remounted})
+	if err := e.recordMounts("reader", opened); err != nil || mount("reader") != "" {
+		t.Errorf("share noted for a folder whose device already changed: %v", err)
 	}
 }

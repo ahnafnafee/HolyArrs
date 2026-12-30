@@ -20,13 +20,15 @@ func next(rep *Report) []string {
 	if len(rep.NeedsInput) > 0 {
 		out = append(out, "Type the keys and passwords listed under \"needs your input\": Sources, Downloaders, Alerts and subtitle sites stay paused until then.")
 	}
-	links, people, linked, same, outside, trakt := false, false, false, false, false, false
+	links, people, linked, same, outside, trakt, complete := false, false, false, false, false, false, false
 	for _, l := range rep.Lines {
 		made := l.Result == ResCreated || l.Result == ResCreate
 		switch {
 		case l.Group == GroupLists && made:
 			outside = true
 			trakt = trakt || strings.HasPrefix(l.Key, "outside_list:"+requests.ListTrakt+":")
+		case l.Group == GroupCollections && (l.Result == ResChanged || l.Result == ResChange):
+			complete = true
 		case (l.Group == GroupSources || l.Group == GroupDownloaders) && made:
 			links = true
 		case l.Group == GroupPeople && made && l.Needs != "":
@@ -38,10 +40,13 @@ func next(rep *Report) []string {
 		}
 	}
 	if links {
-		out = append(out, "Imported Indexers and Downloaders are always added paused and cannot reach your home network. Check each one under Settings › Indexers and Settings › Downloaders, turn on \"May reach the local network\" only for one that lives on your network, then resume it.")
+		out = append(out, "Imported Indexers and Downloaders are always added paused. Check each one under Settings › Indexers and Settings › Downloaders, then resume it. An Indexer on your home network also needs \"May reach the local network\" turned on.")
 	}
 	if outside {
 		out = append(out, "Outside lists come over paused; turn each on under Settings › Lists & Tracking after checking its folder and quality set.")
+	}
+	if complete {
+		out = append(out, "Keep complete is on for collections Radarr monitored: every day, HolyArrs adds their released movies you don't have and searches for them at once. To turn it off for one, "+whereNote+".")
 	}
 	if trakt {
 		out = append(out, "Add your Trakt key under Settings › Lists & Tracking before you turn a Trakt list on; a private list also needs Sign in with Trakt there.")

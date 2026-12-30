@@ -17,7 +17,7 @@ Every card opens the title page, where you can ask for the title or add it.
 
 ## Filter Search
 
-Search finds titles by their name, or by a description such as "scary movies from the 90s". Open **Filters** next to the type switch to narrow it:
+Search finds titles by their name, or by a description such as "scary movies from the 90s". When you search TMDB by name, movie and show results use your app language where TMDB has a translation. Open **Filters** next to the type switch to narrow it:
 
 - **Years**: one year, or a range from and to, for example 1972 to 1982.
 - **Rating**: from and to, using the TMDB rating out of 10, for example 6 to 8. Only titles with at least 50 votes count.

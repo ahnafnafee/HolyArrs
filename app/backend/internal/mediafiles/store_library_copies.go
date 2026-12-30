@@ -72,7 +72,7 @@ type LibraryCopyPage struct {
 }
 
 func libraryCopyWhere(query string) (string, []any, error) {
-	where := `t.kind = 'movie' AND t.state != 'removed' AND f.state = 'present' AND f.role = 'main'`
+	where := `t.kind = 'movie' AND t.state != 'removed' AND f.state = 'present' AND ` + MainMediaSQL
 	if utf8.RuneCountInString(query) > 256 {
 		return "", nil, ErrTitleSearchQuery
 	}
@@ -130,13 +130,11 @@ func LibraryCopies(ctx context.Context, s *database.Store, filter LibraryCopyFil
 		return LibraryCopyPage{}, err
 	}
 	page := LibraryCopyPage{Copies: []LibraryCopy{}, Limit: f.Limit, Offset: f.Offset, Codecs: map[string]int{}}
-	if err := s.Read().QueryRowContext(ctx, `SELECT count(*) FROM files f JOIN versions v ON v.id=f.version_id JOIN titles t ON t.id=v.title_id WHERE `+where, args...).Scan(&page.Total); err != nil {
-		return page, err
-	}
 	countRows, err := s.Read().QueryContext(ctx, `SELECT `+libraryCopyCodecSQL+`, count(*) FROM files f JOIN versions v ON v.id=f.version_id JOIN titles t ON t.id=v.title_id WHERE `+where+` GROUP BY 1 ORDER BY 1`, args...)
 	if err != nil {
 		return page, err
 	}
+	unfilteredTotal := 0
 	for countRows.Next() {
 		var codec string
 		var n int
@@ -145,6 +143,11 @@ func LibraryCopies(ctx context.Context, s *database.Store, filter LibraryCopyFil
 			return page, err
 		}
 		page.Codecs[codec] = n
+		unfilteredTotal += n
+	}
+	if err := countRows.Err(); err != nil {
+		countRows.Close()
+		return page, err
 	}
 	if err := countRows.Close(); err != nil {
 		return page, err
@@ -154,11 +157,12 @@ func LibraryCopies(ctx context.Context, s *database.Store, filter LibraryCopyFil
 	if f.Codec != "" {
 		listWhere += " AND " + libraryCopyCodecSQL + " = ?"
 		listArgs = append(listArgs, f.Codec)
+		page.Total = page.Codecs[f.Codec]
+	} else {
+		page.Total = unfilteredTotal
 	}
-	if f.Codec != "" {
-		if err := s.Read().QueryRowContext(ctx, `SELECT count(*) FROM files f JOIN versions v ON v.id=f.version_id JOIN titles t ON t.id=v.title_id WHERE `+listWhere, listArgs...).Scan(&page.Total); err != nil {
-			return page, err
-		}
+	if page.Total == 0 || f.Offset >= page.Total {
+		return page, nil
 	}
 	order := "t.sort_name, t.id, v.id, f.id"
 	if f.Sort == "codec" {

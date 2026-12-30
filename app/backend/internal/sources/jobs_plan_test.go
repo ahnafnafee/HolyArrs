@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Job rows are never trimmed, so the Releases sheet finds a title's search
+// There can be very many Job rows, so the Releases sheet finds a title's search
 // Jobs by their subject, never by reading them all.
 func TestTitleSearchJobsAreReadBySubject(t *testing.T) {
 	st, _ := openStore(t)

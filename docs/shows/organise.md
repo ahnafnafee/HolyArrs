@@ -58,12 +58,26 @@ Episode files follow the patterns in **Settings > Naming > Show names**, see [Sh
 
 You should see the new names on the show page. Rename does exactly what the preview showed. If something changed in between, nothing is renamed and you get a fresh preview.
 
+Sound files named like an episode, such as `Show S01E01.ger.ac3` next to `Show S01E01.mkv`, get its new name too and keep their language. If the new name is taken, that file stays and the preview says why. In a folder shared with other titles, only names with a known ending move; see [Audio versions](../library/audio-versions.md).
+
 Only files HolyArrs imported or adopted are renamed. A file holding two episodes gets one name for both. A show in several Versions is renamed per Version, and each file stays in its own Version's folder.
+
+## Change the match
+
+Use this when a show in the Library is the wrong one, such as a remake with the same name.
+
+1. Open the show, press **...** and choose **Change match**.
+2. HolyArrs looks the name up at once. If the right show is not listed, type its name or its id, such as `tvdb:78804`, and press **Look up**.
+3. Press **Use this** next to the right show.
+
+You should see the right name, seasons and episodes. No file moves on disk. Each file goes to the episode of the right show with the same season and episode number. Files named by air date or running number are placed by the right show's own dates and numbers. A file with no matching episode shows under [Leftover files](#leftover-files), where you can match it by hand.
+
+The Versions, **Keep up to date**, the Pick rules, the tags and the history stay. What belonged to the wrong show goes: your own title, extra search words, a chosen TMDB episode order, scores, requests and watched marks. People with an age limit stop following it, because the limit was checked for the wrong one. HolyArrs refuses the change while a search, download or import for the show is under way, and when the right show is already in the Library. To take a change back, change the match again.
 
 ## Delete a show, a season or an episode
 
 :::caution
-**Also delete the files** moves files to the holding folder. They are removed for good after the holding days (7 by default).
+**Also delete the files** moves files to the holding folder, with the subtitles and sound files beside them. They are removed for good after the holding days (7 by default).
 
 With **Settings > Naming > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
 :::
@@ -109,8 +123,11 @@ Show Alerts name the show and episodes, like "In the Library: Copper Valley S01E
 Cause: a drive or share is not mounted. HolyArrs says so when it knows files in the folder but sees it empty.
 Fix: mount it and scan again.
 
+**A show in the Library is the wrong show.**
+Fix: [change the match](#change-the-match).
+
 **An episode shows as missing.**
-Cause: the daily disk check found its file gone. History names it. If a whole Library folder is gone, HolyArrs warns you and marks nothing missing. By default HolyArrs does not download it again by itself, but can still replace it with a better copy. **Deleted episodes** under **Settings > Naming** changes that. With **Stop looking for them**, the episode gets **Keep up to date** turned off, like Sonarr's "Unmonitor deleted episodes"; the import from Sonarr carries your choice over. With **Look for them again**, the episode is wanted again, as in Sonarr with that switch off; the missing file stays listed, so it can come back. A protected copy is never looked for again. Whichever you pick, **Look for it now** on the episode looks for a new copy, unless the copy is protected: remove its protection first.
+Cause: the daily disk check found its file gone. History names it. If a whole Library folder is gone, HolyArrs warns you and marks nothing missing. By default HolyArrs does not download it again by itself, but can still replace it with a better copy. **Deleted episodes** under **Settings > Naming** changes that. With **Stop looking for them**, the episode gets **Keep up to date** turned off, like Sonarr's "Unmonitor deleted episodes"; the import from Sonarr carries your choice over. With **Look for them again**, the episode is wanted again, as in Sonarr with that switch off; the missing file stays listed, so it can come back. It counts from then on: files already marked missing stay as they are until you press **Look for them again** in [Check files against disk](../library/folders.md). A protected copy is never looked for again. Whichever you pick, **Look for it now** on the episode looks for a new copy, unless the copy is protected: remove its protection first.
 Fix: put the file back. It is marked present again.
 
 **A new file in a show folder is not used.**

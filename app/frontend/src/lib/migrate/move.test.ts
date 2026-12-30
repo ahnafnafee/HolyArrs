@@ -315,14 +315,6 @@ describe('usableHits', () => {
 	});
 });
 
-describe('listNames', () => {
-	it('joins names the way the language does', async () => {
-		const { listNames } = await import('./move.ts');
-		expect(listNames(['Sonarr', 'Radarr', 'Plex'], 'en')).toBe('Sonarr, Radarr, and Plex');
-		expect(listNames(['Sonarr', 'Radarr'], 'de')).toBe('Sonarr und Radarr');
-	});
-});
-
 describe('splitHits', () => {
 	const hits = [
 		{ kind: 'lidarr', address: 'http://l:8686' },

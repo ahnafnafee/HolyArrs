@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"path"
 	"slices"
 	"strconv"
@@ -64,14 +65,19 @@ func jsonIDs(ids []int64) string {
 	return "[" + strings.Join(parts, ",") + "]"
 }
 
-// turnDownForTx turns the Release down for these Slots, keeping why as the reason it shows.
+// turnDownForTx turns the Release down for these Slots, keeping why as the reason
+// it shows. One already turned down whole stays so.
 func turnDownForTx(tx *sql.Tx, releaseID int64, slotIDs []int64, why string, by domain.Actor) error {
 	var cur sql.NullString
-	if err := tx.QueryRow("SELECT json_extract(verdict, '$.turned_down_slot_ids') FROM releases WHERE id = ?", releaseID).Scan(&cur); err != nil {
+	var state string
+	if err := tx.QueryRow("SELECT json_extract(verdict, '$.turned_down_slot_ids'), state FROM releases WHERE id = ?", releaseID).Scan(&cur, &state); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
 		return err
+	}
+	if state == "turned_down" && !cur.Valid {
+		return nil
 	}
 	ids := []int64{}
 	if cur.Valid {
@@ -148,6 +154,48 @@ func initialsOf(name []string, word string) bool {
 	return true
 }
 
+// placedHow is a Slot's reason once its file is placed.
+func placedHow(r mediafiles.PlaceResult, olds []mediafiles.File) string {
+	how := "placed by " + r.PlacedBy
+	if r.FellBack {
+		how += " (hardlink not possible)"
+	}
+	if len(olds) > 0 {
+		how += "; replaced " + fileName(olds[0])
+	}
+	return how
+}
+
+const belowGoodEnoughWhy = "; below good enough, so a better copy is sought"
+
+// fillSlotsTx puts a placed file on the download's own Slots, and keeps
+// looking for a better copy where one is wanted.
+func fillSlotsTx(tx *sql.Tx, ids []int64, slots map[int64]*showSlot, fileID int64, goodEnough bool, how string, kept func(*showSlot) bool, by domain.Actor) error {
+	for _, id := range ids {
+		ss := slots[id]
+		if _, err := tx.Exec("UPDATE slots SET file_id = ?, active_download_id = NULL, good_enough = ? WHERE id = ?", fileID, goodEnough, id); err != nil {
+			return err
+		}
+		ss.to, ss.reason = mediafiles.SlotInLibrary, how
+		if err := mediafiles.MoveSlotTx(tx, id, ss.to, ss.reason, by); err != nil {
+			return err
+		}
+		if !goodEnough && kept(ss) {
+			ss.to = mediafiles.SlotBetterWanted
+			if err := mediafiles.MoveSlotTx(tx, id, ss.to, ss.reason+belowGoodEnoughWhy, by); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// swapFileTx puts another file on a Slot and changes nothing else of it.
+func swapFileTx(tx *sql.Tx, id, fileID int64, goodEnough bool) error {
+	_, err := tx.Exec("UPDATE slots SET file_id = ?, good_enough = ? WHERE id = ?", fileID, goodEnough, id)
+	return err
+}
+
 // markLied notes on each Slot why its file is not what the Release said.
 func markLied(slots map[int64]*showSlot, ids []int64, why string) {
 	for _, id := range ids {
@@ -157,12 +205,13 @@ func markLied(slots map[int64]*showSlot, ids []int64, why string) {
 	}
 }
 
-// hardlinkedSlots is the set of Slots a plan step places a file on.
-func hardlinkedSlots(plan []mediafiles.PlanStep) map[int64]bool {
+// hardlinkedSlots is the set of Slots a plan step places a file on, with
+// those that move along with it.
+func hardlinkedSlots(plan []mediafiles.PlanStep, moving map[int][]int64) map[int64]bool {
 	filled := map[int64]bool{}
-	for _, st := range plan {
+	for i, st := range plan {
 		if st.Method == "hardlink" {
-			for _, id := range st.TargetSlotIDs {
+			for _, id := range slices.Concat(st.TargetSlotIDs, moving[i]) {
 				filled[id] = true
 			}
 		}
@@ -176,14 +225,39 @@ func readShowSlots(ctx context.Context, db *sql.DB, d domain.Download) (map[int6
 	slots := map[int64]*showSlot{}
 	var ver mediafiles.Version
 	var ti mediafiles.Title
+	if len(d.SlotIDs) == 0 {
+		return slots, ver, ti, nil
+	}
+	slotRows, err := database.Select[mediafiles.Slot](ctx, db, "slots", "id IN (SELECT value FROM json_each(?))", jsonIDs(d.SlotIDs))
+	if err != nil {
+		return nil, ver, ti, err
+	}
+	slotByID := make(map[int64]mediafiles.Slot, len(slotRows))
+	itemIDs := make([]int64, 0, len(slotRows))
+	for _, sl := range slotRows {
+		slotByID[sl.ID] = sl
+		itemIDs = append(itemIDs, sl.ItemID)
+	}
+	itemByID := make(map[int64]mediafiles.Item, len(itemIDs))
+	if len(itemIDs) > 0 {
+		itemRows, err := database.Select[mediafiles.Item](ctx, db, "items", "id IN (SELECT value FROM json_each(?))", jsonIDs(itemIDs))
+		if err != nil {
+			return nil, ver, ti, err
+		}
+		for _, it := range itemRows {
+			itemByID[it.ID] = it
+		}
+	}
 	for i, id := range d.SlotIDs {
-		ss := &showSlot{step: -1}
-		if err := database.Get(ctx, db, "slots", id, &ss.sl); err != nil {
-			return nil, ver, ti, err
+		sl, ok := slotByID[id]
+		if !ok {
+			return nil, ver, ti, database.ErrNotFound
 		}
-		if err := database.Get(ctx, db, "items", ss.sl.ItemID, &ss.it); err != nil {
-			return nil, ver, ti, err
+		it, ok := itemByID[sl.ItemID]
+		if !ok {
+			return nil, ver, ti, database.ErrNotFound
 		}
+		ss := &showSlot{sl: sl, it: it, step: -1}
 		if i == 0 {
 			if err := database.Get(ctx, db, "versions", ss.sl.VersionID, &ver); err != nil {
 				return nil, ver, ti, err
@@ -208,7 +282,8 @@ func readShowSlots(ctx context.Context, db *sql.DB, d domain.Download) (map[int6
 func showEpisodes(items []mediafiles.Item, slotOf map[int64]int64, slots map[int64]*showSlot, dryRun bool) []Episode {
 	var out []Episode
 	for _, it := range items {
-		e := Episode{Ref: mediafiles.EpisodeRef{ItemID: it.ID}, SlotID: slotOf[it.ID]}
+		e := Episode{Ref: mediafiles.EpisodeRef{ItemID: it.ID, Alias: it.Numbers.OtherNumber()}, SlotID: slotOf[it.ID]}
+		e.asked = slots[e.SlotID] != nil
 		if it.Numbers.Season != nil {
 			e.Ref.Season = *it.Numbers.Season
 		}
@@ -246,4 +321,14 @@ func downReason(slots map[int64]*showSlot, ids []int64, music bool) string {
 		return "the files did not fill these tracks"
 	}
 	return "the files did not fill these episodes"
+}
+
+// placedBefore is the files earlier imports of the download placed. When that
+// cannot be read it is none, which keeps a file for a person rather than not.
+func placedBefore(ctx context.Context, db *sql.DB, downloadID int64) []string {
+	files, err := mediafiles.PlacedSources(ctx, db, downloadID)
+	if err != nil {
+		slog.Warn("import: the files placed before could not be read", "download", downloadID, "error", err)
+	}
+	return files
 }

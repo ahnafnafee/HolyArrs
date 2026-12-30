@@ -39,6 +39,9 @@ describe('draftReady', () => {
 	it.each([
 		{ name: 'no name', edit: { name: '  ' }, want: false },
 		{ name: 'no condition', edit: { name: 'a', finished: false }, want: false },
+		{ name: 'the finished days box emptied', edit: { name: 'a', finishedDays: null as unknown as number }, want: false },
+		{ name: 'an emptied box of a condition that is off', edit: { name: 'a', finished: false, finishedDays: null as unknown as number, lastWatched: 30 }, want: true },
+		{ name: '0 days typed on purpose', edit: { name: 'a', finishedDays: 0 }, want: true },
 		{ name: 'ready', edit: { name: 'a' }, want: true }
 	])('$name', ({ edit, want }) => {
 		expect(draftReady({ ...emptyDraft(), ...edit })).toBe(want);

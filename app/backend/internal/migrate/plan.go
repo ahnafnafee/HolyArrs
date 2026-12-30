@@ -54,6 +54,9 @@ type builder struct {
 	outsideAdded int
 	roots        []FolderPlan // every app's root folders (OldPath, Kind)
 	parents      []string     // the current app's outside parent folders (old paths)
+	// limited and grant: the permissions an admin's import may give.
+	limited bool
+	grant   []string
 }
 
 // waitFrom is one app's untagged default wait rule as Pick rules waits.
@@ -189,7 +192,7 @@ func (e *RuleError) Error() string { return e.Text }
 func BuildPlan(in []Input, ch Choices) *Plan {
 	p := &Plan{covered: map[string]bool{}, Snapshots: []int64{}, Apps: []string{}, NotMoved: []NotMoved{}, NeedsInput: []string{}, Paths: []string{}}
 	b := &builder{p: p, rules: ch.PathRules, skip: map[string]bool{}, items: map[string]*Group{}, keys: map[string]bool{},
-		presets: map[string]string{}, imported: map[string]bool{}, noFormats: ch.NoFormats, rename: ch.Names == NamesRename, titles: map[string]string{}, planned: map[string]bool{}, personRefs: map[string]string{}, choices: ch.People,
+		presets: map[string]string{}, imported: map[string]bool{}, noFormats: ch.NoFormats, rename: ch.Names == NamesRename, titles: map[string]string{}, planned: map[string]bool{}, personRefs: map[string]string{}, choices: ch.People, limited: ch.Limited, grant: ch.Grant,
 		waits: map[string][]waitFrom{}, listNames: map[string]bool{}, fourK: map[string]bool{}, titleSrc: map[string]titleCopy{}, unplaced: map[string]unplacedCopy{}}
 	for _, s := range ch.Skip {
 		b.skip[s] = true
@@ -245,10 +248,12 @@ func BuildPlan(in []Input, ch Choices) *Plan {
 		p.Apps = append(p.Apps, string(x.Snap.Kind))
 		b.snapshot(x.Snap)
 	}
+	b.mergeSeedGoals()
 	b.fourKClashes()
 	b.dropUnmergedFiles()
 	b.waitItems()
 	b.pathMaps()
+	b.collections(sorted)
 	p.NeedsInput = noteList(p.NeedsInput)
 	p.Notes = noteList(p.Notes)
 	p.Paths = noteList(p.Paths)
@@ -326,8 +331,9 @@ func (b *builder) snapshot(s *Snapshot) {
 	var needs []string
 	for _, n := range s.NeedsReentry {
 		// A notification's keys are asked for by its own Alert line in
-		// plain words, so the raw field names are not listed too.
-		if !strings.HasPrefix(n, `import list "`) && !strings.HasPrefix(n, `notification "`) {
+		// plain words, so the raw field names are not listed too. The same
+		// goes for a Downloader's, which asks only when its key is not kept.
+		if !strings.HasPrefix(n, `import list "`) && !strings.HasPrefix(n, `notification "`) && !strings.HasPrefix(n, `download client "`) && !strings.HasPrefix(n, "downloader: ") {
 			needs = append(needs, n)
 		}
 	}

@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -56,11 +55,9 @@ func artworkLinks(in []string) []string {
 // serveArtwork sends a stored picture: a stable address is kept a day and
 // revalidated, a named one a year.
 func serveArtwork(w http.ResponseWriter, r *http.Request, name, p string) {
-	if library.StableFile(p) {
-		if st, err := os.Stat(p); err == nil {
-			serveArtworkCached(w, r, strings.TrimSuffix(name, filepath.Ext(name))+"-"+strconv.FormatInt(st.ModTime().Unix(), 36)+filepath.Ext(name), p, "private, max-age=86400")
-			return
-		}
+	if tag := library.StableTag(p); tag != "" {
+		serveArtworkCached(w, r, strings.TrimSuffix(name, filepath.Ext(name))+"-"+tag+filepath.Ext(name), p, "private, max-age=86400")
+		return
 	}
 	serveArtworkCached(w, r, name, p, "private, max-age=31536000, immutable")
 }

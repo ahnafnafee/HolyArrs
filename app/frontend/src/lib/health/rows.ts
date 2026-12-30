@@ -4,6 +4,7 @@ import { serverWords } from '#lib/core/i18n/server-words.ts';
 import type { AlertView, HealthCheck } from '../core/types.ts';
 import type { OutsideList } from '../requests/index.ts';
 import type { StageState } from './types.ts';
+import { checkName as checkParts } from './checks.ts';
 import { lastSeen, skipWords, type ScheduleRow } from './schedules.ts';
 
 export type Tone = 'ok' | 'wait' | 'fail' | 'idle';
@@ -25,6 +26,8 @@ export interface StatusRow {
 	check?: CheckAction;
 	// The folder of a no-hardlink warning, for "Copying is expected".
 	copies?: number;
+	// A hardlink into that folder was tried and failed, so it sits on another disk than the downloads.
+	otherDisk?: boolean;
 	// Job rows only: when it last ran, when it runs next and how the last run ended.
 	lastRun?: string;
 	nextRun?: string;
@@ -88,6 +91,7 @@ const checkFix: Record<string, string> = {
 	save_folder: '/settings/downloaders',
 	no_downloader: '/settings/downloaders',
 	same_downloader: '/settings/downloaders',
+	unconfirmed_send: '/settings/downloaders',
 	people_check: '/settings/media-servers',
 	plugin_import_check: '/add-ons'
 };
@@ -102,6 +106,7 @@ const checkName: Record<string, string> = {
 	get clear_waiting() { return t('health.check.clearWaiting'); },
 	get save_folder() { return t('health.check.saveFolder'); },
 	get same_downloader() { return t('health.check.sameDownloader'); },
+	get unconfirmed_send() { return t('health.check.unconfirmedSend'); },
 	get people_check() { return t('health.check.peopleCheck'); },
 	get plugin_import_check() { return t('health.check.pluginImportCheck'); }
 };
@@ -161,6 +166,21 @@ export function linkTone(s: Pick<StageState, 'state' | 'stuck'>): { tone: Tone; 
 
 // Keys end in the row id, like link:source:3.
 
+// One line that needs attention; merged holds the folders it stands for.
+export type NeedItem = { row: StatusRow; merged?: StatusRow[] };
+
+// Several folders known to sit on another disk than the downloads become one line.
+export function mergeCopies(rows: StatusRow[]): NeedItem[] {
+	const cp = rows.filter((r) => r.otherDisk);
+	const out: NeedItem[] = [];
+	for (const r of rows) {
+		if (cp.length > 1 && r.otherDisk) {
+			if (r === cp[0]) out.push({ row: r, merged: cp });
+		} else out.push({ row: r });
+	}
+	return out;
+}
+
 export function linkId(key: string): number | null {
 	const n = Number(key.split(':').pop());
 	return Number.isInteger(n) && n > 0 ? n : null;
@@ -195,7 +215,7 @@ function sameDownloaderWhy(c: HealthCheck): string {
 	return shared ? t('health.check.sameDownloaderShared', { app: c.subject, category: shared[1] }) : t('health.check.sameDownloaderWhy', { app: c.subject });
 }
 
-const downloaderChecks = new Set(['save_folder', 'no_downloader', 'same_downloader']);
+const downloaderChecks = new Set(['save_folder', 'no_downloader', 'same_downloader', 'unconfirmed_send']);
 
 // One pass per kind of input, so group order is set later by groupRows.
 
@@ -219,17 +239,18 @@ export function buildRows(i: StatusInput): StatusRow[] {
 		if (c.state === 'ok' && downloaderChecks.has(c.kind)) continue;
 		const tone: Tone = c.state === 'ok' ? 'ok' : c.state === 'warning' ? 'wait' : 'fail';
 		rows.push({
-			group: c.kind === 'update' ? 'app' : c.kind === 'save_folder' || c.kind === 'no_downloader' || c.kind === 'same_downloader' ? 'downloaders' : 'library',
+			group: c.kind === 'update' ? 'app' : c.kind === 'save_folder' || c.kind === 'no_downloader' || c.kind === 'same_downloader' || c.kind === 'unconfirmed_send' ? 'downloaders' : 'library',
 			key: c.key,
 			name: checkTitle(c),
 			tone,
 			word: tone === 'ok' ? t('health.word.working') : tone === 'wait' ? t('health.state.warning') : t('health.word.broken'),
-			reason: c.kind === 'config_folder' && c.state !== 'ok' ? t('health.check.configSteps') : c.kind === 'save_folder' && c.state !== 'ok' ? t('health.check.saveFolderWhy', { app: c.subject }) : c.kind === 'no_downloader' && c.state !== 'ok' ? t(c.subject === 'usenet' ? 'health.check.noUsenetDl' : 'health.check.noTorrentDl') : c.kind === 'same_downloader' && c.state !== 'ok' ? sameDownloaderWhy(c) : c.key === 'backups:key' && c.state === 'ok' && c.message ? keyKitNote(c.message) : serverWords(c.message),
+			reason: c.kind === 'config_folder' && c.state !== 'ok' ? t('health.check.configSteps') : c.kind === 'save_folder' && c.state !== 'ok' ? t('health.check.saveFolderWhy', { app: c.subject }) : c.kind === 'no_downloader' && c.state !== 'ok' && (c.subject === 'usenet' || c.subject === 'torrent') ? t(c.subject === 'usenet' ? 'health.check.noUsenetDl' : 'health.check.noTorrentDl') : c.kind === 'same_downloader' && c.state !== 'ok' ? sameDownloaderWhy(c) : c.key === 'backups:key' && c.state === 'ok' && c.message ? keyKitNote(c.message) : serverWords(c.message),
 			at: c.checked_at || c.since,
 			fix: checkFix[c.kind] || undefined,
 			check: { kind: 'checks' },
-			// A folder check only warns for no hardlinks; its other problems are errors.
-			copies: c.kind === 'library_folder' && c.state === 'warning' ? (linkId(c.key) ?? undefined) : undefined
+			// A folder check only warns when imports are or may be copied; its other problems are errors.
+			copies: c.kind === 'library_folder' && c.state === 'warning' ? (linkId(c.key) ?? undefined) : undefined,
+			otherDisk: c.kind === 'library_folder' && c.state === 'warning' && c.message.includes('is on another disk or mount than the downloads')
 		});
 	}
 	for (const l of i.lists ?? []) {
@@ -319,7 +340,10 @@ export function stopped(r: Pick<StatusRow, 'word'>): boolean {
 // Avoids saying the same word twice, like "Backups Backups".
 function checkTitle(c: Pick<HealthCheck, 'kind' | 'subject'>): string {
 	const n = checkName[c.kind];
-	if (c.kind === 'no_downloader') return c.subject === 'usenet' ? t('health.check.usenetDl') : t('health.check.torrentDl');
+	if (c.kind === 'no_downloader') {
+		const d = checkParts(c.kind, c.subject);
+		return `${d.label} ${d.subject}`.trim();
+	}
 	if (!c.subject || c.subject === n || (c.kind === 'backups' && c.subject === 'Backups') || c.kind === 'waiting_downloads' || c.kind === 'clear_waiting' || c.kind.startsWith('config_')) return n;
 	return c.kind === 'update' ? c.subject : `${n} ${c.subject}`;
 }

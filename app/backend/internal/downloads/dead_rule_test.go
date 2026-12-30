@@ -86,10 +86,10 @@ func TestPauseSupersededTorrent(t *testing.T) {
 		{name: "unexpected upload", change: map[string]any{"uploaded": 10}},
 		{name: "unrecognized replacement state", setup: func(t *testing.T, w *world, _ int64) { w.fake.set(replacement, map[string]any{"state": "unavailable"}) }},
 		{name: "queued replacement", pause: true, setup: func(t *testing.T, w *world, _ int64) { w.fake.set(replacement, map[string]any{"state": "queuedDL"}) }},
-		{name: "one track from an album", stall: true, setup: func(t *testing.T, w *world, _ int64) {
+		{name: "one track from an album", stall: true, pause: true, setup: func(t *testing.T, w *world, _ int64) {
 			w.exec(t, "UPDATE releases SET parsed = json_object('kind',json_object('value','album'))")
 		}},
-		{name: "multi episode release", stall: true, setup: func(t *testing.T, w *world, _ int64) {
+		{name: "multi episode release", stall: true, pause: true, setup: func(t *testing.T, w *world, _ int64) {
 			w.exec(t, "UPDATE releases SET parsed = json_object('kind',json_object('value','multi_episode'))")
 		}},
 		{name: "stall progress", stall: true, change: map[string]any{"progress": 0.25}},
@@ -103,6 +103,12 @@ func TestPauseSupersededTorrent(t *testing.T) {
 		}},
 		{name: "keep stalled torrents", setup: func(t *testing.T, w *world, _ int64) { w.exec(t, setRule(SettingRemoveStalled, "false")) }},
 		{name: "read only", setup: func(t *testing.T, w *world, _ int64) { w.exec(t, "UPDATE downloaders SET writable = 0") }},
+		{name: "private site read as Torznab", setup: func(t *testing.T, w *world, _ int64) {
+			w.exec(t, `UPDATE sources SET format = 'torznab', extra = '{"named_site":"hd-space"}'`)
+		}},
+		{name: "site read as Torznab that left the list", setup: func(t *testing.T, w *world, _ int64) {
+			w.exec(t, `UPDATE sources SET format = 'torznab', extra = '{"named_site":"gone"}'`)
+		}},
 		{name: "private site", setup: func(t *testing.T, w *world, _ int64) {
 			w.exec(t, `UPDATE sources SET format = 'site', extra = '{"site":"unit3d"}'`)
 		}},
@@ -113,7 +119,7 @@ func TestPauseSupersededTorrent(t *testing.T) {
 		{name: "added again", setup: func(t *testing.T, w *world, _ int64) { w.fake.set(hash, map[string]any{"added_on": w.now().Unix()}) }},
 		{name: "missing add time", change: map[string]any{"added_on": 0}},
 		{name: "missing replacement", setup: func(t *testing.T, w *world, _ int64) { w.fake.drop(replacement) }},
-		{name: "pack replacement", pack: true},
+		{name: "pack replacement", pack: true, pause: true},
 		{name: "outside replacement", setup: func(t *testing.T, w *world, _ int64) { w.fake.set(replacement, map[string]any{"category": "other"}) }},
 		{name: "failed replacement", setup: func(t *testing.T, w *world, _ int64) { w.fake.set(replacement, map[string]any{"state": "error"}) }},
 		{name: "hybrid replacement", setup: func(t *testing.T, w *world, _ int64) { w.fake.set(replacement, map[string]any{"infohash_v1": hash}) }},
@@ -233,17 +239,87 @@ func TestRetryRetainedPause(t *testing.T) {
 	}
 }
 
-// A single-slot decision would leave other episodes chosen indefinitely.
-func TestPausedRetrySkipsPack(t *testing.T) {
+// A pack gets the same refusal as a single item; the decision then moves every
+// Slot chosen for it (see TestPausedPackDecisionMovesEverySlot).
+func TestPausedRetryCoversPack(t *testing.T) {
 	w, m := retainedPause(t)
 	rel := domain.Release{Parsed: map[string]any{"kind": map[string]any{"value": "season_pack"}}}
 	dr := domain.Downloader{ID: 1, Adapter: "qbittorrent"}
 	j := Job{ID: hash, Detail: "stoppedDL"}
-	if err := m.pausedRetry(context.Background(), dr, domain.Release{}, w.slotID, j); err != errPausedRetry {
-		t.Fatalf("single retry: %v", err)
+	for name, r := range map[string]domain.Release{"single": {}, "pack": rel} {
+		if err := m.pausedRetry(context.Background(), dr, r, w.slotID, j); err != errPausedRetry {
+			t.Fatalf("%s retry: %v", name, err)
+		}
 	}
-	if err := m.pausedRetry(context.Background(), dr, rel, w.slotID, j); err != nil {
-		t.Fatalf("pack received a single-slot refusal: %v", err)
+}
+
+// A pack is paused only once each of its Slots waits on another live
+// Download, whether one new pack or one grab per episode.
+func TestSlotsMovedOn(t *testing.T) {
+	ctx := context.Background()
+	w, m := setup(t)
+	letChange(t, m)
+	first := grabbed(t, w, m)
+	old := w.download(t, first)
+	if slotsMovedOn(ctx, w.s.Read(), old) {
+		t.Fatal("the Slot still waits on the old Download")
+	}
+	other := w.oldRow(t, 1, "e0d30bf8704c5b4072a4ace55734837786c2ae7e", "downloading")
+	w.exec(t, "UPDATE slots SET active_download_id = ?, state = 'downloading' WHERE id = ?", other, w.slotID)
+	if !slotsMovedOn(ctx, w.s.Read(), old) {
+		t.Fatal("the Slot moved to a live replacement")
+	}
+	w.exec(t, "UPDATE downloads SET state = 'failed' WHERE id = ?", other)
+	if slotsMovedOn(ctx, w.s.Read(), old) {
+		t.Fatal("a failed replacement counted as live")
+	}
+	old.SlotIDs = append(old.SlotIDs, w.slotID+1000)
+	w.exec(t, "UPDATE downloads SET state = 'downloading' WHERE id = ?", other)
+	if slotsMovedOn(ctx, w.s.Read(), old) {
+		t.Fatal("a pack with an episode left behind counted as replaced")
+	}
+}
+
+// The second episode of a stopped pack must not stay chosen for a torrent that
+// will never move.
+func TestPausedPackDecisionMovesEverySlot(t *testing.T) {
+	ctx := context.Background()
+	w, m, d := journalWorld(t)
+	var second int64
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		var sl mediafiles.Slot
+		if err := database.Get(ctx, tx, "slots", w.slotID, &sl); err != nil {
+			return err
+		}
+		var it mediafiles.Item
+		if err := database.Get(ctx, tx, "items", sl.ItemID, &it); err != nil {
+			return err
+		}
+		it.ID = 0
+		if _, err := database.Insert(tx, "items", &it, domain.System); err != nil {
+			return err
+		}
+		sl.ID, sl.ItemID = 0, it.ID
+		if _, err := database.Insert(tx, "slots", &sl, domain.System); err != nil {
+			return err
+		}
+		second = sl.ID
+		_, err := tx.Exec("UPDATE releases SET verdict = json_object('pick_slot_ids', json_array(?, ?)) WHERE id = ?", w.slotID, second, w.relID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w.exec(t, "UPDATE slots SET state='chosen', chosen_release_id=?", w.relID)
+	a, err := m.claimAttempt(ctx, d, w.relID, w.slotID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids, err := m.savePausedDecision(ctx, w.slotID, w.relID, a.ID, domain.System); err != nil || len(ids) != 2 {
+		t.Fatal(ids, err)
+	}
+	var n int
+	if err := w.s.Read().QueryRow("SELECT count(*) FROM slots WHERE state = ? AND id IN (?, ?)", mediafiles.SlotNeedsADecision, w.slotID, second).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("slots needing a decision: %d, %v", n, err)
 	}
 }
 

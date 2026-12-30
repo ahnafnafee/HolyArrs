@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"os"
 	"path/filepath"
 	"strconv"
 	"time"
@@ -54,8 +55,8 @@ type stuckHold struct {
 	why      error
 }
 
-// recordStuckHolds records the old copies of a show import that could not be
-// put back, after the import's own write.
+// recordStuckHolds records old copies that could not be put back outside an
+// import's own write (writeWithStuck is for inside it).
 func (im *Importer) recordStuckHolds(ctx context.Context, libPath string, titleID, slotID int64, stuck []stuckHold, by domain.Actor) {
 	for _, h := range stuck {
 		rel := ""
@@ -69,4 +70,28 @@ func (im *Importer) recordStuckHolds(ctx context.Context, libPath string, titleI
 		}
 		im.stuckHoldEvents(ctx, titleID, slotID, h.fileID, h.from, rel, h.why, by)
 	}
+}
+
+// RecordStuckHold records one old copy that a cut-off import left at held and
+// that a removal could not put back. It fails when that is not written down, so
+// the title is not removed before.
+func (im *Importer) RecordStuckHold(ctx context.Context, libPath string, titleID int64, f mediafiles.File, held string, why error, by domain.Actor) error {
+	rel := ""
+	if err := im.Store.Write(ctx, func(tx *sql.Tx) (err error) {
+		if rel, err = recordStuckHoldTx(tx, libPath, held, f.ID, by); err != nil {
+			return err
+		}
+		if fi, serr := os.Stat(held); serr == nil { // a rescan may have read the size from the new copy
+			err = mediafiles.SetFileSizeTx(tx, f.ID, fi.Size())
+		}
+		return err
+	}); err != nil {
+		return err
+	}
+	var slotID int64
+	if len(f.SlotIDs) > 0 {
+		slotID = f.SlotIDs[0]
+	}
+	im.stuckHoldEvents(ctx, titleID, slotID, f.ID, f.RelativePath, rel, why, by)
+	return nil
 }

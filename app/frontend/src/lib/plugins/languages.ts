@@ -41,7 +41,7 @@ export { installedCodes } from '#lib/core/i18n/language-packs.svelte.ts';
 export function matchLanguage(code: string, term: string): boolean {
 	const q = term.trim().toLocaleLowerCase();
 	if (!q) return true;
-	return [ownName(code), englishName(code), code].some((s) => s.toLocaleLowerCase().includes(q));
+	return [ownName(code), englishName(code), code, code === 'ckb' ? 'Sorani' : ''].some((s) => s.toLocaleLowerCase().includes(q));
 }
 
 /** The Install or Remove button in a language's card, to take focus back after the card changes. */

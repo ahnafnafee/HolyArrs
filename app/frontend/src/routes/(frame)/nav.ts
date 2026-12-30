@@ -4,7 +4,7 @@ import type { IconName } from '#lib/ui/Icon.svelte';
 import type { PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
-export type Need = 'manage_library' | 'settings' | 'wishlist' | 'approve' | 'staff' | 'manage' | 'owner' | null;
+export type Need = 'manage_library' | 'settings' | 'wishlist' | 'approve' | 'staff' | 'manage' | 'owner' | 'owner_or_admin' | null;
 
 export interface NavItem {
 	href: string;
@@ -18,7 +18,7 @@ export interface NavItem {
 	/** Overall progress, 0 to 100, drawn as a ring around the icon. */
 	ring?: number;
 	/** A small "needs attention" flag (Settings, for people who change settings). */
-	dot?: boolean;
+	dot?: boolean | 'bad';
 }
 
 export interface NavSection {
@@ -27,6 +27,8 @@ export interface NavSection {
 	label: string | null;
 	/** A Settings section's icon: shown on its accordion row. */
 	icon?: IconName;
+	/** A Settings section's own page: its heading links there. */
+	href?: string;
 	items: NavItem[];
 }
 
@@ -44,7 +46,7 @@ export interface NavInput {
 	/** A Kid (age-rating limit) never sees music: it carries no rating. */
 	kid?: boolean;
 	/** Something in Settings needs a fix (only known to people who change settings). */
-	settingsAttention?: boolean;
+	settingsAttention?: boolean | 'bad';
 	playbackEnabled?: boolean;
 	/** Pages of running plugins; the ones the owner pinned get a row. */
 	pages?: PluginPageEntry[];
@@ -105,11 +107,11 @@ export function buildNav(input: NavInput): NavSection[] {
 		{
 			id: 'activity',
 			label: t('frame.nav.activity'),
-			items: input.allowed('manage') || input.allowed('staff')
+			items: input.allowed('manage') || input.allowed('staff') || (input.playbackEnabled && input.allowed('owner_or_admin'))
 				? [
 						{ href: '/downloads', label: t('frame.nav.downloads'), icon: 'download', need: 'manage_library', also: ['/downloads/decide'], ...downloadsBadge(input) },
 						{ href: '/downloads/history', label: t('frame.nav.history'), icon: 'clock', need: 'manage_library' },
-						...(input.playbackEnabled ? [{ href: '/activity/playback', label: t('settings.mediaServers.playback.title'), icon: 'play', need: 'owner' } as const] : [])
+						...(input.playbackEnabled ? [{ href: '/activity/playback', label: t('settings.mediaServers.playback.title'), icon: 'play', need: 'owner_or_admin' } as const] : [])
 					]
 				: []
 		},
@@ -120,7 +122,7 @@ export function buildNav(input: NavInput): NavSection[] {
 				? [
 						{ href: '/health', label: t('frame.nav.status'), icon: 'shield', need: 'manage_library' },
 						{ href: '/add-ons', label: t('frame.nav.plugins'), icon: 'grid', need: 'owner' },
-						{ href: '/settings', label: t('frame.nav.settings'), icon: 'settings', need: 'staff', ...(input.settingsAttention && input.allowed('settings') ? { dot: true } : {}) }
+						{ href: '/settings', label: t('frame.nav.settings'), icon: 'settings', need: 'staff', ...(input.settingsAttention && input.allowed('settings') ? { dot: input.settingsAttention } : {}) }
 					]
 				: []
 		}
@@ -241,6 +243,38 @@ export function writeSidebarPref(storage: Pick<Storage, 'setItem'> | undefined, 
 	} catch {
 		// Private windows may refuse storage.
 	}
+}
+
+export const SIDEBAR_SHUT_KEY = 'holyarrs.sidebar.shut';
+
+/** Reads which menu sections were folded; anything unreadable means all open. */
+export function readShutSections(storage: Pick<Storage, 'getItem'> | undefined): string[] {
+	try {
+		const v: unknown = JSON.parse(storage?.getItem(SIDEBAR_SHUT_KEY) ?? '[]');
+		return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
+/** Saves the folded sections; a refusal only means they last this visit. */
+export function writeShutSections(storage: Pick<Storage, 'setItem'> | undefined, ids: string[]): void {
+	try {
+		storage?.setItem(SIDEBAR_SHUT_KEY, JSON.stringify(ids));
+	} catch {
+		// Private windows may refuse storage.
+	}
+}
+
+/** What a folded section still has to say: its rows' counts added up, their worst dot, and both in words for its name. */
+export function sectionNews(items: NavItem[]): { count: number; dot: boolean | 'bad'; words: string } {
+	const counted = items.filter((i) => (i.badge ?? 0) > 0);
+	const dot = items.some((i) => i.dot === 'bad') ? 'bad' : items.some((i) => i.dot);
+	return {
+		count: counted.reduce((n, i) => n + (i.badge ?? 0), 0),
+		dot,
+		words: counted.map((i) => `, ${i.badgeLabel ?? i.badge}`).join('') + (dot ? t('frame.sidebar.needsAttentionComma') : '')
+	};
 }
 
 /** Maps a viewport width onto the three shell layouts. */

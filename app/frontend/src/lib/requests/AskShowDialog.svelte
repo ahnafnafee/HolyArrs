@@ -8,6 +8,7 @@
 	import { api, message, ApiError } from '../core/api.ts';
 	import type { Ask } from '../core/types.ts';
 	import type { LookupShow } from '../core/types.ts';
+	import { askEach } from './ask-parts.ts';
 	import { askQualities } from './four-k-ready.ts';
 	import QualityPills from './QualityPills.svelte';
 	import { memberRow, pickedOnMain } from './quality-row.ts';
@@ -127,7 +128,7 @@
 		// The picked line, then each added line as its own ask; one that went through is not asked again on a retry.
 		const todo = [quality, ...(pickMany ? also : [])];
 		try {
-			for (const q of todo) {
+			await askEach(todo, async (q) => {
 				const r = await api.post<{ ask: Ask; joined: boolean; already: boolean }>('/asks', {
 					...(mode === 'future' ? { kind: 'show', id: idOf(show), future_only: true, follow } : { kind: 'show', id: idOf(show), seasons: mode === 'all' ? [] : chosen, ...(mode === 'choose' && pickedEps.length ? { episodes: pickedEps } : {}), follow }),
 					...(q ? { quality: q } : {})
@@ -135,7 +136,7 @@
 				sent.push(q);
 				also = also.filter((k) => k !== q);
 				onasked(show, r);
-			}
+			});
 			sheetOpen = false;
 		} catch (err) {
 			error = message(err);

@@ -31,6 +31,93 @@ test.afterAll(async () => {
 	await member?.context().close();
 });
 
+test('custom CSS loads before sign-in and for the signed-in owner', async ({ browser }) => {
+	const { csrf } = (await (await own.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const saved = (await (await own.request.get('/api/v1/settings/theme/css')).json()) as { css: string };
+	const put = (css: string) => own.request.put('/api/v1/settings/theme/css', { headers: { 'X-CSRF-Token': csrf }, data: { css } });
+	const css = ':root { --custom-css-check: loaded; }';
+	const anonymous = await fresh(browser);
+	try {
+		expect((await put(css)).ok()).toBe(true);
+		const response = anonymous.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/api/v1/public/custom.css'));
+		await anonymous.goto('/login');
+		const stylesheet = await response;
+		expect(stylesheet.status()).toBe(200);
+		expect(stylesheet.headers()['content-type']).toContain('text/css');
+		expect(await stylesheet.text()).toBe(css);
+		await expect.poll(() => anonymous.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--custom-css-check').trim())).toBe('loaded');
+		await own.reload();
+		await expect.poll(() => own.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--custom-css-check').trim())).toBe('loaded');
+		expect((await put('')).ok()).toBe(true);
+		await anonymous.reload();
+		await expect(anonymous.locator('link[data-custom-css]')).toHaveCount(0);
+	} finally {
+		expect((await put(saved.css)).ok()).toBe(true);
+		await anonymous.context().close();
+	}
+});
+
+test('saving custom CSS in Settings restyles the page at once, and the sign-in page after sign-out', async ({ browser }) => {
+	const page = await fresh(browser);
+	await signIn(page, owner());
+	const probe = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--custom-css-check').trim());
+	await page.goto('/settings/appearance');
+	const toggle = page.getByTestId('theme-css-on');
+	try {
+		await expect(page.locator('link[data-custom-css]')).toHaveCount(0);
+		await toggle.locator('..').click();
+		for (const value of ['first', 'second']) {
+			await page.getByTestId('theme-css').fill(`:root { --custom-css-check: ${value}; }`);
+			await page.getByTestId('theme-css-save').click();
+			await expect.poll(probe).toBe(value);
+		}
+		const { csrf } = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+		expect((await page.request.post('/api/v1/auth/logout', { headers: { 'X-CSRF-Token': csrf } })).ok()).toBe(true);
+		await page.goto('/login');
+		await expect.poll(probe).toBe('second');
+		await signIn(page, owner());
+		await page.goto('/settings/appearance');
+		await toggle.locator('..').click();
+		await expect(page.locator('link[data-custom-css]')).toHaveCount(0);
+		await expect.poll(probe).toBe('');
+	} finally {
+		const { csrf } = (await (await own.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+		await own.request.put('/api/v1/settings/theme/css', { headers: { 'X-CSRF-Token': csrf }, data: { css: '' } });
+		await page.context().close();
+	}
+});
+
+test('custom CSS wins over the styles of a page opened from the menu', async ({ browser }) => {
+	const page = await fresh(browser);
+	await signIn(page, owner());
+	const { csrf } = (await (await own.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const put = (css: string) => own.request.put('/api/v1/settings/theme/css', { headers: { 'X-CSRF-Token': csrf }, data: { css } });
+	const library = page.locator('.library').first();
+	const display = () => library.evaluate((el) => getComputedStyle(el).display);
+	try {
+		await page.goto('/library');
+		await expect(library).toBeVisible();
+		expect(await display()).not.toBe('table');
+		// As specific as the app's own rule, so only the order decides.
+		const scope = await library.evaluate((el) => [...el.classList].find((c) => c.startsWith('svelte-')));
+		expect(scope).toBeTruthy();
+		expect((await put(`.library.${scope} { display: table; }`)).ok()).toBe(true);
+		await page.goto('/library');
+		await expect.poll(display).toBe('table');
+		// The Library's own styles now arrive after the custom CSS.
+		const styles = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/api/v1/public/custom.css'));
+		await page.goto('/');
+		await styles;
+		await page.getByRole('link', { name: 'Movies', exact: true }).click();
+		await expect(page).toHaveURL(/\/library\?kind=movie$/);
+		await expect(library).toBeVisible();
+		await expect.poll(display).toBe('table');
+	} finally {
+		expect((await put('')).ok()).toBe(true);
+		await page.context().close();
+	}
+});
+
 test('the owner picks Matrix: the page changes at once, Undo is offered, and the account keeps it', async () => {
 	await own.goto('/settings/appearance');
 	await expect(own.getByRole('radiogroup', { name: 'Built in' }).getByRole('radio', { name: /HolyArrs/ })).toHaveAttribute('aria-checked', 'true');

@@ -20,15 +20,16 @@
 </script>
 
 <script lang="ts">
-	import { pushState, replaceState } from '$app/navigation';
+	import { beforeNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 	import Isolated from './Isolated.svelte';
 	import { reducedMotion } from '../core/motion.ts';
 	import { DUR, EASE } from '../core/transitions.ts';
 	import { dragOffset, dragShuts } from './sheet-drag.ts';
 	import { backdropPress } from './sheet-backdrop.ts';
+	import { answer, ask } from './ask.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -38,6 +39,7 @@
 		placement = 'auto',
 		hideTitle = false,
 		steady = false,
+		keepTyped = false,
 		closeLabel = t('ui.sheet.close'),
 		children,
 		footer,
@@ -54,6 +56,8 @@
 		hideTitle?: boolean;
 		/** Keeps one height on desktop so filtering the content never moves the box. */
 		steady?: boolean;
+		/** For a centred form: Escape, a press outside, the close button, a link or Back asks first once something was changed. */
+		keepTyped?: boolean;
 		closeLabel?: string;
 		children: Snippet;
 		footer?: Snippet;
@@ -88,6 +92,29 @@
 		back();
 	}
 	let closing = $state(false);
+	let typed = false;
+	let questioned = false;
+	// A picked tile is one press to do again, so it does not count.
+	function noteTyped(e: Event) {
+		if ((e.target as HTMLInputElement).type !== 'radio') typed = true;
+	}
+	async function leave() {
+		if (keepTyped && typed) {
+			questioned = true;
+			const yes = await ask(t('ui.saveBar.leaveWithoutSaving'), { yes: t('ui.saveBar.leaveWithoutSaving2'), no: t('ui.saveBar.stay'), danger: true });
+			questioned = false;
+			if (!yes) return;
+		}
+		open = false;
+	}
+	// A link in the form, or Back, asks too before it leaves the page.
+	if (untrack(() => keepTyped))
+		beforeNavigate((nav) => {
+			if (!open || !typed) return;
+			nav.cancel();
+			const url = nav.willUnload ? undefined : nav.to?.url;
+			if (url) void leave().then(() => (open ? undefined : goto(url)));
+		});
 	// Fallback timer so the dialog closes even if the exit animation never ends.
 	let shutTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -98,9 +125,11 @@
 			clearTimeout(shutTimer);
 			closing = false;
 		} else if (open && !dialog.open) {
-			closing = false;
+			closing = typed = false;
 			dialog.showModal();
 		} else if (!open && dialog.open && !closing) {
+			// Saved meanwhile: nothing is left to ask about.
+			if (questioned) answer(null);
 			shut();
 		}
 	});
@@ -123,6 +152,11 @@
 		// The close event arrives a moment after close(); a sheet reopened in between (one question right after another) stays open.
 		if (dialog?.open) return;
 		closing = false;
+		// The browser lets a page hold back only one Escape (or Back) in a row, then closes the dialog itself: put it back and ask.
+		if (open && keepTyped && typed) {
+			dialog?.showModal();
+			return void leave();
+		}
 		if (dialog) dialog.style.transform = dialog.style.transition = '';
 		if (open) open = false;
 		onclose?.();
@@ -130,9 +164,9 @@
 	// Escape closes through `open` so the exit animation runs. A file picker's Cancel also fires 'cancel' on its input,
 	// which bubbles up here: only the dialog's own cancel (Escape) closes it.
 	function cancel(e: Event) {
-		if (e.target !== dialog) return;
+		if (e.target !== dialog || !e.cancelable) return;
 		e.preventDefault();
-		open = false;
+		void leave();
 	}
 	// Phones show a grab handle on bottom sheets: dragging it (or the title row) down follows the finger and closes past 30% of the height or on a flick; otherwise the sheet springs back.
 	let drag: { id: number; y: number; t: number; h: number } | null = null;
@@ -164,7 +198,7 @@
 	// A click on the dialog box itself means the backdrop was hit, but only when the press started there too (sheet-backdrop.ts).
 	const outside = backdropPress(() => dialog);
 	function backdrop(e: MouseEvent) {
-		if (outside.click(e.target)) open = false;
+		if (outside.click(e.target)) void leave();
 	}
 </script>
 
@@ -179,6 +213,7 @@
 	aria-describedby={description ? `${id}-d` : undefined}
 	onclose={closed}
 	oncancel={cancel}
+	oninput={keepTyped ? noteTyped : undefined}
 	onpointerdown={(e) => outside.down(e.target)}
 	onpointerup={(e) => outside.up(e.target)}
 	onpointercancel={() => outside.up(null)}
@@ -194,7 +229,7 @@
 				<h2 id="{id}-t" class:sr-only={hideTitle}><Isolated text={title} /></h2>
 				{#if description}<p id="{id}-d" class:sr-only={hideTitle}>{description}</p>{/if}
 			</div>
-			{#if !hideTitle}<IconButton icon="x" label={closeLabel} variant="tinted" size="sm" tooltip={false} onclick={() => (open = false)} />{/if}
+			{#if !hideTitle}<IconButton icon="x" label={closeLabel} variant="tinted" size="sm" tooltip={false} onclick={leave} />{/if}
 		</header>
 		<div class="body">{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}

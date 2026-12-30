@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Noddwyr"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.8: llai o lawrlwythiadau sownd.** Mae torrents marw a llonydd, mewnforion Usenet a'r faner metadata wedi'u trwsio. [Gweld beth sy'n newydd](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: mae ffilmiau a phecynnau tymor coll yn cael eu canfod yn amlach.** Mae'r chwiliad yn rhoi cynnig ar y blynyddoedd o gwmpas ffilm, mae mewngofnodi sengl yn llenwi'ch e-bost, ac mae llyfrgelloedd mawr yn aros yn gyflym. [Gweld beth sy'n newydd](https://holyarrs.com/whats-new/)
 
 > Daw pob poster, trelar a sgôr yn eich HolyArrs o weinydd rwy'n ei redeg ac yn talu amdano fy hun, felly mae'n aros yn rhad ac am ddim i bawb. Os gwnaeth HolyArrs noson ffilm ychydig yn well, mae nawdd yn cadw'r goleuadau ymlaen i ni i gyd 💛
 >

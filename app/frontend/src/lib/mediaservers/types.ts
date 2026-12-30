@@ -1,4 +1,9 @@
-export interface MediaServerView {
+export interface MediaServerPath {
+	path_from: string;
+	path_to: string;
+}
+
+export interface MediaServerView extends MediaServerPath {
 	id: number;
 	name: string;
 	// plugin: a media server a plugin serves, at plugin://<plugin id>, with no token.
@@ -12,8 +17,7 @@ export interface MediaServerView {
 	on_import: boolean;
 	on_rename: boolean;
 	on_delete: boolean;
-	path_from: string;
-	path_to: string;
+	extra_path_mappings?: MediaServerPath[];
 	allow_local_network: boolean;
 	web_url: string;
 	// Subsonic only: send the password itself (LDAP servers), over https or a local address.

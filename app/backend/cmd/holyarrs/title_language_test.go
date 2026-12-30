@@ -369,3 +369,168 @@ func TestMetadataSeasonInPersonsLanguage(t *testing.T) {
 		t.Fatalf("English season %+v", en)
 	}
 }
+
+// route: GET /api/v1/library/search
+// route: GET /api/v1/search/suggest
+// route: GET /api/v1/search
+// Search's "In your Library" row, live-search suggestions and plain search
+// show kept localized names and logos in the person's language.
+func TestSearchLibraryAndSuggestInPersonsLanguage(t *testing.T) {
+	t.Parallel()
+	var searchLang atomic.Value
+	tmdbSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/3/genre/movie/list", "/3/genre/tv/list":
+			_, _ = w.Write([]byte(`{"genres":[{"id":18,"name":"Drama"}]}`))
+		case "/3/movie/11":
+			_, _ = w.Write([]byte(`{"id":11,"title":"Eleven","original_title":"Once","original_language":"es","overview":"English story","tagline":"English tag",
+				"release_date":"2024-05-01","genres":[{"name":"Drama"}],
+				"belongs_to_collection":{"id":77,"name":"Eleven Collection"},
+				"translations":{"translations":[{"iso_639_1":"es","iso_3166_1":"ES","data":{"title":"Once","overview":"Historia","tagline":"Lema"}}]}}`))
+		case "/3/movie/11/images":
+			_, _ = w.Write([]byte(`{"logos":[]}`))
+		case "/3/collection/77":
+			_, _ = w.Write([]byte(`{"id":77,"name":"Eleven Collection","parts":[{"id":11,"title":"Eleven","release_date":"2024-05-01","genre_ids":[18]}]}`))
+		case "/3/search/movie":
+			lang := r.URL.Query().Get("language")
+			searchLang.Store(lang)
+			name := "Eleven"
+			if lang == "es-ES" {
+				name = "Once"
+			}
+			// "onc" also finds a movie outside the Library, listed first.
+			first := ""
+			if r.URL.Query().Get("query") == "onc" {
+				first = `{"id":9912,"title":"Once Again","release_date":"2023-05-01","genre_ids":[18]},`
+			}
+			_, _ = w.Write([]byte(`{"results":[` + first + `{"id":11,"title":"` + name + `","release_date":"2024-05-01","genre_ids":[18]}]}`))
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	t.Cleanup(tmdbSrv.Close)
+	p := &metadata.TMDB{BaseURL: tmdbSrv.URL + "/3", Access: func(context.Context) (string, error) { return "fake-read-value", nil }, Gap: time.Millisecond}
+	srv, s := discoverRig(t, p)
+	// Populate kept texts for movie 11 ("Eleven" / Spanish "Once").
+	titleText(t, srv.URL+"/api/v1/metadata/movie/11", nil)
+	now := database.FormatTime(time.Now().UTC())
+	// Update discoverRig's existing movie 11 row and seed both es and en card_art
+	// so requests never spawn an async background drain during test teardown.
+	if err := s.Write(context.Background(), func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`UPDATE titles SET name = 'Eleven', sort_name = 'eleven', year = 2024, aliases = '["Once"]', genres = '["Drama"]', people = '["Elena Cruz"]', backdrop = 'https://image.tmdb.org/t/p/w1280/en-bg.jpg', logo = 'https://image.tmdb.org/t/p/w500/en-logo.png' WHERE kind = 'movie' AND json_extract(source_ids, '$.tmdb') = '11'`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`INSERT INTO card_art (kind, tmdb_id, lang, art, logo, has_title, fetched_at)
+			VALUES ('movie', '11', 'es', 'https://image.tmdb.org/t/p/w780/es-clean.jpg', 'https://image.tmdb.org/t/p/w500/es-logo.png', 0, ?),
+			       ('movie', '11', 'en', 'https://image.tmdb.org/t/p/w780/en-clean.jpg', 'https://image.tmdb.org/t/p/w500/en-pick.png', 0, ?)`, now, now); err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	type searchTitle struct {
+		Name     string `json:"name"`
+		Logo     string `json:"logo"`
+		Backdrop string `json:"backdrop"`
+	}
+	type libResp struct {
+		Titles []searchTitle `json:"titles"`
+		People []struct {
+			Name   string `json:"name"`
+			Titles []struct {
+				Name string `json:"name"`
+			} `json:"titles"`
+		} `json:"people"`
+	}
+	askLib := func(q string, header map[string]string) libResp {
+		t.Helper()
+		b, h := askIn(t, srv.URL+"/api/v1/library/search?"+q, header)
+		if !strings.Contains(h.Get("Vary"), "X-HolyArrs-Language") {
+			t.Errorf("library/search Vary %q missing X-HolyArrs-Language", h.Get("Vary"))
+		}
+		var out libResp
+		if err := json.Unmarshal(b, &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	esLib := askLib("q=eleven", map[string]string{"X-HolyArrs-Language": "es"})
+	if len(esLib.Titles) != 1 || esLib.Titles[0].Name != "Once" || esLib.Titles[0].Logo != "https://image.tmdb.org/t/p/w500/es-logo.png" || esLib.Titles[0].Backdrop != "https://image.tmdb.org/t/p/w1280/en-bg.jpg" {
+		t.Fatalf("Spanish library search: %+v", esLib.Titles)
+	}
+	enLib := askLib("q=eleven", nil)
+	if len(enLib.Titles) != 1 || enLib.Titles[0].Name != "Eleven" || enLib.Titles[0].Logo != "https://image.tmdb.org/t/p/w500/en-logo.png" || enLib.Titles[0].Backdrop != "https://image.tmdb.org/t/p/w1280/en-bg.jpg" {
+		t.Fatalf("English library search: %+v", enLib.Titles)
+	}
+	// People results in library search also carry the localized title name.
+	esPeople := askLib("q=elena&kind=people", map[string]string{"X-HolyArrs-Language": "es"})
+	if len(esPeople.People) != 1 || len(esPeople.People[0].Titles) != 1 || esPeople.People[0].Titles[0].Name != "Once" {
+		t.Fatalf("Spanish library search people: %+v", esPeople.People)
+	}
+
+	type suggestResp struct {
+		Items []struct {
+			Kind string `json:"kind"`
+			Name string `json:"name"`
+			Sub  string `json:"sub"`
+		} `json:"items"`
+	}
+	askSuggest := func(q string, header map[string]string) suggestResp {
+		t.Helper()
+		b, _ := askIn(t, srv.URL+"/api/v1/search/suggest?"+q, header)
+		var out suggestResp
+		if err := json.Unmarshal(b, &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	// Both English and localized queries return the localized Library title in Spanish.
+	for _, q := range []string{"q=eleven&kind=movie", "q=once&kind=movie"} {
+		esSug := askSuggest(q, map[string]string{"X-HolyArrs-Language": "es"})
+		if len(esSug.Items) != 1 || esSug.Items[0].Name != "Once" {
+			t.Fatalf("Spanish search suggest (%s): %+v", q, esSug.Items)
+		}
+	}
+	// The Library's title is ranked by the name shown, so it stays above an
+	// outside movie that matches the typed words just as well.
+	if got := askSuggest("q=onc&kind=movie", map[string]string{"X-HolyArrs-Language": "es"}); len(got.Items) != 2 || got.Items[0].Name != "Once" || got.Items[1].Name != "Once Again" {
+		t.Fatalf("Spanish suggestion order: %+v", got.Items)
+	}
+	enSug := askSuggest("q=eleven&kind=movie", nil)
+	if len(enSug.Items) != 1 || enSug.Items[0].Name != "Eleven" {
+		t.Fatalf("English search suggest: %+v", enSug.Items)
+	}
+	esSugPerson := askSuggest("q=elena&kind=people", map[string]string{"X-HolyArrs-Language": "es"})
+	if len(esSugPerson.Items) != 1 || !strings.Contains(esSugPerson.Items[0].Sub, "Once") {
+		t.Fatalf("Spanish search suggest person subline: %+v", esSugPerson.Items)
+	}
+
+	// Plain search localizes Library titles, sets Vary, and passes language to TMDB searches.
+	b, h := askIn(t, srv.URL+"/api/v1/search?q=drama+movies+from+2024", map[string]string{"X-HolyArrs-Language": "es"})
+	if !strings.Contains(h.Get("Vary"), "X-HolyArrs-Language") {
+		t.Errorf("plain search Vary %q missing X-HolyArrs-Language", h.Get("Vary"))
+	}
+	var plain libResp
+	if err := json.Unmarshal(b, &plain); err != nil {
+		t.Fatal(err)
+	}
+	if len(plain.Titles) != 1 || plain.Titles[0].Name != "Once" || plain.Titles[0].Logo != "https://image.tmdb.org/t/p/w500/es-logo.png" {
+		t.Fatalf("Spanish plain search library titles: %+v", plain.Titles)
+	}
+
+	// plainMore series search passes the request language to TMDB Search.
+	searchLang.Store("")
+	askIn(t, srv.URL+"/api/v1/search?q=Once+collection", map[string]string{"X-HolyArrs-Language": "es"})
+	if got, _ := searchLang.Load().(string); got != "es-ES" {
+		t.Fatalf("series plain search sent language %q, want es-ES", got)
+	}
+
+	// plainMore movie name search passes the request language to TMDB Search.
+	searchLang.Store("")
+	askIn(t, srv.URL+"/api/v1/search?q=Once+movie+from+2024", map[string]string{"X-HolyArrs-Language": "es"})
+	if got, _ := searchLang.Load().(string); got != "es-ES" {
+		t.Fatalf("name plain search sent language %q, want es-ES", got)
+	}
+}

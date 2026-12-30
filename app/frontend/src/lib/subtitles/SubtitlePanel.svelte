@@ -440,7 +440,7 @@
 										{/if}
 									</div>
 									<p class="xs muted">
-										{sourceLabel(s)}{#if s.saved_at} · {t('subtitles.panel.savedAt', { when: dateTime(s.saved_at) })}{/if}{#if s.relative_path} · <span class="mono">{fileName(s.relative_path)}</span>{/if}
+										{sourceLabel(s)}{#if s.saved_at}{' · '}{t('subtitles.panel.savedAt', { when: dateTime(s.saved_at) })}{/if}{#if s.relative_path}{' · '}<span class="mono">{fileName(s.relative_path)}</span>{/if}
 									</p>
 									{#if syncing === s.ID}
 										<form class="inline" onsubmit={sync} aria-label={t('subtitles.panel.syncFix')}>
@@ -556,7 +556,7 @@
 													<div class="sub-top">
 														<span class="grow">
 															<span class="mono small rel">{c.release_names?.[0] ?? c.title ?? c.key}</span>
-															<span class="xs muted">{c.site}{#if c.machine_made} · {madeLabel(c.machine_made)}{/if}{#if c.hearing_impaired} · {t('subtitles.panel.cHi')}{/if}{#if c.forced} · {t('subtitles.panel.cForced')}{/if}{#if c.trusted} · {t('subtitles.panel.cTrusted')}{/if}{#if c.downloads} · {t('subtitles.panel.cDownloads', { count: c.downloads })}{/if}</span>
+															<span class="xs muted">{c.site}{#if c.machine_made}{' · '}{madeLabel(c.machine_made)}{/if}{#if c.hearing_impaired}{' · '}{t('subtitles.panel.cHi')}{/if}{#if c.forced}{' · '}{t('subtitles.panel.cForced')}{/if}{#if c.trusted}{' · '}{t('subtitles.panel.cTrusted')}{/if}{#if c.downloads}{' · '}{t('subtitles.panel.cDownloads', { count: c.downloads })}{/if}</span>
 														</span>
 														<span class="chip {c.score.refused ? 'fail' : passes(c.score.total, passMark) ? 'ok' : 'wait'}" data-testid="subtitle-choice-score">{c.score.total}/100</span>
 														<Button variant="plain" size="sm" disabled={!!choosingKey} busy={choosingKey === c.key} onclick={() => choose(f.file_id, c.site, c.key)} aria-label={t('subtitles.panel.chooseFrom', { name: c.release_names?.[0] ?? c.key, site: c.site })}>{t('subtitles.panel.choose')}</Button>

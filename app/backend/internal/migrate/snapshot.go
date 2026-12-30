@@ -50,8 +50,10 @@ type Snapshot struct {
 	Indexers        []Provider `json:"indexers,omitempty"`
 	DownloadClients []Provider `json:"download_clients,omitempty"`
 	ImportLists     []Provider `json:"import_lists,omitempty"`
-	Notifications   []Provider `json:"notifications,omitempty"`
-	Metadata        []Provider `json:"metadata,omitempty"`
+	// Collections are the movie collections Radarr monitors.
+	Collections   []Collection `json:"collections,omitempty"`
+	Notifications []Provider   `json:"notifications,omitempty"`
+	Metadata      []Provider   `json:"metadata,omitempty"`
 	// AppLinks are Prowlarr's links to the apps it fills.
 	AppLinks []Provider `json:"app_links,omitempty"`
 	// IndexerProxies are Prowlarr's proxies, each used by the indexers
@@ -107,8 +109,10 @@ type Title struct {
 	Name     string            `json:"name"`
 	Year     int               `json:"year,omitempty"`
 	IDs      map[string]string `json:"ids,omitempty"` // tmdb, tvdb, imdb, musicbrainz
-	Path     string            `json:"path,omitempty"`
-	Folder   string            `json:"folder,omitempty"`
+	// Collection is the TMDB id of the collection a movie is in.
+	Collection int64  `json:"collection,omitempty"`
+	Path       string `json:"path,omitempty"`
+	Folder     string `json:"folder,omitempty"`
 	// Monitored is the app's "watch for this" flag.
 	Monitored bool `json:"monitored"`
 	// Profile is the quality profile's name (ProfileID its id there).
@@ -120,6 +124,9 @@ type Title struct {
 	// EpisodesOff are single episodes switched off (Sonarr), even in a
 	// season that is on.
 	EpisodesOff []sources.EpisodeNumber `json:"episodes_off,omitempty"`
+	// Numbering is the show's whole episode list as the app numbers it, so
+	// an episode here can also answer to the number the app gave it (Sonarr).
+	Numbering []OldEpisode `json:"numbering,omitempty"`
 	// MusicAlbums keeps per-album monitoring and the selected pressing for
 	// Lidarr artists. It contains public MusicBrainz identifiers only.
 	MusicAlbums []MusicAlbum `json:"music_albums,omitempty"`
@@ -255,7 +262,7 @@ type SubtitleLanguage struct {
 	// language among the audio tracks.
 	AudioExclude bool `json:"audio_exclude,omitempty"`
 	AudioOnly    bool `json:"audio_only_include,omitempty"`
-	HI       bool   `json:"hi"`
+	HI           bool `json:"hi"`
 }
 
 // Downloader is qBittorrent's or SABnzbd's own connection details: never
@@ -279,6 +286,13 @@ type Category struct {
 	Name     string `json:"name"`
 	Path     string `json:"path,omitempty"`
 	Priority string `json:"priority,omitempty"`
+}
+
+// Collection is one movie collection Radarr monitors: it adds the
+// collection's movies as they come out.
+type Collection struct {
+	TMDB int64  `json:"tmdb,omitempty"`
+	Name string `json:"name"`
 }
 
 // User is one Seerr or Overseerr person: name, email, role and limits
@@ -315,7 +329,7 @@ type Request struct {
 	Kind     string            `json:"kind"` // movie, show
 	IDs      map[string]string `json:"ids"`  // tmdb, tvdb, imdb
 	State    string            `json:"state"`
-	// Done: the old app already finished it (its title is there, whole or in part).
+	// Done: the old app already finished it (the movie, or every season asked for, is there).
 	Done      bool   `json:"done,omitempty"`
 	Seasons   []int  `json:"seasons,omitempty"`
 	By        int64  `json:"by"` // User.SourceID

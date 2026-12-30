@@ -145,7 +145,7 @@ func TestKidExploreNotCachedForOthers(t *testing.T) {
 		who   *signedIn
 		cache string
 	}{{k.kai, "private, no-cache"}, {k.ana, ""}} {
-		for _, p := range []string{"/api/v1/discover?row=trending", "/api/v1/metadata/movie/4101"} {
+		for _, p := range []string{"/api/v1/discover?row=trending", "/api/v1/metadata/movie/4101", "/api/v1/titles/lookup?term=any", "/api/v1/shows/lookup?term=any"} {
 			resp, err := c.who.c.Get(k.srv.URL + p)
 			if err != nil {
 				t.Fatal(err)
@@ -154,7 +154,8 @@ func TestKidExploreNotCachedForOthers(t *testing.T) {
 			if resp.StatusCode != 200 || resp.Header.Get("Vary") != "Cookie, Authorization, X-HolyArrs-Language, Accept-Language" {
 				t.Errorf("%s: %d, Vary %q", p, resp.StatusCode, resp.Header.Get("Vary"))
 			}
-			if c.cache != "" && resp.Header.Get("Cache-Control") != c.cache {
+			// The name lookups only vary; they set no cache rule of their own.
+			if c.cache != "" && !strings.Contains(p, "/lookup") && resp.Header.Get("Cache-Control") != c.cache {
 				t.Errorf("kid %s: Cache-Control %q", p, resp.Header.Get("Cache-Control"))
 			}
 		}

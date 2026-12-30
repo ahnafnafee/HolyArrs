@@ -53,7 +53,7 @@ func OldSizeLimits(rows []OldQualitySize) map[string]mediafiles.SizeLimit {
 	out := map[string]mediafiles.SizeLimit{}
 	open := map[string]bool{}
 	for _, r := range rows {
-		step := QualityStep(r.Quality)
+		step := SizeStep(r.Quality)
 		if !slices.Contains(mediafiles.Ladder, step) {
 			continue
 		}
@@ -282,6 +282,15 @@ func profileSteps(qualities, cutoff []string) (steps []string, good string) {
 	return steps, good
 }
 
+// SizeStep is QualityStep for a row of an old app's size table. Raw-HD's is
+// left out: it has no largest size, which would lift the 1080p TV step's limit.
+func SizeStep(name string) string {
+	if n := strings.ToLower(name); strings.Contains(n, "raw-hd") || strings.Contains(n, "rawhd") {
+		return ""
+	}
+	return QualityStep(name)
+}
+
 // QualityStep maps an old app's quality name ("WEBDL-1080p", "Bluray-2160p
 // Remux", "HDTV-720p", "DVD") to a ladder step; "" when none fits.
 func QualityStep(name string) string {
@@ -298,7 +307,9 @@ func QualityStep(name string) string {
 	switch {
 	case has("2160", "4k", "uhd"):
 		band = "2160p"
-	case has("1080"):
+	case has("1080", "raw-hd", "rawhd"):
+		// Raw-HD carries no size in its name; it is 1080i, as release names
+		// of it parse.
 		band = "1080p"
 	case has("720"):
 		band = "720p"

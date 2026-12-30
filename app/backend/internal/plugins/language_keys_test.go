@@ -20,3 +20,19 @@ func TestLanguageKeysPutLanguageKeyFirstAndKeepPluginKeys(t *testing.T) {
 		t.Fatalf("keys = %v", got)
 	}
 }
+
+func TestPinnedLanguageKeysTrustNewAndOldKey(t *testing.T) {
+	want := []string{
+		"VsSUsSXygHQOxmSEOvYKOwe/lxa/UTS6M5NfNoPEpKg=",
+		"VqYFAXmgKlC8GJ2sWkMiqagZdR5o7UxwfgwsjYpZoVw=",
+	}
+	keys := LanguageKeys(nil)
+	if len(keys) != len(want) {
+		t.Fatalf("got %d language keys, want %d", len(keys), len(want))
+	}
+	for i, w := range want {
+		if got := base64.StdEncoding.EncodeToString(keys[i]); got != w {
+			t.Fatalf("key %d = %s, want %s", i, got, w)
+		}
+	}
+}

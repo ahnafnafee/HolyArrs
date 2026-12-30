@@ -14,6 +14,8 @@ import (
 const (
 	// HealthyAfter is how long the web server must keep answering.
 	HealthyAfter = 30 * time.Second
+	// askAgain is the wait after a missed answer.
+	askAgain = 5 * time.Second
 	// Watchdog ends a start that never became healthy, so the launcher can
 	// go back on the next start instead of waiting on a hang.
 	Watchdog = 90 * time.Second
@@ -30,12 +32,13 @@ type Run struct {
 	healthy    atomic.Bool
 	once       sync.Once
 	timer      *time.Timer
+	watchdog   time.Duration
 }
 
 // StartRun begins watching this start. For the image's own program it does
 // nothing. exit ends the process (nil: os.Exit).
 func StartRun(configDir, version string, watchdog time.Duration, exit func(int)) *Run {
-	r := &Run{f: folder(filepath.Join(configDir, AppFolder)), version: version, FromVolume: os.Getenv(envFromVolume) == "1"}
+	r := &Run{f: folder(filepath.Join(configDir, AppFolder)), version: version, FromVolume: os.Getenv(envFromVolume) == "1", watchdog: watchdog}
 	if !r.FromVolume {
 		return r
 	}
@@ -51,16 +54,30 @@ func StartRun(configDir, version string, watchdog time.Duration, exit func(int))
 	return r
 }
 
+// Hold stops the watchdog while the data is updated or backed up: that takes
+// as long as the Library is big, and is no hang. The returned func starts it
+// again with its full time.
+func (r *Run) Hold() (release func()) {
+	if r == nil || r.timer == nil {
+		return func() {}
+	}
+	r.timer.Stop()
+	return func() { r.timer.Reset(r.watchdog) }
+}
+
 // Ready says the database is open, migrations are done and the web server
-// listens; after HealthyAfter more the start counts as healthy.
+// listens; once it still answers after HealthyAfter more, the start counts as
+// healthy. A busy machine can miss an answer, so it is asked again until the
+// watchdog ends the wait.
 func (r *Run) Ready(after time.Duration, answering func() bool) {
 	if !r.FromVolume {
 		return
 	}
 	time.AfterFunc(after, func() {
-		if answering == nil || answering() {
-			r.MarkHealthy()
+		for answering != nil && !answering() {
+			time.Sleep(min(after, askAgain))
 		}
+		r.MarkHealthy()
 	})
 }
 

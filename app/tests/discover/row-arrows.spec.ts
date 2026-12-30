@@ -94,10 +94,10 @@ test('Off: a fast sweep grows nothing and fetches no trailer; keyboard focus sti
 	await page.waitForTimeout(1200);
 	await expect(page.locator('.ui-grow')).toHaveCount(0);
 	expect(trailerCalls).toEqual([]);
-	// Keyboard: focus a tile with Tab so it is :focus-visible.
+	// Keyboard: a focused tile opens the preview by itself.
 	await page.mouse.move(5, 5);
-	await cards.nth(0).focus();
 	await page.keyboard.press('Tab');
+	await cards.nth(0).focus();
 	await expect(page.locator('.ui-grow')).toBeVisible({ timeout: 3000 });
 	await page.keyboard.press('Escape');
 	await setPref(page, 'On');

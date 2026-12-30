@@ -6,7 +6,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
-// A file named without its audio is judged by the audio codec its first
+// A file named without its audio is judged by the audio codec its main
 // track carries, so the audio traits see it.
 func TestJudgeNameReadsInspectedAudio(t *testing.T) {
 	name := "Film (2000) Remux-2160p.mkv"

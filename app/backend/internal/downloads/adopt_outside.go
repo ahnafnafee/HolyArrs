@@ -40,6 +40,14 @@ type outsideLink struct {
 	hash       string
 }
 
+// The items come first (CROSS JOIN): SQLite would else read every Slot without
+// a file again for each torrent.
+var adoptOutsideSQL = `SELECT l.downloader_id, l.hash FROM client_links l
+		WHERE l.state = 'linked' AND l.title_id IS NOT NULL
+		AND lower(l.hash) NOT IN (SELECT lower(external_id) FROM downloads)
+		AND EXISTS (SELECT 1 FROM items i CROSS JOIN slots s ON s.item_id = i.id WHERE i.title_id = l.title_id AND ` + emptySlot + `)
+		ORDER BY l.downloader_id, l.hash`
+
 func (m *Manager) adoptOutside(ctx context.Context) {
 	if m.Store == nil || !m.storeOn() {
 		return
@@ -59,11 +67,7 @@ func (m *Manager) adoptOutside(ctx context.Context) {
 	if wait {
 		return
 	}
-	rs, err := db.QueryContext(ctx, `SELECT l.downloader_id, l.hash FROM client_links l
-		WHERE l.state = 'linked' AND l.title_id IS NOT NULL
-		AND lower(l.hash) NOT IN (SELECT lower(external_id) FROM downloads)
-		AND EXISTS (SELECT 1 FROM items i JOIN slots s ON s.item_id = i.id WHERE i.title_id = l.title_id AND `+emptySlot+`)
-		ORDER BY l.downloader_id, l.hash`)
+	rs, err := db.QueryContext(ctx, adoptOutsideSQL)
 	if err != nil {
 		log.Printf("downloads: looking for outside torrents to import: %v", err)
 		return
@@ -76,11 +80,22 @@ func (m *Manager) adoptOutside(ctx context.Context) {
 		}
 	}
 	rs.Close()
+	if len(links) == 0 {
+		return
+	}
+	left, err := readHidden(ctx, db)
+	if err != nil {
+		log.Printf("downloads: looking for outside torrents to import: %v", err)
+		return
+	}
 	taken := 0
 	views := map[int64]SyncView{}
 	for _, l := range links {
 		if taken >= adoptMax || ctx.Err() != nil {
 			return
+		}
+		if left[clientKey{l.downloader, strings.ToLower(l.hash)}] {
+			continue // the person left it there: not HolyArrs' to take in
 		}
 		var dr domain.Downloader
 		if database.Get(ctx, db, "downloaders", l.downloader, &dr) != nil || dr.Removed || dr.State == "disabled" || dr.Protocol != "torrent" {

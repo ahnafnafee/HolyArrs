@@ -175,7 +175,7 @@
 	.id { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: var(--t-subhead); }
 	.id b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.id .muted { font: var(--t-footnote); }
-	.their { margin-left: auto; flex: none; padding: 4px 9px; border-radius: var(--r-pill); background: var(--surface-2); font: 700 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.their { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none; background: var(--surface-2);  height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); font-variant-numeric: tabular-nums; }
 	.text { white-space: pre-line; overflow-wrap: anywhere; font: 400 14.5px/1.45 var(--font-ui); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
 	.text.spoiler { filter: blur(6px); user-select: none; -webkit-line-clamp: 3; line-clamp: 3; flex: none; }
 	.warn { flex: 1; font: italic var(--t-subhead); }

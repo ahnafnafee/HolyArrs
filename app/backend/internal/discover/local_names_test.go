@@ -72,3 +72,58 @@ func TestBecauseRowSeedInPersonsLanguage(t *testing.T) {
 		}
 	}
 }
+
+// When the read of the names the user set fails, no seed name is given: the
+// row keeps its stored name instead of the translated one.
+func TestSeedNamesLeftOutWhenOwnNamesCannotBeRead(t *testing.T) {
+	s := homeStore(t)
+	h := testHandlers(s, &batchSpanishText{spanishText: spanishText{metadata.Lab()}})
+	r := httptest.NewRequest("GET", "/api/v1/explore/head", nil)
+	r.Header.Set("X-HolyArrs-Language", "es")
+	rows := []engine.Row{{Seed: "movie:7", SeedName: "Seven"}, {Seed: "show:8", SeedName: "Up"}}
+	if got := h.seedNames(r, rows); len(got) != 2 {
+		t.Fatalf("names %v", got)
+	}
+	ctx, cancel := context.WithCancel(r.Context())
+	cancel()
+	if got := h.seedNames(r.WithContext(ctx), rows); len(got) != 0 {
+		t.Fatalf("names after a failed read: %v", got)
+	}
+}
+
+// A show whose TMDB id only repeats its TVDB or TVmaze id names another show
+// there, so it keeps its own name; a show with its real id, and a movie that
+// happens to share the number, are translated.
+func TestLocalNamesSkipCopiedShowID(t *testing.T) {
+	s := homeStore(t)
+	f := homeFixture{t, s}
+	want := map[int64]bool{}
+	for name, c := range map[string]struct {
+		kind, ids string
+		named     bool
+	}{
+		"Tvdb copy":   {"show", `{"tmdb":"501","tvdb":"501"}`, false},
+		"Tvmaze copy": {"show", `{"tmdb":"502","tvmaze":"502"}`, false},
+		"Real ids":    {"show", `{"tmdb":"503","tvdb":"9503"}`, true},
+		"Only tmdb":   {"show", `{"tmdb":"504"}`, true},
+		"Movie":       {"movie", `{"tmdb":"505","tvdb":"505"}`, true},
+		"No ids":      {"show", `{}`, false},
+	} {
+		x, _ := f.title(c.kind, name)
+		f.exec(`UPDATE titles SET source_ids = ? WHERE id = ?`, c.ids, x.ID)
+		want[x.ID] = c.named
+	}
+	h := testHandlers(s, &batchSpanishText{spanishText: spanishText{metadata.Lab()}})
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("X-HolyArrs-Language", "es")
+	ids := []int64{}
+	for id := range want {
+		ids = append(ids, id)
+	}
+	got := h.localNames(r, ids)
+	for id, w := range want {
+		if (got[id] != "") != w {
+			t.Errorf("title %d: name %q, translated should be %v", id, got[id], w)
+		}
+	}
+}

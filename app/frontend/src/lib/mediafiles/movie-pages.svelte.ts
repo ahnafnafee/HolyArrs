@@ -22,6 +22,14 @@ type Facets = { counts: FilterCounts; askers: { id: number; name: string; }[]; m
 type CountsJSON = Omit<FilterCounts, 'askers' | 'series' | 'folders' | 'codecs' | 'resolutions'> & Record<'askers' | 'series' | 'folders' | 'codecs' | 'resolutions', Record<string, number>>;
 const numberMap = (m: Record<string, number>) => new Map(Object.entries(m ?? {}).map(([k, v]) => [Number(k), v]));
 
+const FACET_SKIP = new Set(['sort', 'dir', 'group', 'missing', 'complete', 'offset', 'limit', 'locate', 'letter', 'view', 'mode']);
+
+export function movieFacetQuery(query: string) {
+	const p = new URLSearchParams(query);
+	for (const key of FACET_SKIP) p.delete(key);
+	return p.toString();
+}
+
 export function movieGridQuery(state: Parameters<typeof libraryAddress>[1], complete: number[]) {
 	const p = libraryAddress({ href: 'http://localhost/' }, state).searchParams;
 	if (complete.length) p.set('complete', complete.join(','));
@@ -45,10 +53,13 @@ export class MoviePages {
 	titles = $derived(this.entries.flatMap(e => e.type === 'row' ? [e.t] : []));
 	#query = '';
 	#scope = '';
+	#facetQuery = '';
 	#generation = 0;
+	#facetGeneration = 0;
 	#pending = new Map<string, Promise<boolean>>();
 	#request = 0;
 	#controller = new AbortController();
+	#facetController = new AbortController();
 	#facetKey = '';
 	#pendingFacets?: Promise<void>;
 	offsetOf(id: number) {
@@ -68,19 +79,27 @@ export class MoviePages {
 	}
 
 	reset(query = '', scope = '') {
+		const nextFacetQuery = query ? movieFacetQuery(query) : '';
+		const keepFacets = !!query && nextFacetQuery === this.#facetQuery && scope === this.#scope;
 		this.#controller.abort();
 		this.#controller = new AbortController();
-		this.#facetKey = '';
-		this.#pendingFacets = undefined;
-		this.facetError = '';
 		this.#generation++;
 		this.#query = query;
 		this.#scope = scope;
 		this.page = undefined;
-		this.facets = undefined;
 		this.start = 0;
 		this.entries = [];
 		this.#pending.clear();
+		if (!keepFacets) {
+			this.#facetController.abort();
+			this.#facetController = new AbortController();
+			this.#facetGeneration++;
+			this.#facetQuery = nextFacetQuery;
+			this.#facetKey = '';
+			this.#pendingFacets = undefined;
+			this.facetError = '';
+			this.facets = undefined;
+		}
 	}
 	matches(query: string, scope: string) { return query === this.#query && scope === this.#scope; }
 	#path(extra: URLSearchParams) {
@@ -137,25 +156,22 @@ export class MoviePages {
 		return task;
 	}
 	loadFacets(revision: number) {
-		const generation = this.#generation, view = this.view;
-		if (!view) return;
-		const key = revision + ':' + view;
+		if (!this.view || !this.#facetQuery) return;
+		const key = revision + ':' + this.#facetQuery;
 		if (this.#facetKey === key) return this.#pendingFacets;
+		this.#facetController.abort();
+		this.#facetController = new AbortController();
+		const generation = ++this.#facetGeneration;
 		this.#facetKey = key;
 		this.facetError = '';
-		const current = () => generation === this.#generation && view === this.view && key === this.#facetKey;
-		const params = new URLSearchParams({ mode: 'facets', view });
-		this.#pendingFacets = api.alone<Omit<Facets, 'counts'> & { counts: CountsJSON; }>(this.#path(params), this.#controller.signal).then(reply => {
+		const current = () => generation === this.#facetGeneration && key === this.#facetKey;
+		const path = '/library/grid?' + this.#facetQuery + '&mode=facets';
+		this.#pendingFacets = api.alone<Omit<Facets, 'counts'> & { counts: CountsJSON; }>(path, this.#facetController.signal).then(reply => {
 			if (!current()) return;
 			const c = reply.counts;
 			this.facets = { ...reply, counts: { ...c, askers: numberMap(c.askers), series: numberMap(c.series), folders: numberMap(c.folders), resolutions: numberMap(c.resolutions), codecs: new Map(Object.entries(c.codecs ?? {})) } };
-		}, async error => {
+		}, error => {
 			if (!current()) return;
-			if (error instanceof ApiError && error.status === 409) {
-				try { await this.#recover(this.start); }
-				catch (e) { if (this.#generation === generation + 1) this.facetError = message(e); }
-				return;
-			}
 			this.#facetKey = '';
 			this.facets = undefined;
 			this.facetError = message(error);

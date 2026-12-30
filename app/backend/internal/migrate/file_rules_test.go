@@ -145,3 +145,41 @@ func TestPropersAndRepacksCarriedOver(t *testing.T) {
 		t.Fatalf("planned proper_policy.mode = %q, want %q", got, "ignore")
 	}
 }
+
+// Lidarr's "unmonitor deleted tracks" switch, when on, becomes a music item;
+// off matches this server's default (look again) and is only mapped.
+func TestUnmonitorDeletedTracksPlan(t *testing.T) {
+	on := &Snapshot{Kind: Lidarr, Settings: map[string]any{"unkeep_deleted": true}}
+	p := BuildPlan([]Input{{1, on}}, Choices{})
+	var rules []Item
+	for _, it := range p.Group(GroupNaming).Items {
+		if it.FileRules != nil {
+			rules = append(rules, it)
+		}
+	}
+	if len(rules) != 1 || *rules[0].FileRules != (FileRulesPlan{Kind: "music", UnkeepDeleted: true}) || rules[0].Name != "Stop looking for deleted tracks" {
+		t.Fatalf("items %+v", rules)
+	}
+	off := BuildPlan([]Input{{1, &Snapshot{Kind: Lidarr, Settings: map[string]any{"unkeep_deleted": false}}}}, Choices{})
+	if !accounted(off, "lidarr settings.unkeep_deleted") {
+		t.Fatal("lidarr's off switch is not accounted for")
+	}
+	for _, n := range off.NotMoved {
+		if n.What == "unkeep_deleted" {
+			t.Fatalf("listed as not moved: %+v", n)
+		}
+	}
+}
+
+// Turning stop looking on for tracks turns look again off for tracks only.
+func TestSetUnkeepTracks(t *testing.T) {
+	r := importer.DefaultFileRules()
+	r.LookAgainDeletedMovies = true
+	setUnkeep(&r, "music", true)
+	if !unkeepOf(r, "music") || lookAgainOf(r, "music") || !r.LookAgainDeletedMovies || r.UnkeepDeletedEpisodes {
+		t.Fatalf("%+v", r)
+	}
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}

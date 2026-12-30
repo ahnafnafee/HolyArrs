@@ -122,6 +122,13 @@ func TestAskJoinApproveOverHTTP(t *testing.T) {
 	if msgs.Unread != 1 || msgs.Waiting != nil {
 		t.Fatalf("ana messages %+v", msgs)
 	}
+	// Naming none reads none; a broken body is refused, not taken as "all".
+	r.ana.call("POST", "/api/v1/messages/read", `{"ids":[]}`, 204)
+	r.ana.call("POST", "/api/v1/messages/read", `{"ids":"x"}`, 400)
+	_ = json.Unmarshal(r.ana.call("GET", "/api/v1/messages", "", 200), &msgs)
+	if msgs.Unread != 1 {
+		t.Fatalf("read too much %+v", msgs)
+	}
 	r.ana.call("POST", "/api/v1/messages/read", "", 204)
 	_ = json.Unmarshal(r.ana.call("GET", "/api/v1/messages", "", 200), &msgs)
 	if msgs.Unread != 0 {
@@ -731,4 +738,39 @@ func TestPersonQualitiesOverHTTP(t *testing.T) {
 		t.Fatalf("sheet %+v", sheet)
 	}
 	r.ana.call("POST", "/api/v1/asks", `{"id":"tmdb:693134","quality":"4k"}`, 400)
+}
+
+// Only the owner changes what an admin may ask for; an admin still sets a
+// member's.
+// route: PUT /api/v1/ask-limits/{id}
+func TestAskLimitsOfAdminsAreTheOwners(t *testing.T) {
+	t.Parallel()
+	r := newAskRig(t)
+	owner := int64(1)
+	r.owner.call("PUT", "/api/v1/users/"+itoa(r.bo.id), `{"role":"admin"}`, 200)
+	for _, id := range []int64{owner, r.bo.id} {
+		for _, body := range []string{`{"movies_per_week":2}`, `{"qualities":{"movie":["standard"],"show":null}}`, `{"folders":{"movie":0,"show":0}}`} {
+			r.bo.call("PUT", "/api/v1/ask-limits/"+itoa(id), body, 403)
+		}
+	}
+	r.bo.call("PUT", "/api/v1/ask-limits/"+itoa(r.ana.id), `{"movies_per_week":2}`, 200)
+	r.bo.call("PUT", "/api/v1/ask-limits/999", `{"movies_per_week":2}`, 404)
+	r.owner.call("PUT", "/api/v1/ask-limits/"+itoa(r.bo.id), `{"movies_per_week":2}`, 200)
+	r.owner.call("PUT", "/api/v1/ask-limits/"+itoa(owner), `{"movies_per_week":2}`, 200)
+}
+
+// An import makes admins only for the owner.
+// route: POST /api/v1/migrate/plan
+// route: POST /api/v1/migrate/dry-run
+// route: POST /api/v1/migrate/moves
+func TestImportMakesAdminsForTheOwnerOnly(t *testing.T) {
+	t.Parallel()
+	r := newAskRig(t)
+	r.owner.call("PUT", "/api/v1/users/"+itoa(r.bo.id), `{"role":"admin"}`, 200)
+	for _, path := range []string{"plan", "dry-run", "moves"} {
+		b := r.bo.call("POST", "/api/v1/migrate/"+path, `{"snapshots":[1],"people":{"person:seerr:2":"admin"}}`, 403)
+		if !strings.Contains(string(b), "only the owner can make admins") {
+			t.Fatalf("%s: %s", path, b)
+		}
+	}
 }

@@ -98,3 +98,63 @@ test('Open in Jellyfin: a Library movie the server has opens on its details page
 	expect((await call('DELETE', `/media-servers/${serverId}`)).ok()).toBe(true);
 	expect((await call('POST', `/titles/${id}/delete`, { delete_files: true, never_add: false, apply: true })).ok()).toBe(true);
 });
+
+test('Media servers keep several path mappings on one connection', async ({ page }) => {
+	await signIn(page, owner());
+	const call = await api(page);
+	const server = 'Lab mapped folders';
+	const made = await call('POST', '/media-servers', {
+		name: server, kind: 'silo', url: `${jelly}/silo`, token: jellyKey,
+		path_from: '/tv-i', path_to: '/mnt/media/i/data/tv'
+	});
+	expect(made.status(), await made.text()).toBe(201);
+	const { id } = await made.json();
+	try {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/settings/media-servers');
+		const card = page.getByTestId('media-server').filter({ hasText: server });
+		const edit = card.getByRole('button', { name: 'Change', exact: true });
+		const form = page.getByRole('form', { name: `Change ${server}` });
+		const from = form.getByLabel('HolyArrs path');
+		const to = form.getByLabel('Same folder on the server');
+		const save = form.getByRole('button', { name: 'Save', exact: true });
+		await edit.click();
+		await expect(from).toHaveValue('/tv-i');
+		const add = form.getByRole('button', { name: 'Add a path pair' });
+		await add.click();
+		await expect(from.nth(1)).toBeFocused();
+		await from.nth(1).fill('/movies-h');
+		await save.click();
+		await expect(to.nth(1)).toBeFocused();
+		await to.nth(1).fill('/mnt/media/h/data/movies');
+		await from.nth(1).fill('/tv-i/');
+		await save.click();
+		await expect(form.getByRole('alert')).toContainText('Use each HolyArrs path only once');
+		await from.nth(1).fill('/movies-h');
+		await noSidewaysScroll(page);
+		await add.click(); // a row left blank is not saved
+		await save.click();
+		await expect(card).toContainText('/mnt/media/h/data/movies');
+		await page.reload();
+		await expect(card).toContainText('/mnt/media/i/data/tv');
+		await edit.click();
+		await expect(from.nth(1)).toHaveValue('/movies-h');
+		await to.nth(1).fill('/unsaved');
+		await form.getByRole('button', { name: 'Cancel' }).click();
+		await expect(card).toContainText('/mnt/media/h/data/movies');
+		await edit.click();
+		const remove = form.getByRole('button', { name: 'Remove path pair 1' });
+		await remove.click();
+		await expect(from).toHaveValue('/movies-h');
+		await save.click();
+		await expect(card).toContainText('/movies-h');
+		await expect(card).not.toContainText('/tv-i');
+		await edit.click();
+		await remove.click();
+		await save.click();
+		await expect(card).toBeVisible();
+		await expect(card).not.toContainText('/movies-h');
+	} finally {
+		await call('DELETE', `/media-servers/${id}`);
+	}
+});

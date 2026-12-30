@@ -63,10 +63,10 @@ func AdoptWaitRound(ctx context.Context, left int, got bool) bool {
 	return ok && adoptPause(ctx, d, left, w.tell)
 }
 
-// adoptWaitable says a later try can bring the folder in: the server was
+// AdoptWaitable says a later try can bring the folder in: the server was
 // down, busy, still fetching, or refused this install's own sign-in (it
 // signs up again on its own). A wrong key of the owner's never waits.
-func adoptWaitable(err error) bool {
+func AdoptWaitable(err error) bool {
 	return err != nil && (MetadataDown(err) || errors.Is(err, metadata.ErrRateLimited) ||
 		errors.Is(err, metadata.ErrServicePending) || errors.Is(err, metadata.ErrInstallRefused))
 }
@@ -153,7 +153,7 @@ func (s *Service) retryWaiting(ctx context.Context, lf mediafiles.LibraryFolder,
 		var left []int
 		var why []error
 		for i, err := range errs {
-			if adoptWaitable(err) && out[i].TitleID == 0 {
+			if AdoptWaitable(err) && out[i].TitleID == 0 {
 				left, why = append(left, i), append(why, err)
 			}
 		}

@@ -9,7 +9,9 @@
 	import Button from '#lib/ui/Button.svelte';
 	import FormActions from '#lib/ui/FormActions.svelte';
 	import Menu from '#lib/ui/Menu.svelte';
+	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import { formOpenings } from '#lib/ui/sheet-form.ts';
 	import { OwnTraits } from '#lib/downloads/index.ts';
 	import { NameCheck } from '#lib/mediafiles/index.ts';
 	import { kindChoices, usedWords } from '#lib/downloads/index.ts';
@@ -52,7 +54,10 @@
 	}
 	onMount(load);
 
+	const removals = formOpenings(() => removeOpen);
 	function askRemove(r: PickRulesView) {
+		removals.opened();
+		removeBusy = false;
 		removing = r;
 		removeError = '';
 		removeUse = '';
@@ -63,22 +68,24 @@
 		e.preventDefault();
 		if (!removing) return;
 		const r = removing;
+		const sent = removals.sent();
 		removeBusy = true;
 		removeError = '';
 		removeUse = '';
 		try {
 			await api.del(`/pick-rules/${r.id}`);
 			rules = (rules ?? []).filter((x) => x.id !== r.id);
-			removeOpen = false;
+			if (sent.shown()) removeOpen = false;
 			toasts.push(t('settings.pickRules.removed', { name: r.name }), 'ok');
 		} catch (err) {
+			if (!sent.shown()) return void toasts.push(t('ui.form.removeFailed', { name: r.name }), 'fail', { body: message(err) });
 			removeError = message(err);
 			if (err instanceof ApiError && err.status === 409) {
 				const use = err.body.in_use;
 				removeUse = typeof use === 'number' || (use && typeof use === 'object') ? usedWords(use as PickRulesUse | number) : '';
 			}
 		} finally {
-			removeBusy = false;
+			if (sent.latest()) removeBusy = false;
 		}
 	}
 </script>
@@ -101,12 +108,7 @@
 		{#if rules.length === 0}
 			<EmptyState icon="star" title={t('settings.pickRules.none')} text={t('settings.pickRules.noneText')} action={mayEdit ? { label: t('settings.pickRules.add'), href: to('/settings/pick-rules/new'), icon: 'plus' } : undefined} />
 		{:else}
-			<div class="tabs" role="tablist" aria-label={t('settings.pickRules.types')}>
-				<button type="button" role="tab" aria-selected={tab === 'all'} class:on={tab === 'all'} onclick={() => (tab = 'all')}>{t('settings.pickRules.allTypes')}</button>
-				{#each kindChoices as [k, word] (k)}
-					<button type="button" role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => (tab = k)}>{word}</button>
-				{/each}
-			</div>
+			<div class="tabs"><SegmentedControl fit options={[{ value: 'all' as typeof tab, label: t('settings.pickRules.allTypes') }, ...kindChoices.map(([k, word]) => ({ value: k as typeof tab, label: word }))]} bind:value={tab} label={t('settings.pickRules.types')} /></div>
 			<ul class="rows" data-testid="pick-rules">
 				{#each shownRules as r (r.id)}
 					<li data-testid="pick-rule">
@@ -169,15 +171,15 @@
 </Sheet>
 
 <style>
-	.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-	.tabs button { min-height: 36px; padding: 0 14px; border-radius: calc(10px * var(--radius-scale, 1)); color: var(--text-muted); font: var(--t-callout); font-weight: 500; }
-	.tabs button.on { color: var(--text); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
+	.tabs { margin: 4px 0 10px; }
 	.where { display: flex; flex-direction: column; gap: 8px; font: var(--t-callout); }
 	.where :global(a) { color: var(--accent-text); font-weight: 600; }
 	.meta { display: block; }
 	.acts { display: flex; align-items: center; gap: 4px; flex: none; }
+	/* Phones: Ready-made goes under the name, so the name keeps the width. */
 	@media (max-width: 520px) {
-		.rows > li { flex-wrap: wrap; }
-		.acts { width: 100%; justify-content: flex-end; }
+		.rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+		.rows > li > .chip { grid-column: 1; justify-self: start; }
+		.rows > li > .acts { grid-column: 2; grid-row: 1 / span 2; }
 	}
 </style>

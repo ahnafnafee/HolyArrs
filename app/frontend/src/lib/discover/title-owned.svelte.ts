@@ -1,7 +1,7 @@
 import { type MenuItem } from '#lib/ui/Menu.svelte';
 import type { HeldBetter } from '#lib/mediafiles/index.ts';
 import { ShowVersions } from '#lib/shows/index.ts';
-import { airedEpisodes, allEpisodes, keepWords, leftInDownloader, qualityBadges } from '#lib/mediafiles/index.ts';
+import { fileGone, fileHere, keepWords, leftInDownloader, qualityBadges } from '#lib/mediafiles/index.ts';
 import { MovieVersions } from '#lib/movies/index.ts';
 import { tick } from 'svelte';
 import { pickTab, readTab, visibleTabs, type TitleTab, type TitleTabItem } from '#lib/ui/title-tabs.ts';
@@ -13,7 +13,7 @@ import { toasts } from '#lib/core/toasts.svelte.ts';
 import type { EventRecord, TitleView } from '#lib/core/types.ts';
 import { live } from '#lib/core/live.svelte.ts';
 import { date } from '#lib/core/format.ts';
-import { emptySearchKey } from './title-library-words.ts';
+import { emptySearchKey, showOwnedWords } from './title-library-words.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { serverWords } from '#lib/core/i18n/server-words.ts';
 
@@ -90,22 +90,21 @@ export function createOwnedTitle() {
 		}
 		let busyAction = $state('');
 		const ownFiles = $derived((owned?.slots ?? []).filter((x) => x.file));
-		const ownBadges = $derived(qualityBadges(owned?.show_files ?? ownFiles.map((x) => x.file)));
+		const ownBadges = $derived(qualityBadges(owned?.show_files ?? (ownFiles.some(fileHere) ? ownFiles.filter(fileHere) : ownFiles).map((x) => x.file)));
 		const ownDownload = $derived((owned?.slots ?? []).find((x) => x.download?.active || x.state === 'downloading' || x.state === 'importing'));
 		const ownFailed = $derived((owned?.slots ?? []).some((x) => x.state === 'failed') || (owned?.show?.failed ?? 0) > 0);
 		// One state for the hero button and the status line: have, downloading, failed, missing.
-		const ownState = $derived.by((): { kind: 'have' | 'downloading' | 'failed' | 'missing'; label: string; reason?: string } => {
+		const ownState = $derived.by((): { kind: 'have' | 'downloading' | 'failed' | 'missing'; label: string; reason?: string; gone?: boolean; guarded?: boolean } => {
 			const o = owned;
 			if (!o) return { kind: 'missing', label: '' };
 			if (o.show) {
 				const sh = o.show;
 				if ((sh.downloading ?? 0) > 0) return { kind: 'downloading', label: sh.downloading === 1 ? t('discover.titleOwned.downloadingEpisodeOne') : t('discover.titleOwned.downloadingEpisodeOther', { n: sh.downloading ?? 0 }) };
 				if ((sh.failed ?? 0) > 0) return { kind: 'failed', label: t('discover.titleOwned.failedCount', { n: sh.failed ?? 0 }) };
-				if (sh.episodes && sh.in_library >= airedEpisodes(sh)) return { kind: 'have', label: t('discover.titleOwned.inLibrary') };
-				return { kind: sh.in_library ? 'have' : 'missing', label: t('discover.titleOwned.episodesOf', { have: sh.in_library, total: allEpisodes(sh) }) };
+				return showOwnedWords(sh);
 			}
 			if (ownDownload) return { kind: 'downloading', label: ownDownload.download ? t('discover.titleOwned.downloadingPercent', { percent: Math.floor(Math.min(Math.max(ownDownload.download.progress, 0), 1) * 100) }) : t('discover.titleOwned.downloading') };
-			if (ownFiles.length) return { kind: 'have', label: t('discover.titleOwned.inLibrary') };
+			if (ownFiles.some(fileHere)) return { kind: 'have', label: t('discover.titleOwned.inLibrary') };
 			// Finished in hands-off mode: the file stays in the Downloader.
 			if ((o.slots ?? []).some(leftInDownloader)) return { kind: 'have', label: t('discover.titleOwned.downloaded') };
 			// A copy that is stuck or waits on a person says so, with the server's reason: never "Not downloaded yet".
@@ -114,7 +113,14 @@ export function createOwnedTitle() {
 			const failedSlot = (o.slots ?? []).find((x) => x.state === 'failed' && x.reason);
 			if (failedSlot) return { kind: 'failed', label: t('discover.titleOwned.downloadFailed'), reason: serverWords(failedSlot.reason) };
 			if (ownFailed) return { kind: 'failed', label: t('discover.titleOwned.downloadFailed') };
-			return { kind: 'missing', label: t('discover.titleOwned.notDownloaded') };
+			// Its file was deleted from disk; a protected copy is never looked for again.
+			const goneFiles = ownFiles.filter(fileGone);
+			if (goneFiles.length) return { kind: 'missing', label: t('mediafiles.state.missingFile'), gone: true, guarded: goneFiles.every((x) => x.file?.Protected) };
+			// A new copy is looked for in place of a file that is gone.
+			const trying = ownFiles.find((x) => x.state === 'searching' || x.state === 'chosen');
+			// A found release that waits (a delay, an indexer's pick limit) says why.
+			const held = (o.slots ?? []).find((x) => x.state === 'held' && x.reason);
+			return { kind: 'missing', label: trying ? serverWords(trying.state_label) : t('discover.titleOwned.notDownloaded'), reason: held ? serverWords(held.reason) : undefined };
 		});
 		async function ownRun(what: 'search' | 'refresh' | 'keep') {
 			const o = owned;
@@ -139,7 +145,7 @@ export function createOwnedTitle() {
 			}
 		}
 		// Every manager tool, grouped; all of them open on this page (sheets, or the Library tab).
-		type OwnTool = { label: string; icon: 'search' | 'list' | 'copy' | 'plus' | 'tools' | 'check' | 'refresh' | 'clock' | 'trash'; href?: string; run?: () => void; busy?: boolean; danger?: boolean; sub?: string };
+		type OwnTool = { label: string; icon: 'search' | 'list' | 'copy' | 'plus' | 'tools' | 'check' | 'refresh' | 'clock' | 'trash' | 'pencil'; href?: string; run?: () => void; busy?: boolean; danger?: boolean; sub?: string };
 		const ownTools = $derived.by((): { group: string; items: OwnTool[] }[] => {
 			const o = owned;
 			if (!o) return [];
@@ -156,6 +162,7 @@ export function createOwnedTitle() {
 				{ group: t('discover.titleOwned.groupKeep'), items: [
 					{ label: o.keep_up_to_date ? t('discover.titleOwned.stopKeeping') : t('discover.titleOwned.keepUpToDate'), icon: 'check', run: () => ownRun('keep'), busy: busyAction === 'keep', sub: keepWords(o) },
 					{ label: t('discover.titleOwned.refreshDetails'), icon: 'refresh', run: () => ownRun('refresh'), busy: busyAction === 'refresh' },
+					{ label: t('mediafiles.match.title'), icon: 'pencil', run: () => (matchOpen = true) },
 					{ label: t('discover.titleOwned.allHistory'), icon: 'clock', href: to(`/downloads/history?title=${o.id}`) },
 					{ label: o.kind === 'show' ? t('discover.titleOwned.deleteShow') : t('discover.titleOwned.deleteMovie'), icon: 'trash', run: () => (deleteOpen = true), danger: true }
 				] }
@@ -208,6 +215,7 @@ export function createOwnedTitle() {
 		const moreMenu = $derived<MenuItem[]>([...(manage ? ownMenu : []), ...(mayReport ? [...(manage ? [{ kind: 'separator' as const }] : []), { label: t('discover.titleOwned.reportProblem'), icon: 'alert' as const, onselect: () => (reportOpen = true) }] : [])]);
 		let renameOpen = $state(false);
 		let deleteOpen = $state(false);
+		let matchOpen = $state(false);
 		let pickOpen = $state(typeof location !== 'undefined' && new URLSearchParams(location.search).has('pick'));
 
 	return {
@@ -268,6 +276,12 @@ export function createOwnedTitle() {
 		},
 		set deleteOpen(v) {
 			deleteOpen = v;
+		},
+		get matchOpen() {
+			return matchOpen;
+		},
+		set matchOpen(v) {
+			matchOpen = v;
 		},
 		get reportOpen() {
 			return reportOpen;

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { createHmac } from 'node:crypto';
-import { owner, plainForm, signIn, signOut } from '../helpers/helpers.ts';
+import { openAdvanced, owner, plainForm, signIn, signOut } from '../helpers/helpers.ts';
 import { embyUser, jellyfinPort, mediaUser } from '../fakes/index.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -108,6 +108,120 @@ test('a member links their Plex account from My account for the watchlist, and u
 	await mine.getByRole('button', { name: 'Unlink', exact: true }).click();
 	await expect(ana.getByText('Plex unlinked', { exact: false })).toBeVisible();
 	await expect(mine).toHaveCount(0);
+});
+
+test('a member makes and revokes their own API key from My account, and the owner sees it named', async () => {
+	// Ana's password sign-in is still fresh; make it look stale so the card must ask first.
+	const me = /\/api\/v1\/auth\/me(\?|$)/;
+	let stale = true;
+	await ana.route(me, async (r) => {
+		const res = await r.fetch();
+		await r.fulfill(stale ? { response: res, json: { ...(await res.json()), recent_proof: false } } : { response: res });
+	});
+	await ana.goto('/settings/account');
+	const card = ana.locator('#keys-me');
+	await card.locator('summary').click();
+	const box = card.getByTestId('confirm-sign-in');
+	await expect(box).toBeVisible();
+	await expect(card.getByLabel('Key name')).toHaveCount(0);
+	stale = false;
+	await box.getByLabel('HolyArrs password').fill(memberPw);
+	await box.getByRole('button', { name: 'Confirm' }).click();
+	await ana.unroute(me);
+	await card.getByLabel('Key name').fill('ana phone');
+	// My account starts on Look and change.
+	await expect(card.getByLabel('What it may do')).toHaveValue('read,write');
+	await card.getByRole('button', { name: 'Make a key' }).click();
+	await expect(card.locator('code.key')).toContainText('hak_');
+
+	await own.goto('/settings/api');
+	const row = own.getByTestId('api-key').filter({ hasText: 'ana phone' });
+	await expect(row).toContainText("ana's key");
+	const hint = await row.locator('.mono').innerText();
+	await row.getByRole('button', { name: 'Revoke' }).click();
+	await expect(own.getByTestId('ask-text')).toContainText("ana's key");
+	await expect(own.getByTestId('ask-text')).toContainText(hint);
+	await own.getByTestId('ask-no').click();
+
+	await card.getByRole('button', { name: 'Revoke' }).click();
+	await ana.getByTestId('ask-yes').click();
+	await expect(card.getByText('No API keys')).toBeVisible();
+});
+
+test('the owner types a member\'s email in People, and the member sees it in My account', async () => {
+	// Her page is open since before: saving something else there leaves the email alone.
+	await ana.goto('/settings/my-alerts');
+	await openAdvanced(ana);
+	await expect(ana.locator('#tg-email')).toHaveValue('');
+	await own.goto('/settings/users');
+	await own.getByRole('button', { name: 'Change ana' }).click();
+	const sheet = own.getByRole('dialog');
+	await expect(sheet.getByLabel('Email')).toHaveValue('');
+	// No email Alert here yet, so it says that nothing is sent.
+	await expect(sheet.getByLabel('Email')).toHaveAccessibleDescription(/Nothing is sent yet/);
+
+	// A wrong one is said at the field, and nothing of that save is kept.
+	await sheet.getByLabel('Email').fill('ana@');
+	await sheet.locator('#limit-movies').fill('7');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(sheet.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+	await expect(sheet.getByLabel('Email')).toHaveAccessibleDescription(/does not look right/);
+	await expect(sheet.getByLabel('Email')).toBeFocused();
+	await sheet.screenshot({ path: test.info().outputPath('person-email-wrong.png') });
+	const { limits } = await (await own.request.get('/api/v1/ask-limits')).json();
+	expect(limits.filter((l: { movies_per_week: number | null }) => l.movies_per_week === 7)).toEqual([]);
+	await sheet.locator('#limit-movies').fill('');
+
+	await sheet.getByLabel('Email').fill('ana@example.org');
+	await expect(sheet.getByLabel('Email')).not.toHaveAttribute('aria-invalid');
+	await sheet.screenshot({ path: test.info().outputPath('person-email.png') });
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(sheet).toHaveCount(0);
+	await ana.locator('#tg-pushover').fill('a'.repeat(30));
+	await ana.locator('#tg-pushover').press('Enter');
+	await expect(ana.locator('#tg-email')).toHaveValue('ana@example.org');
+
+	// What My account takes, the owner can save beside: the browser has no say in it.
+	await ana.locator('#tg-email').fill('jörg@example.org');
+	await ana.locator('#tg-email').press('Enter');
+	await expect(ana.getByTestId('savebar')).toHaveCount(0);
+	await own.reload();
+	await own.getByRole('button', { name: 'Change ana' }).click();
+	await expect(sheet.getByLabel('Email')).toHaveValue('jörg@example.org');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(sheet).toHaveCount(0);
+
+	// Emptied, it's gone.
+	await own.getByRole('button', { name: 'Change ana' }).click();
+	await sheet.getByLabel('Email').fill('');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(sheet).toHaveCount(0);
+	await ana.reload();
+	await expect(ana.locator('#tg-pushover')).toHaveValue('a'.repeat(30)); // loaded
+	await expect(ana.locator('#tg-email')).toHaveValue('');
+
+	// The email is saved and the limits are not: the sheet keeps both, so saving again finishes it.
+	const weekly = async () => (await (await own.request.get('/api/v1/ask-limits')).json()).limits.map((l: { movies_per_week: number | null }) => l.movies_per_week);
+	await own.getByRole('button', { name: 'Change ana' }).click();
+	await sheet.getByLabel('Email').fill('typo@example.org');
+	await sheet.locator('#limit-movies').fill('7');
+	await own.route(/\/api\/v1\/ask-limits/, (r) => r.fulfill({ status: 500, json: { error: 'no' } }));
+	const reread = own.waitForResponse((r) => r.url().endsWith('/ask-limits') && r.request().method() === 'GET');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await reread;
+	await expect(sheet.locator('#limit-movies')).toHaveValue('7');
+	await own.unroute(/\/api\/v1\/ask-limits/);
+	await sheet.getByLabel('Email').fill('');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(sheet).toHaveCount(0);
+	expect(await weekly()).toContain(7);
+	await ana.reload();
+	await expect(ana.locator('#tg-pushover')).toHaveValue('a'.repeat(30)); // loaded
+	await expect(ana.locator('#tg-email')).toHaveValue('');
+	await own.getByRole('button', { name: 'Change ana' }).click();
+	await sheet.locator('#limit-movies').fill('');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(sheet).toHaveCount(0);
 });
 
 test('a member sees Home, the Library, Search, Requests and My account only', async () => {
@@ -278,13 +392,21 @@ test('sign in with Jellyfin makes a member', async ({ browser }) => {
 
 	// A first HolyArrs password, for when Jellyfin is down.
 	const first = `${mediaUser.password}-holyarrs`;
-	await mum.goto('/account');
+	await mum.goto('/settings/account');
+	const keys = mum.locator('#keys-me');
+	await keys.locator('summary').click();
+	await keys.getByLabel('Key name').fill('Before password');
+	await keys.getByRole('button', { name: 'Make a key' }).click();
+	await expect(keys.locator('code.key')).toBeVisible();
+	await expect(keys.getByTestId('api-key')).toHaveCount(1);
 	await mum.getByRole('button', { name: 'Set a password' }).click();
 	await expect(mum.getByLabel('Current password')).toHaveCount(0);
 	await mum.getByLabel('New password', { exact: true }).fill(first);
 	await mum.getByLabel('Confirm new password').fill(first);
 	await mum.getByRole('button', { name: 'Set password' }).click();
 	await expect(mum.getByText('Password set', { exact: false })).toBeVisible();
+	await expect(keys.locator('code.key')).toHaveCount(0);
+	await expect(keys.getByTestId('api-key')).toHaveCount(0);
 	const back = await fresh(browser);
 	await back.goto('/login');
 	await back.getByLabel('Name').fill('Mum');
@@ -337,6 +459,8 @@ test('the owner sets up single sign-on in Settings, and the sign-in page offers 
 	await form.getByLabel('Client ID').fill('holyarrs');
 	await form.getByLabel('Client secret').fill(`${owner().password}-client`);
 	await expect(form.getByLabel('Callback address')).toHaveValue(/\/api\/v1\/auth\/oidc\/callback$/);
+	await expect(form.getByTestId('sso-ask-email')).not.toBeChecked();
+	await form.getByText('Ask for the email too').click();
 	// Saving needs the password with it.
 	await form.getByLabel('Your HolyArrs password').fill('not it');
 	await form.getByRole('button', { name: 'Save' }).click();
@@ -347,6 +471,7 @@ test('the owner sets up single sign-on in Settings, and the sign-in page offers 
 	await expect(form.getByLabel('Client secret')).toHaveValue('');
 	// The secret typed before the wrong password was saved with the right one.
 	await expect(form.getByText('A secret is saved; it is never shown.')).toBeVisible();
+	await expect(form.getByTestId('sso-ask-email')).toBeChecked(); // as the server answered
 
 	const visitor = await fresh(browser);
 	await visitor.goto('/login');

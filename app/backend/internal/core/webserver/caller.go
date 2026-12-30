@@ -12,13 +12,13 @@ import (
 // route needs exactly one scope, so the route table decides it and the
 // OpenAPI spec publishes it.
 const (
-	ScopeHealthRead = "health_read"  // only the health state feed, for monitoring companions
-	ScopeMetrics    = "metrics_read" // only /metrics, counts for Prometheus
+	ScopeHealthRead = "health_read"   // only the health state feed, for monitoring companions
+	ScopeMetrics    = "metrics_read"  // only /metrics, counts for Prometheus
 	ScopeCalendar   = "calendar_read" // only the calendar feed, for calendar apps
-	ScopeRead       = "read"         // look: the GET routes that hand out no secrets, plus the health state feed
-	ScopeWrite      = "write"        // change: every other route but the admin ones and the controls
-	ScopeAdmin      = "admin"        // people, invites, ask limits, API keys, password and two-factor, sign-in settings, restore
-	ScopeControl    = "control"      // the controls: part switches, stages, linked apps, whole-app restart and shut down
+	ScopeRead       = "read"          // look: the GET routes that hand out no secrets, plus the health state feed
+	ScopeWrite      = "write"         // change: every other route but the admin ones and the controls
+	ScopeAdmin      = "admin"         // people, invites, ask limits, API keys, password and two-factor, sign-in settings, restore
+	ScopeControl    = "control"       // the controls: part switches, stages, linked apps, whole-app restart and shut down
 	// ScopeAll is what every key made before scopes holds: read, write and
 	// admin together (every route but the controls).
 	ScopeAll = "all"
@@ -41,6 +41,12 @@ type Caller struct {
 	CSRF   string
 	Role   string
 	Perms  []Perm
+	// OwnerHere is true for the owner on the requests address, where Role
+	// says member. It gives no rights: only the owner's own account and
+	// their own choices read it, through IsOwner.
+	OwnerHere bool `json:"-"`
+	// LessHere is true for anyone the requests address takes rights from.
+	LessHere bool `json:"-"`
 	// TwoFactor says two-factor sign-in is on for this person.
 	TwoFactor bool
 	// MustTwoFactor is set for an admin without two-factor sign-in when the
@@ -85,6 +91,10 @@ type Caller struct {
 	// plugin's scopes.
 	PageViewer bool
 }
+
+// IsOwner says the person is the owner, also where they count as a member.
+// Ask Has whether they may do something.
+func (c Caller) IsOwner() bool { return c.Role == RoleOwner || c.OwnerHere }
 
 type callerKey struct{}
 

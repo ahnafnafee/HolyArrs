@@ -35,6 +35,13 @@ func TestOldAppProwlarrSides(t *testing.T) {
 			a.id = num(f.arrOK(a.key, "POST", path(a), jsonOf(a.sent), 201).(map[string]any)["id"])
 		}
 		add(son)
+		// A pack ratio set in HolyArrs, which Prowlarr never sends.
+		if err := f.s.Write(t.Context(), func(tx *sql.Tx) error {
+			_, err := tx.Exec(`UPDATE sources SET limits = json_set(limits, '$.seed_goal.pack_ratio', 3) WHERE id = ?`, son.id)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
 		add(rad)
 		source := son.id
 		if folded {
@@ -52,6 +59,13 @@ func TestOldAppProwlarrSides(t *testing.T) {
 		if g := src.Limits.SeedGoal; g == nil || g.PackMinutes == nil || *g.PackMinutes != 240 {
 			t.Errorf("the movies push dropped the season pack time: %+v", g)
 		}
+		packRatio := func(when string) {
+			t.Helper()
+			if g := f.mustSource(source).Limits.SeedGoal; g == nil || g.PackRatio == nil || *g.PackRatio != 3 {
+				t.Errorf("%s dropped the pack ratio: %+v", when, g)
+			}
+		}
+		packRatio("the movies push")
 		if !slices.Equal(src.Categories["tv"], []int{5030}) || !slices.Equal(src.Categories["movie"], []int{2040}) {
 			t.Errorf("categories: %v", src.Categories)
 		}
@@ -93,6 +107,7 @@ func TestOldAppProwlarrSides(t *testing.T) {
 		// A rename reaches the Source from whichever app writes first.
 		son.sent["name"] = "Lab 2 (Prowlarr)"
 		put(son)
+		packRatio("the shows push")
 		reads("after a rename", son)
 		reads("after a rename", rad)
 		rad.sent["name"] = "Lab 2 (Prowlarr)"

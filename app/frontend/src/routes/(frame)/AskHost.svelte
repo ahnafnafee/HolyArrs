@@ -19,7 +19,7 @@
 			danger = asking.now.danger;
 			center = !!asking.now.center;
 			open = true;
-		}
+		} else open = false; // Answered elsewhere, or taken back by the one who asked.
 	});
 	function done(yes: boolean) {
 		open = false;

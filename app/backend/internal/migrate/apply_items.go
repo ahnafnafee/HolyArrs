@@ -51,19 +51,28 @@ func (r *run) neverAdd(it Item) (string, string) {
 	return result(err, ResCreated, "added to the Never-add list")
 }
 
-// A moved Source or Downloader is always created paused and without
-// local-network reach, whatever its keys: the owner checks each one, turns
-// on "reach the local network" where it belongs, and resumes it. The
-// link-local and metadata refusal of the dial policies stays either way.
+// A moved Source or Downloader is always created paused, whatever its keys:
+// the owner checks each one and resumes it. A Source gets no local-network
+// reach; a Downloader at a local address does. The link-local and metadata
+// refusal of the dial policies stays either way.
 func (r *run) source(it Item) (string, string) {
 	s := it.Source
 	if r.id("SELECT id FROM sources WHERE name = ? COLLATE NOCASE", it.Name) != 0 {
+		if r.otherSeedGoal(it, "name = ? COLLATE NOCASE", it.Name) {
+			return ResAlready, "a Source with this name is here; the old app's seeding goal is not brought over"
+		}
 		return ResAlready, "a Source with this name is here"
 	}
-	if r.sameSource(s) != "" {
+	if name := r.sameSource(s); name != "" {
+		if r.otherSeedGoal(it, "name = ?", name) {
+			return ResAlready, "a Source at this address is already there, kept; the old app's seeding goal is not brought over"
+		}
 		return ResAlready, "a Source at this address is already there, kept"
 	}
 	if name := r.sameIndexerHere(it); name != "" {
+		if r.otherSeedGoal(it, "name = ?", name) {
+			return ResAlready, "the same as " + name + ", a Source that is here; the old app's seeding goal is not brought over"
+		}
 		return ResAlready, "the same as " + name + ", a Source that is here"
 	}
 	what := s.Format + " at " + s.URL + ", paused until you check and resume it"
@@ -73,7 +82,16 @@ func (r *run) source(it Item) (string, string) {
 	local := false
 	prio := s.Priority
 	in := sources.Input{Name: it.Name, Format: s.Format, Protocol: s.Protocol, URL: s.URL, Kinds: s.Kinds, Categories: s.Categories,
-		MinSeeders: s.MinSeeders, MultiLanguages: s.MultiLanguages, UseFor: s.UseFor, Priority: &prio, AllowLocal: &local}
+		MinSeeders: s.MinSeeders, MultiLanguages: s.MultiLanguages, UseFor: s.UseFor, Limits: s.Limits, Priority: &prio, AllowLocal: &local}
+	if s.SeedGoal != nil {
+		// Added to any limits already set, not put in their place.
+		limits := domain.SourceLimits{}
+		if in.Limits != nil {
+			limits = *in.Limits
+		}
+		limits.SeedGoal = s.SeedGoal
+		in.Limits = &limits
+	}
 	if key := r.prowlarrKey(s.URL); key != "" {
 		in.APIKey = key
 		what += "; uses the key of the Prowlarr you imported from"
@@ -104,6 +122,9 @@ func (r *run) downloader(it Item) (string, string) {
 		if added := r.addKindCategoriesTo(d, have.ID); added != "" {
 			unseen += "; " + added
 		}
+		if added := r.fillKey(it.Key, have.ID); added != "" {
+			unseen += "; " + added
+		}
 		if filled := r.fillEmptyMaps(it.Key, d, maps); filled != "" {
 			return ResAlready, "a Downloader at this address is here; " + filled + unseen
 		}
@@ -127,6 +148,12 @@ func (r *run) downloader(it Item) (string, string) {
 	if len(dropped) > 0 {
 		what += "; not imported (they lead into the HolyArrs config folder): " + clip(strings.Join(dropped, ", "), 500)
 	}
+	// The key typed for reading this same app is carried over, so Resume is all
+	// that is left.
+	c, secret := r.downloaderKey(d)
+	if secret != "" {
+		what += "; keeps the " + keptSecretWord(c) + " you typed to read it"
+	}
 	what += unseen
 	if r.dry {
 		return ResCreate, what
@@ -141,17 +168,11 @@ func (r *run) downloader(it Item) (string, string) {
 		CategoryShows: d.CategoryShows, CategoryMovies: d.CategoryMovies, CategoryMusic: d.CategoryMusic, CategoriesImported: cats,
 		PathMap: maps, AfterImport: "leave", State: "disabled", Username: d.Username, ClearFinished: true, Writable: true}
 	// an address on this machine or the local network is where the old
-	// app reached it, so it may be reached there from the start; the key typed
-	// for reading this same app is carried over and it is not paused.
+	// app reached it, so it may be reached there once resumed.
 	local, _ := sources.BridgeIsLocal(r.ctx, d.URL)
-	c, secret := r.downloaderKey(d)
 	row.AllowLocal = local || (secret != "" && c.AllowLocalNetwork)
 	if secret != "" {
-		row.State = "ok"
-		if row.Username == "" {
-			row.Username = clip(c.Username, 100)
-		}
-		what = strings.Replace(what, "paused until you check and resume it", "uses the key you typed to read it", 1)
+		row.Username = keptUser(d.Adapter, row.Username, c)
 	}
 	err := r.m.Store.Write(r.ctx, func(tx *sql.Tx) error {
 		if secret != "" {
@@ -496,7 +517,7 @@ func (r *run) createAsk(it Item, row *domain.Ask, by int64, asked time.Time, exp
 		if _, err = tx.Exec("INSERT INTO ask_people (ask_id, user_id, asked_at, counted) VALUES (?, ?, ?, 0)", id, by, database.FormatTime(asked)); err != nil {
 			return err
 		}
-		baseline, _ := json.Marshal(askBaseline{UserID: by, AskedAt: database.FormatTime(asked), UserFingerprint: askerFP})
+		baseline, _ := json.Marshal(askBaseline{UserID: by, AskedAt: database.FormatTime(asked), UserFingerprint: askerFP, State: row.State})
 		return r.markTx(tx, it.Key, "ask", id, "", string(baseline))
 	})
 	return id, err
@@ -508,10 +529,9 @@ func (r *run) ask(it Item) (string, string) {
 		return ResSkipped, "its part is off"
 	}
 	tmdb := a.IDs["tmdb"]
-	existing := r.id(`SELECT id FROM asks WHERE kind = ? AND four_k = ? AND state IN ('asked', 'approved') AND (ref = ? OR (tmdb_id != '' AND tmdb_id = ?))`, a.Kind, a.FourK, a.Ref, tmdb)
 	var titleID int64
 	if a.Kind == "movie" {
-		titleID, _ = library.TitleByTMDB(r.ctx, r.m.Store.Read(), tmdb)
+		titleID, tmdb = r.askedMovie(tmdb)
 	} else {
 		titleID, _ = library.ShowByIDs(r.ctx, r.m.Store.Read(), a.IDs)
 	}
@@ -526,6 +546,7 @@ func (r *run) ask(it Item) (string, string) {
 			note = strings.TrimSpace(note + "; asked by " + a.ByName + " in " + a.App)
 		}
 	}
+	existing := r.askHere(it.Key, a, by, tmdb)
 	if existing != 0 {
 		expectedAskFP, askIdentityErr := askIdentity(r.ctx, r.m.Store.Read(), existing)
 		expectedUserFP, userIdentityErr := r.expectedUserIdentity(a.By, by)
@@ -602,6 +623,27 @@ func (r *run) ask(it Item) (string, string) {
 	}
 	note = strings.Trim(note, "; ")
 	what := map[string]string{"asked": "waiting", "approved": "approved", "available": "done"}[state]
+	row := domain.Ask{Kind: a.Kind, TMDBID: tmdb, Name: it.Name, State: state, Note: clip(note, 300),
+		Ref: a.Ref, SourceIDs: a.IDs, Seasons: append([]int{}, a.Seasons...), Albums: []domain.AskAlbum{}, FourK: a.FourK}
+	if a.Kind == "movie" {
+		row.Seasons = []int{}
+	}
+	requests.ImportedQuality(&row)
+	if titleID != 0 {
+		row.TitleID = &titleID
+	}
+	if a.Kind == "show" && state == "approved" {
+		// Everything it asked for is on file: finished here too, with no
+		// "Ready to watch" for something that came with the move.
+		ready, err := requests.ShowIn(r.ctx, r.m.Store.Read(), row)
+		if err != nil {
+			return ResFailed, err.Error()
+		}
+		if ready {
+			state, row.State = "available", "available"
+			what = "done"
+		}
+	}
 	if r.dry {
 		if by < 0 {
 			return ResCreate, what + ", by the new person"
@@ -619,15 +661,7 @@ func (r *run) ask(it Item) (string, string) {
 	if timeErr != nil {
 		return ResFailed, "the import's stable request time was not found: " + timeErr.Error()
 	}
-	row := domain.Ask{Kind: a.Kind, TMDBID: tmdb, Name: it.Name, State: state, AskedBy: by, AskedAt: asked, Note: clip(note, 300),
-		Ref: a.Ref, SourceIDs: a.IDs, Seasons: append([]int{}, a.Seasons...), Albums: []domain.AskAlbum{}, FourK: a.FourK}
-	if a.Kind == "movie" {
-		row.Seasons = []int{}
-	}
-	requests.ImportedQuality(&row)
-	if titleID != 0 {
-		row.TitleID = &titleID
-	}
+	row.AskedBy, row.AskedAt = by, asked
 	r.askDetails(&row)
 	var decidedBy int64
 	var expectedDeciderFP string
@@ -727,27 +761,4 @@ func (r *run) prowlarrKey(addr string) string {
 		return ""
 	}
 	return c.APIKey
-}
-
-// downloaderKey is the kept read credential of the SABnzbd or qBittorrent
-// at d's address (same scheme, host and port) and its secret: the API key
-// for SABnzbd, the password for qBittorrent. "" when none matches.
-func (r *run) downloaderKey(d *DownloaderPlan) (secretsfile.MoveCredential, string) {
-	kind := map[string]Kind{"sabnzbd": SABnzbd, "qbittorrent": QBittorrent}[d.Adapter]
-	if r.m.Secrets == nil || kind == "" || originOf(d.URL) == "" {
-		return secretsfile.MoveCredential{}, ""
-	}
-	c, _, ok, err := secretsfile.ReadMoveCredentialAt(r.ctx, r.m.Store, r.m.Secrets, string(kind), d.URL)
-	if err != nil || !ok {
-		if c, ok, err = secretsfile.ReadMoveCredential(r.ctx, r.m.Store, r.m.Secrets, string(kind)); err != nil || !ok {
-			return secretsfile.MoveCredential{}, ""
-		}
-	}
-	if originOf(c.Address) != originOf(d.URL) {
-		return secretsfile.MoveCredential{}, ""
-	}
-	if kind == QBittorrent {
-		return c, c.Password
-	}
-	return c, strings.TrimSpace(c.APIKey)
 }

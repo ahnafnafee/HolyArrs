@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A generated stand-in tile with initials, shown when art is missing.
 	import { inkOn, placeholderHue, placeholderText } from '../core/art-placeholder.ts';
+	import { pauseOffscreen } from './lazy-art.ts';
 
 	let {
 		name,
@@ -23,7 +24,7 @@
 	const ink = $derived(inkOn(color));
 </script>
 
-<span class="aph {shape}" class:inline class:loading class:tinted={!!ink} class:ink-dark={ink === 'dark'} class:ink-light={ink === 'light'} style:--h={hue} style:--c={ink ? color : undefined} style:width={inline ? size : undefined} aria-hidden="true" data-testid="art-placeholder">
+<span class="aph {shape}" class:inline class:loading class:tinted={!!ink} class:ink-dark={ink === 'dark'} class:ink-light={ink === 'light'} style:--h={hue} style:--c={ink ? color : undefined} style:width={inline ? size : undefined} aria-hidden="true" data-testid="art-placeholder" use:pauseOffscreen={loading}>
 	{#if text}<span class="t" class:long={text.length > 2}>{text}</span>{/if}
 </span>
 
@@ -50,6 +51,8 @@
 		background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .08) 50%, transparent 70%);
 		background-size: 200% 100%; animation: aph-sweep 1.6s ease-in-out infinite;
 	}
+	/* data-off comes from pauseOffscreen, not the markup. */
+	.loading:global([data-off])::after { animation-play-state: paused; }
 	@keyframes aph-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 	@media (prefers-reduced-motion: reduce) { .loading::after { animation: none; } }
 </style>

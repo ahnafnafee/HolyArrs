@@ -21,7 +21,7 @@ func TestPicksLimit_CountsChosenNotYetSent(t *testing.T) {
 	exec(t, f, `UPDATE sources SET limits = '{"grabs_per_window":1,"window_seconds":3600}'`)
 	addRelease(t, f, "Other.Movie.2024.1080p.WEB-DL-X", "chosen")
 	runKind(t, f, &Searcher{Store: f.s}, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: f.slotID}, nil)
-	if got := relByName(t, f, web1080); got.State != "passed_over" {
+	if got := relByName(t, f, web1080); got.State != "held" {
 		t.Fatalf("release %s: the chosen one was not counted", got.State)
 	}
 }

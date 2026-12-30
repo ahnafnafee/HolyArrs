@@ -104,10 +104,15 @@ func setSimklOn(ctx context.Context, s *database.Store, person int64, on bool) e
 	})
 }
 
-// markSimklSeen keeps stamp under key for person.
-func markSimklSeen(ctx context.Context, s *database.Store, person int64, key, stamp string) error {
+// markSimklSeen keeps the text of each key in seen for person; nil drops the
+// key. Someone who signed out since keeps nothing: a new sign-in starts over.
+func markSimklSeen(ctx context.Context, s *database.Store, person int64, seen map[string]any) error {
+	raw, err := json.Marshal(seen)
+	if err != nil {
+		return err
+	}
 	return s.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "UPDATE simkl_people SET seen = json_set(seen, '$.\"'||?||'\"', ?) WHERE user_id = ?", key, stamp, person)
+		_, err := tx.ExecContext(ctx, "UPDATE simkl_people SET seen = json_patch(seen, ?) WHERE user_id = ? AND tokens_secret IS NOT NULL", string(raw), person)
 		return err
 	})
 }

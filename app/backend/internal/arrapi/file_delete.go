@@ -29,6 +29,11 @@ func (h *handler) episodeFile(w http.ResponseWriter, r *http.Request) {
 	}
 	eps, err := h.episodesWhere(ctx, "id IN "+idList(items))
 	if err == nil {
+		// Asked for by id it answers even when it reads as missing elsewhere:
+		// a repair tool looks its file up to delete it.
+		for i := range eps {
+			eps[i].EpisodeFileID = id
+		}
 		err = h.withFiles(ctx, eps)
 	}
 	if err != nil {
@@ -90,7 +95,7 @@ func (h *handler) deleteMovieFile(w http.ResponseWriter, r *http.Request) {
 		message(w, http.StatusConflict, filesOff)
 		return
 	}
-	_, err = h.Library.RemoveFileOf(ctx, movie, id, library.RemoveChoice{DeleteFiles: true}, true, actor(r))
+	_, err = h.Library.RemoveMovieFile(ctx, movie, id, actor(r))
 	h.answerFileDelete(w, id, err)
 }
 

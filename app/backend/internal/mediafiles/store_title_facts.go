@@ -39,8 +39,8 @@ func TitleActivity(ctx context.Context, db database.Lister, titleID int64) (*tim
 // TitleSize sums the size of every file kept for a title, across all its
 // Versions, for the Library's size column.
 func TitleSize(ctx context.Context, db database.Lister, titleID int64) (int64, error) {
-	rows, err := db.QueryContext(ctx, `SELECT COALESCE(SUM(size), 0) FROM files
-		WHERE state = 'present' AND version_id IN (SELECT id FROM versions WHERE title_id = ?)`, titleID)
+	rows, err := db.QueryContext(ctx, `SELECT COALESCE(SUM(f.size), 0) FROM files f JOIN versions v ON v.id = f.version_id JOIN titles t ON t.id = v.title_id
+		WHERE f.state = 'present' AND (f.role != 'main' OR `+MainMediaSQL+`) AND v.title_id = ?`, titleID)
 	if err != nil {
 		return 0, err
 	}

@@ -6,6 +6,7 @@
 	import { api, ApiError, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { session } from '../core/session.svelte.ts';
 
 	let {
@@ -65,7 +66,7 @@
 			const p = await api.post<RemovePlan>(`/titles/${titleId}/delete`, body(true));
 			plan = p;
 			if (files && p.kept.length) {
-				error = p.kept.map((f) => `${f.path}: ${f.why}`).join('\n');
+				error = p.kept.map((f) => `${f.path}: ${serverWords(f.why)}`).join('\n');
 				toasts.push(t('mediafiles.delete.stay'), 'warn', { body: error });
 				ondone(p);
 				return;
@@ -116,7 +117,7 @@
 				{/if}
 				{#if plan.kept.length}
 					<details class="sd-files"><summary>{t(plan.kept.length === 1 ? 'mediafiles.showDelete.staysOne' : 'mediafiles.showDelete.staysMany', { n: plan.kept.length })}</summary>
-						<ul>{#each plan.kept as f (f.file_id)}<li class="mono">{f.path} <span class="muted">({f.why})</span></li>{/each}</ul>
+						<ul>{#each plan.kept as f (f.file_id)}<li class="mono">{f.path} <span class="muted">({serverWords(f.why)})</span></li>{/each}</ul>
 					</details>
 				{/if}
 			{/if}

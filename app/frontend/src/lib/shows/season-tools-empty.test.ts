@@ -33,6 +33,14 @@ describe('Season tools for a season with no files', () => {
 		expect(render(SeasonToolsSheet, { props: { open: true, titleId: 1, season: 1, episodes: [two], ondelete: () => {} } }).body).toMatch(/class="st-del[ "]/);
 		expect(render(SeasonToolsSheet, { props: { open: true, titleId: 1, season: 1, episodes: [], ondelete: () => {} } }).body).not.toMatch(/class="st-del[ "]/);
 	});
+	it('offers search names for a numbered season only, and only to someone who may change them', () => {
+		const row = (season: number, names?: { name: string; first?: number }[]) => render(SeasonToolsSheet, { props: { open: true, mode: 'files', titleId: 1, season, episodes: [ep(1, null)], names } }).body;
+		expect(row(3, [{ name: 'Big Bang Mission' }])).toContain('Big Bang Mission');
+		expect(row(4, [{ name: 'Big Bang Mission', first: 12 }])).toContain('Big Bang Mission (from 12)');
+		expect(row(3, [])).toContain('data-testid="season-names"');
+		expect(row(0, [])).not.toContain('data-testid="season-names"');
+		expect(row(3)).not.toContain('data-testid="season-names"');
+	});
 	it('puts the empty note on one full-width line', () => {
 		const { body } = render(SeasonToolsSheet, { props: { open: true, mode: 'files', titleId: 1, season: 1, episodes: [ep(1, null)] } });
 		expect(body).toMatch(/<li class="st-empty[^"]*"/);

@@ -137,17 +137,26 @@ func droppable(span string, group bool) bool {
 	return group && span[0] == '[' && !strings.ContainsAny(inner, " ._") && strings.IndexFunc(inner, unicode.IsLetter) >= 0
 }
 
+// nativeHead is a release name up to its first "(", cleaned, and whether the
+// whole name has letters of another script.
+func nativeHead(name string) (string, bool) {
+	head, _, _ := strings.Cut(name, "(")
+	return releasename.CleanName(head), strings.IndexFunc(name, func(c rune) bool { return c > unicode.MaxLatin1 && unicode.IsLetter(c) }) >= 0
+}
+
 // nativeThenSubtitle matches "<name in another script> <subtitle>", as in
 // "ケルベロス 地獄の番犬 Kerberos Panzer Cops (1991)": one of the Title's
 // names in a non-Latin script followed by the part after the colon of another.
-func nativeThenSubtitle(t *TitleRef, name string) bool {
-	head, _, _ := strings.Cut(name, "(")
-	clean := releasename.CleanName(head)
+// clean is the release name up to its first "(", cleaned.
+func nativeThenSubtitle(t *TitleRef, clean string) bool {
 	names := append([]string{t.Name}, t.Aliases...)
 	for _, native := range names {
-		a := releasename.CleanName(native)
+		if strings.IndexFunc(native, func(r rune) bool { return unicode.IsLetter(r) && !unicode.Is(unicode.Latin, r) }) < 0 {
+			continue
+		}
+		a := releasename.NameForms(native)[0] // its clean name, kept: a search asks this of the whole library
 		rest, ok := strings.CutPrefix(clean, a+" ")
-		if !ok || a == "" || strings.IndexFunc(a, func(r rune) bool { return unicode.IsLetter(r) && !unicode.Is(unicode.Latin, r) }) < 0 {
+		if !ok || a == "" {
 			continue
 		}
 		if slices.ContainsFunc(names, func(n string) bool {

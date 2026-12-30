@@ -390,9 +390,17 @@ func (s *Service) finishRename(ctx context.Context, stepID, fileID int64, from, 
 		}
 	}
 	var f mediafiles.File
+	left := "" // the movie or album folder this File took along to a new name
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
 		if err := database.Get(ctx, tx, "files", fileID, &f); err != nil {
 			return err
+		}
+		if strings.Contains(strings.ToLower(f.RelativePath+toRel), "{edition-") { // a tag in the new name is our own
+			info := mediafiles.WithEdition(f.RelativePath, f.MediaInfo)
+			if _, err := tx.Exec(`UPDATE files SET media_info = json_set(CASE WHEN ?1 != '' THEN json_set(media_info, '$.edition', ?1) ELSE media_info END,
+				'$.edition_source', ?2) WHERE id = ?3`, info["edition"], info["edition_source"], fileID); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec("UPDATE files SET relative_path = ?, updated_at = ?, updated_by = ? WHERE id = ?",
 			toRel, database.FormatTime(s.now()), ActorText(by), fileID); err != nil {
@@ -404,9 +412,13 @@ func (s *Service) finishRename(ctx context.Context, stepID, fileID int64, from, 
 		// grouped one; a season folder made inside a show's is neither.
 		if od, nd := path.Dir(f.RelativePath), path.Dir(toRel); od != nd && (path.Base(od) == path.Base(nd) || path.Dir(od) == path.Dir(nd) || path.Dir(od) == "." && !strings.HasPrefix(nd, od+"/")) {
 			// A show's folder moves only by its own folder step.
-			if _, err := tx.Exec(`UPDATE versions SET folder_name = ? WHERE id = ? AND folder_name = ?
-				AND title_id NOT IN (SELECT id FROM titles WHERE kind = 'show')`, nd, f.VersionID, od); err != nil {
+			res, err := tx.Exec(`UPDATE versions SET folder_name = ? WHERE id = ? AND folder_name = ?
+				AND title_id NOT IN (SELECT id FROM titles WHERE kind = 'show')`, nd, f.VersionID, od)
+			if err != nil {
 				return err
+			}
+			if n, _ := res.RowsAffected(); n > 0 {
+				left = filepath.Join(root, filepath.FromSlash(od))
 			}
 		}
 		_, err := tx.Exec("UPDATE rename_steps SET state = 'done', error = NULL WHERE id = ?", stepID)
@@ -416,10 +428,18 @@ func (s *Service) finishRename(ctx context.Context, stepID, fileID int64, from, 
 		return err
 	}
 	var titleID int64
-	_ = s.Store.Read().QueryRowContext(ctx, "SELECT title_id FROM versions WHERE id = ?", f.VersionID).Scan(&titleID)
+	var kind string
+	_ = s.Store.Read().QueryRowContext(ctx, "SELECT t.id, t.kind FROM versions v JOIN titles t ON t.id = v.title_id WHERE v.id = ?", f.VersionID).Scan(&titleID, &kind)
+	if album := leftAlbum(f.RelativePath, toRel); left == "" && kind == "artist" && album != "" {
+		left = filepath.Join(root, filepath.FromSlash(album))
+	}
+	data := map[string]any{"file_id": fileID, "from": f.RelativePath, "to": toRel, "slot_ids": f.SlotIDs}
+	if left != "" {
+		data["old_folder"] = left
+	}
 	s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventRenamed, TitleID: &titleID,
 		Summary: "Renamed " + path.Base(f.RelativePath) + " to " + path.Base(toRel),
-		Data:    map[string]any{"file_id": fileID, "from": f.RelativePath, "to": toRel, "slot_ids": f.SlotIDs}, GroupKey: GroupKey(titleID)})
+		Data:    data, GroupKey: GroupKey(titleID)})
 	return nil
 }
 
@@ -612,6 +632,7 @@ func (s *Service) handleRename(ctx context.Context, r *jobs.Run) error {
 			}
 		}
 		plan = sub
+		keepSharedSound(plan, &planRows{}) // a copy that was not picked may need it
 	}
 	n, err := s.applyRenameLocked(ctx, plan, r.Job.ID, by, func(done, total int) {
 		_ = r.Progress(ctx, float64(done)/float64(total), "")

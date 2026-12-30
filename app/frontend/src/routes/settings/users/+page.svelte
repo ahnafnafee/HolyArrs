@@ -14,41 +14,22 @@
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import { formOpenings } from '#lib/ui/sheet-form.ts';
 	import MoreOptions from '#lib/ui/MoreOptions.svelte';
-	import { choosePreset, presetOf, presetOptions, tickPerm, type Mix, Sessions, AppTokens, UserMediaLink, DeletePersonAsk, focusAfterAsk, InviteLinks, InviteMediaPicker, NewPeopleCard, PermLine, type NewPeople, type Invite, kidLabel, ratingChoices } from '#lib/accounts/index.ts';
+	import { choosePreset, presetOf, presetOptions, tickPerm, type Mix, Sessions, AppTokens, UserMediaLink, DeletePersonAsk, focusAfterAsk, InviteLinks, InviteMediaPicker, NewPeopleCard, PermLine, PersonEmail, type NewPeople, type Invite, kidLabel, ratingChoices, defaults, issuerHost, type User } from '#lib/accounts/index.ts';
 	import type { AskSettings, LimitKind, LimitRow, PersonQualities, QualityLine } from '#lib/requests/index.ts';
-	import { PersonFolders, QualityPicker, kindAsks, limitValue } from '#lib/requests/index.ts';
+	import { PersonFolders, QualityPicker, kindAsks, limitBody } from '#lib/requests/index.ts';
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { to } from '#lib/core/paths.ts';
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { partOff } from '#lib/mediafiles/index.ts';
-	import { session, type Perm, type Role } from '#lib/core/session.svelte.ts';
+	import { session, type Perm } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { shownPerson } from '#lib/core/plain.ts';
 	import { ago } from '#lib/core/format.ts';
 	import { HiddenCard } from '#lib/discover/index.ts';
-
-	interface User {
-		id: number;
-		name: string;
-		role: Role;
-		state: 'active' | 'disabled' | 'locked';
-		perms: Perm[];
-		two_factor: boolean;
-		password: boolean;
-		links: { provider: string; name: string }[];
-		sso_links?: { kind: 'oidc' | 'forward_auth'; issuer: string; name: string }[];
-		created_at: string;
-		avatar?: string | null;
-		last_seen_at?: string;
-		max_rating?: string;
-		rating_country?: string;
-		off_reason?: string;
-		hidden_parts?: string[];
-		personal_view?: boolean;
-	}
 
 	const permWord = $derived<Record<Perm, string>>({
 		ask: t('settings.users.permAsk'),
@@ -61,10 +42,6 @@
 		settings: t('settings.users.permSettings'),
 		save_files: t('settings.users.permSaveFiles')
 	});
-	const defaults: Record<'admin' | 'member', Perm[]> = {
-		admin: ['ask', 'ask_four_k', 'auto_approve', 'auto_approve_shows', 'approve', 'manage_library'],
-		member: ['ask']
-	};
 	// What new people start with, set in the New people card; the invite form opens with it.
 	let newPeople = $state<NewPeople>({ perms: [...defaults.member], options: ['ask', 'ask_four_k', 'auto_approve', 'auto_approve_shows', 'auto_approve_four_k'], to_change: 0 });
 	const memberDefaults = $derived(newPeople.perms.filter((p) => session.can(p)));
@@ -138,8 +115,11 @@
 	let editMax = $state('');
 	let editHidden = $state<string[]>([]);
 	let editPersonal = $state(false);
+	let editEmail = $state('');
+	let emailError = $state('');
 	let saving = $state(false);
 	let editOpen = $state(false);
+	const edits = formOpenings(() => editOpen, () => [editRole, editPerms, editMax, editHidden, editPersonal, editLimits, editQualities, editFolders, editEmail]);
 
 	const isOwner = $derived(session.s.role === 'owner');
 	// Only the owner may invite another admin.
@@ -152,7 +132,8 @@
 
 	async function load() {
 		try {
-			const [u, i] = await Promise.all([api.get<{ users: User[]; perms: Perm[]; new_people?: NewPeople }>('/users'), api.get<{ invites: Invite[] }>('/users/invites')]);
+			// Limits load alongside, so each person's weekly line is there when the rows first show.
+			const [u, i] = await Promise.all([api.get<{ users: User[]; perms: Perm[]; new_people?: NewPeople }>('/users'), api.get<{ invites: Invite[] }>('/users/invites'), loadLimits()]);
 			users = u.users;
 			allPerms = u.perms;
 			if (u.new_people) {
@@ -161,7 +142,6 @@
 				if (role === 'member' && !inviteOpen && !link) perms = [...memberDefaults];
 			}
 			invites = i.invites;
-			loadLimits();
 			hasData = true;
 			error = '';
 		} catch (e) {
@@ -172,7 +152,7 @@
 	}
 	// Settings search links to #inv-note: open the invite sheet so the layout can find and focus that field. The sheet moves focus to its first button when it opens, so put it on the note field once the dialog is showing.
 	function openInviteAtNote() {
-		inviteOpen = true;
+		openInvite();
 		let tries = 0;
 		const put = () => {
 			const el = document.getElementById('inv-note');
@@ -193,17 +173,17 @@
 	});
 
 	function loadLimits() {
-		api
+		if (session.can('settings')) api
+			.get<AskSettings>('/settings/asks')
+			.then((s) => (defaultsPerWeek = { movies: s.movies_per_week, shows: s.shows_per_week, music: s.music_per_week }))
+			.catch(() => {});
+		return api
 			.get<{ limits: LimitRow[]; lines?: { movie: QualityLine[]; show: QualityLine[] } }>('/ask-limits')
 			.then((r) => {
 				limits = Object.fromEntries(r.limits.map((l) => [l.user_id, l]));
 				qualityLines = r.lines ?? null;
 			})
-			.catch(() => (limits = {}));
-		if (session.can('settings')) api
-			.get<AskSettings>('/settings/asks')
-			.then((s) => (defaultsPerWeek = { movies: s.movies_per_week, shows: s.shows_per_week, music: s.music_per_week }))
-			.catch(() => {});
+			.catch(() => {}); // what was read before stays: an open sheet saves from it
 	}
 
 	function pickRole(r: 'admin' | 'member') {
@@ -224,21 +204,28 @@
 
 	// The invite form opens as a sheet from the header; People come first.
 	let inviteOpen = $state(false);
+	const invitations = formOpenings(() => inviteOpen);
+	function openInvite() {
+		invitations.opened();
+		making = false;
+		inviteOpen = true;
+	}
 
 	async function makeInvite(e: SubmitEvent) {
 		e.preventDefault();
 		making = true;
+		const sent = invitations.sent();
 		try {
 			const r = await api.post<{ path: string; max_uses: number }>('/users/invites', { role, perms, note: note.trim(), days, max_uses: uses, max_rating: maxRating, rating_country: 'US', hidden_parts: inviteHidden, ...(role === 'member' && mediaPick ? mediaPick : {}) });
 			link = location.origin + to(r.path);
 			linkOnce = r.max_uses === 1;
-			note = '';
-			inviteOpen = false;
+			if (sent.latest()) note = '';
+			if (sent.shown()) inviteOpen = false;
 			await load();
 		} catch (err) {
 			toasts.push(t('settings.users.inviteFailed'), 'fail', { body: message(err) });
 		} finally {
-			making = false;
+			if (sent.latest()) making = false;
 		}
 	}
 
@@ -266,7 +253,9 @@
 	let pwFor = $state<User | null>(null);
 	let pwNew = $state('');
 	let pwOpen = $state(false);
+	const passwords = formOpenings(() => pwOpen);
 	function openPassword(u: User) {
+		passwords.opened();
 		pwFor = u;
 		pwNew = '';
 		pwOpen = true;
@@ -275,10 +264,11 @@
 		e.preventDefault();
 		const u = pwFor;
 		if (!u) return;
+		const sent = passwords.sent();
 		try {
 			await api.post(`/users/${u.id}/password`, { password: pwNew });
 			toasts.push(t('settings.users.passwordSet', { name: u.name }), 'ok', { body: t('settings.users.signedOutEverywhere') });
-			pwOpen = false;
+			if (sent.shown()) pwOpen = false;
 		} catch (err) {
 			toasts.push(t('settings.users.passwordFailed'), 'fail', { body: message(err) });
 		}
@@ -290,6 +280,8 @@
 	}
 
 	function openEdit(u: User) {
+		edits.opened();
+		saving = false;
 		editing = u;
 		mixes['edit-preset'] = null;
 		said['edit-preset'] = '';
@@ -298,6 +290,8 @@
 		editMax = u.max_rating ?? '';
 		editHidden = [...(u.hidden_parts ?? [])];
 		editPersonal = !!u.personal_view;
+		editEmail = u.email ?? '';
+		emailError = '';
 		const l = limits[u.id];
 		editLimits = {
 			movies: l?.movies_per_week == null ? '' : String(l.movies_per_week),
@@ -310,45 +304,58 @@
 		editOpen = true;
 	}
 
-	async function put(u: User, body: Record<string, unknown>, done: string) {
-		saving = true;
+	async function put(u: User, body: Record<string, unknown>, done: string, latest = () => true) {
+		if (latest()) saving = true;
 		try {
 			await api.put(`/users/${u.id}`, body);
 			toasts.push(done, 'ok');
 			await load();
-			return true;
 		} catch (e) {
 			toasts.push(t('settings.users.couldntSave'), 'fail', { body: message(e) });
-			return false;
 		} finally {
-			saving = false;
+			if (latest()) saving = false;
 		}
 	}
 
 	async function saveEdit(e: SubmitEvent) {
 		e.preventDefault();
 		if (!editing) return;
-		const body: Record<string, unknown> = { perms: editPerms, max_rating: editRole === 'admin' ? '' : editMax, rating_country: 'US', hidden_parts: editHidden, personal_view: editPersonal };
+		const body: Record<string, unknown> = $state.snapshot({ perms: editPerms, max_rating: editRole === 'admin' ? '' : editMax, rating_country: 'US', hidden_parts: editHidden, personal_view: editPersonal });
 		if (isOwner) body.role = editRole;
 		const u = editing;
+		// Only when it was changed here: they may have saved another one meanwhile.
+		if (editEmail.trim() !== (u.email ?? '')) body.email = editEmail.trim();
+		const sent = edits.sent();
 		const row = limits[u.id];
-		if (row) {
-			// People who approve have no weekly limit to edit: their stored values go back as they are, beside the qualities.
-			const own = row.no_limit
-				? { movies_per_week: row.movies_per_week, shows_per_week: row.shows_per_week, music_per_week: row.music_per_week, qualities: editQualities, folders: editFolders }
-				: { movies_per_week: limitValue(editLimits.movies), shows_per_week: limitValue(editLimits.shows), music_per_week: limitValue(editLimits.music), qualities: editQualities, folders: editFolders };
-			if (Object.values(own).includes(undefined)) {
-				toasts.push(t('settings.users.limitInvalid'), 'fail', { body: t('settings.users.limitInvalidBody') });
-				return;
-			}
-			try {
-				await api.put(`/ask-limits/${u.id}`, own);
-			} catch (err) {
-				toasts.push(t('settings.users.couldntSave'), 'fail', { body: message(err) });
-				return;
-			}
+		const own = row ? $state.snapshot(limitBody(row, editLimits, editQualities, editFolders)) : null;
+		if (own === undefined) {
+			toasts.push(t('settings.users.limitInvalid'), 'fail', { body: t('settings.users.limitInvalidBody') });
+			return;
 		}
-		if (await put(u, body, t('settings.users.saved', { name: u.name }))) editOpen = false;
+		saving = true;
+		emailError = '';
+		try { // The person first: a wrong email is refused before anything is saved.
+			await api.put(`/users/${u.id}`, body);
+			if (u.email !== undefined && 'email' in body) u.email = String(body.email); // stored now, also when the next line fails
+			if (own) await api.put(`/ask-limits/${u.id}`, own);
+			toasts.push(t('settings.users.saved', { name: u.name }), 'ok');
+			await load();
+		} catch (err) {
+			if (err instanceof ApiError && err.body.code === 'email' && sent.shown()) {
+				emailError = message(err);
+				document.getElementById('edit-email')?.focus();
+				return;
+			}
+			toasts.push(t('settings.users.couldntSave'), 'fail', { body: message(err) });
+			void load(); // the person may be saved already
+			return;
+		} finally {
+			if (sent.latest()) saving = false;
+		}
+		if (sent.shown()) editOpen = false;
+		// The same person opened again before the answer: show what was saved, not what was there before.
+		const now = users.find((x) => x.id === u.id);
+		if (now && !saving && editing?.id === now.id && sent.reopened()) openEdit(now);
 	}
 
 	async function setState(u: User, state: 'active' | 'disabled') {
@@ -387,13 +394,6 @@
 
 	// The owner unlinks someone's single sign-on or trusted proxy identity; the sessions it made end with it.
 	const ssoWord = (k: string) => (k === 'oidc' ? t('settings.users.sso') : t('settings.users.proxy'));
-	const hostOf = (u: string) => {
-		try {
-			return new URL(u).host;
-		} catch {
-			return u;
-		}
-	};
 	async function unlinkSSO(u: User, l: { kind: string; issuer: string }) {
 		if (!(await ask(t('settings.users.confirmUnlink', { name: u.name, kind: ssoWord(l.kind) }), { yes: t('ui.ask.unlink'), danger: true }))) return;
 		const body: Record<string, unknown> = { kind: l.kind, issuer: l.issuer };
@@ -418,7 +418,7 @@
 
 <PageHeader title={t('core.settings.users.label')}>
 	{#snippet actions()}
-		{#if loaded && hasData}<Button icon="plus" variant="primary" type="button" onclick={() => (inviteOpen = true)}>{t('settings.users.invite')}</Button>{/if}
+		{#if loaded && hasData}<Button icon="plus" variant="primary" type="button" onclick={openInvite}>{t('settings.users.invite')}</Button>{/if}
 	{/snippet}
 </PageHeader>
 
@@ -464,7 +464,7 @@
 							<ul class="sso-links" data-testid="user-sso-links">
 								{#each u.sso_links as l (l.kind + l.issuer)}
 									<li class="xs muted">
-										<span>{l.kind === 'oidc' ? t('settings.users.ssoCap') : t('settings.users.proxyCap')}: <span class="mono">{hostOf(l.issuer)}</span>{#if l.name}, {l.name}{/if}</span>
+										<span>{l.kind === 'oidc' ? t('settings.users.ssoCap') : t('settings.users.proxyCap')}: <span class="mono">{issuerHost(l.issuer)}</span>{#if l.name}, {l.name}{/if}</span>
 										{#if isOwner}
 											<Button variant="secondary" type="button" onclick={() => unlinkSSO(u, l)} aria-label={t('settings.users.unlinkLabel', { kind: ssoWord(l.kind), name: u.name })}>{t('settings.users.unlink')}</Button>
 										{/if}
@@ -564,7 +564,7 @@
 	{/if}
 {/snippet}
 
-<Sheet bind:open={devOpen} title={devicesOf ? t('settings.users.devicesOf', { name: devicesOf.name }) : ''} size="md" onclose={() => (devicesOf = null)}>
+<Sheet bind:open={devOpen} title={devicesOf ? t('settings.users.devicesOf', { name: devicesOf.name }) : ''} placement="center" size="lg" onclose={() => (devicesOf = null)}>
 	{#if devicesOf}
 		<Sessions path="/users/{devicesOf.id}/sessions" name={devicesOf.name} />
 		<AppTokens path="/users/{devicesOf.id}/app-tokens" />
@@ -583,7 +583,7 @@
 	{#snippet footer()}<FormActions save={t('settings.users.setPasswordLabel')} form="user-password" disabled={!pwNew} oncancel={() => (pwOpen = false)} cancelLabel={t('settings.users.cancel')} />{/snippet}
 </Sheet>
 
-<Sheet bind:open={editOpen} title={editing ? t('settings.users.change2', { name: editing.name }) : ''} size="md" onclose={() => (editing = null)}>
+<Sheet bind:open={editOpen} title={editing ? t('settings.users.change2', { name: editing.name }) : ''} placement="center" size="lg" onclose={() => (editing = null)}>
 	{#if editing}
 		<form id="user-edit" onsubmit={saveEdit}>
 			{#if isOwner}
@@ -613,6 +613,9 @@
 					<legend class="label">{t('settings.users.personalView')}</legend>
 					<label class="checkline"><input type="checkbox" data-testid="edit-personal-view" bind:checked={editPersonal} /><span>{t('settings.users.personalViewText')}</span></label>
 				</fieldset>
+			{/if}
+			{#if editing.email !== undefined}
+				<PersonEmail bind:value={editEmail} bind:error={emailError} />
 			{/if}
 			{#if !requestsOff && limits[editing.id] && !limits[editing.id].no_limit}
 				<fieldset class="field" aria-describedby="limits-hint">
@@ -648,7 +651,7 @@
 	{#snippet footer()}<FormActions save={t('settings.users.save')} form="user-edit" busy={saving} oncancel={() => (editOpen = false)} cancelLabel={t('settings.users.cancel')} />{/snippet}
 </Sheet>
 
-<Sheet bind:open={inviteOpen} title={t('settings.users.invite')} size="md">
+<Sheet bind:open={inviteOpen} title={t('settings.users.invite')} placement="center" size="lg">
 	<div id="invite-card">
 		{#if uses === 1 && days !== 0}<p class="small muted" style="margin-bottom: var(--s-4)">{t('settings.users.oneTime')}</p>{/if}
 		<form class="invite" id="invite-form" onsubmit={makeInvite}>
@@ -762,10 +765,22 @@
 			white-space: nowrap;
 		}
 	}
-	.person,
-	.acts {
-		flex-wrap: wrap;
+	/* Two lines per person: who they are and what they may do, then their buttons under the name, so a long row of buttons never squeezes the words. */
+	li.person {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr);
+		gap: var(--s-3);
+		align-items: start;
 	}
+	li.person > :not(:first-child) {
+		grid-column: 2;
+	}
+	li.person > .acts {
+		flex-wrap: wrap;
+		justify-content: flex-start;
+		margin: 0;
+	}
+	@media (max-width: 600px) { li.person > .acts { grid-column: 1 / -1; } }
 	.limit-row {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -68,6 +68,10 @@ describe('search look rows', () => {
 		expect(rowStep(one(ev('ask_made'))).label).toBe('Asked');
 		expect(rowStep(one(ev('media_server_told'))).label).toBe('In media server');
 		expect(rowStep(one(ev('file_replaced'))).label).toBe('Upgraded');
+		// Left in the download app is never shown as Deleted, in the row or its details (#3360).
+		expect(rowStep(one(ev('download_removed', { Data: { delete_files: false, left: true } }))).label).toBe('Left in the download app');
+		expect(filterVerb(one(ev('download_removed', { Data: { delete_files: false, left: true } })), { word: 'x', icon: 'info', tone: 'ok' }).word).toBe('Left in the download app');
+		expect(rowStep(one(ev('download_removed'))).label).toBe('Deleted');
 		expect(rowStep(one(ev('title_added')), 'Added').label).toBe('Added');
 		expect(rowStep(dl(ev('import_done'), ev('download_finished'), ev('download_sent'))).label).toBe('Imported');
 		expect(rowStep(dl(ev('download_downloading'), ev('download_sent'))).label).toBe('Downloading');
@@ -122,10 +126,13 @@ describe('search look rows', () => {
 		expect(rowExtra(passed, rowStep(passed))).toBe(`1080p · ${note}`);
 		const decide = one(ev('needs_decision', { Data: { reason: 'nothing could be placed; look at the import plan' } }));
 		expect(rowExtra(decide, rowStep(decide))).toBe('Nothing could be placed');
+		// It waits for a choice (amber); only a real failure is red.
+		expect(rowStep(decide)).toMatchObject({ failed: true, needs: true });
 		const gone = one(ev('file_missing', { Data: {} }));
 		expect(rowExtra(gone, rowStep(gone))).toBe('File missing');
 		const placed = one(ev('import_failed', { Data: {} }));
 		expect(rowExtra(placed, rowStep(placed))).toBe('Nothing could be placed');
+		expect(rowStep(placed).needs).toBeUndefined();
 		const imp = dl(ev('import_done', { Data: { size_bytes: 2_000_000_000 } }), ev('download_sent'));
 		expect(rowExtra(imp, rowStep(imp))).toMatch(/GB/);
 		// A past download brought from an old app says where it came from.

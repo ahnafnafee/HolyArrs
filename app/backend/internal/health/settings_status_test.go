@@ -50,6 +50,14 @@ func TestSettingsStatusRules(t *testing.T) {
 			t.Fatalf("%+v", a)
 		}
 	})
+	t.Run("an unconfirmed send is a warning on Downloaders", func(t *testing.T) {
+		a := SettingsStatus(StatusInput{Checks: []domain.HealthCheck{check("unconfirmed_send", "Lab", "warning", "look in Lab")},
+			Downloaders: []NamedState{{Name: "Lab", State: "working"}}, Now: statusNow})
+		want := StatusItem{Group: "copies", Page: "/settings/downloaders", Text: "Lab: look in Lab", Severity: "warning"}
+		if !slices.Contains(a.Items, want) || !slices.Contains(a.Known, "/settings/downloaders") {
+			t.Fatalf("%+v", a)
+		}
+	})
 	t.Run("a failing downloader counts once, from the check and the list", func(t *testing.T) {
 		a := SettingsStatus(StatusInput{Checks: []domain.HealthCheck{check("downloader", "qBit", "error", "not answering")},
 			Downloaders: []NamedState{{Name: "qBit", State: "not_answering"}}, Sources: []NamedState{{Name: "A", State: "working"}}, Now: statusNow})

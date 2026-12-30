@@ -122,7 +122,6 @@ app/backend/internal/mediafiles/datapack/datapack.go
 app/backend/internal/mediafiles/kid.go
 app/backend/internal/mediafiles/routes_owned.go
 app/backend/internal/mediafiles/store_title_facts.go
-app/backend/internal/mediafiles/titles_brief.go
 app/backend/internal/migrate/apply.go
 app/backend/internal/migrate/apply_items.go
 app/backend/internal/migrate/apply_settings.go

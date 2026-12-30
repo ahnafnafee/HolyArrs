@@ -28,6 +28,6 @@
 	.wbar { position: absolute; left: 3px; right: 3px; bottom: 3px; z-index: 1; height: 3px; border-radius: calc(2px * var(--radius-scale, 1)); background: rgb(20 20 22 / 72%); box-shadow: 0 0 0 1px rgb(20 20 22 / 40%); pointer-events: none; }
 	.wbar i { display: block; height: 100%; border-radius: inherit; background: #fff; }
 	:global([dir='rtl']) .wm { right: auto; left: 8px; }
-	@media (prefers-reduced-transparency: reduce) { .part { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(24 24 26 / 94%); } }
+	@media (prefers-reduced-transparency: reduce) { .part { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(24 24 26 / 94%); } }
 	@media (prefers-reduced-motion: reduce) { .wm { transition: none; } }
 </style>

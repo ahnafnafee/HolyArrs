@@ -26,3 +26,14 @@ func (t Title) SearchAliases() []string {
 	}
 	return out
 }
+
+// Original is the title's original language, such as en; "" when not known.
+func (t Title) Original() string {
+	if t.OriginalLanguage == nil {
+		return ""
+	}
+	return *t.OriginalLanguage
+}
+
+// Names are the title's own name and its other names.
+func (t TitleRef) Names() []string { return append([]string{t.Name}, t.Aliases...) }

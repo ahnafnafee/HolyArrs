@@ -100,10 +100,11 @@ Stuck episodes from one pack share a card with **Search again for these episodes
 
 HolyArrs settles each episode on its own:
 
-- Episodes the pack holds go into the Library.
+- Episodes the pack holds go into the Library. A release you picked yourself, even from a single episode, also fills the other episodes of that Version that you keep up to date, that HolyArrs is still looking for or that wait in Review, and that its files name. This happens once the whole download is finished. Episodes that have a file, are held for a release or are already downloading are left alone, and so is a file the Downloader did not finish.
 - Episodes it should have held but does not go back to looking. The release is turned down for those episodes only.
-- Files for episodes this download was not meant to fill, and extras like samples or text files, are left alone and listed.
-- A file worse than its release name said, or worse than your copy, is refused for that episode.
+- Files for episodes this download was not meant to fill, and extras like samples or text files, are left alone and listed. A file that holds more than one episode also fills the others that have no copy and that nothing else is about to fill.
+- A file worse than its release name said, or worse than your copy, is refused for that episode. The size check works as for [movies](../movies/search.md#fake-and-early-releases).
+- A file in the pack with a smaller picture than the pack's name says goes in as what it really is when your Quality Rules allow that step and it is better than your copy. A 2560x1440 file in a 2160p pack goes in as 1080p, with the reason `imported as 1080p, the pack's name says more`. When your Quality Rules leave that step out, the reason says so, for example `file is 1440p (2560x1440), the Release name said 2160p; as 1080p web it is not allowed by the Pick rules "4K"`.
 
 The row sums it up, for example "2 of 3 episodes in the library; S01E03 looks for another copy."
 
@@ -125,7 +126,7 @@ Fix: none needed. The release is turned down for every episode it was filling an
 Fix: none needed. After a restart or power cut it finishes the import on its next run. Placed files are recognised and nothing is placed twice.
 
 **Episodes wait in Review because of disk space.**
-Fix: free space on the Library disk, then press **Search again**.
+Fix: free space on the Library disk. HolyArrs looks at the disk every few minutes and imports the episodes on its own once they fit. To get another release instead, press **Search again**.
 
 **A whole season came in although the show takes a few episodes at a time.**
 Cause: the release went to Usenet or a Downloader other than qBittorrent.
@@ -148,7 +149,7 @@ Fix: none needed. Watch an episode or press **Get the next 2 episodes**.
 | Show folder pattern | `{title} ({year})` | Your media server wants another layout. Applies to shows added from now on. |
 | `{title_first}` in a pattern | Not used. Puts the first letter of the sorted title in a name, such as `{title_first}/{title} ({year})` for A to Z folders. | You keep shows in letter folders. |
 | A folder for each season | On | You want every episode in the show folder. A show's own **Season folders** choice in its Edit dialog wins over this. |
-| Season folder pattern | `Season {season}` | You prefer `Season 01`, or the show name first (`{title} Season {season_padded}`). It takes `{title}`, `{sort_title}`, `{year}` and the ids. |
+| Season folder pattern | `Season {season}` | You prefer `Season 01`, or the show name first (`{title} Season {season_padded}`). It takes `{title}`, `{sort_title}`, `{sort_title_year}` (`Abandons, The (2025)`), `{year}` and the ids. |
 | Episode file name pattern | `{title} - {episode} - {episode_title} {quality}` | Your media server wants another name. |
 | Folder for specials (season 0) | `Specials` | Your media server expects `Season 00`. |
 | For shows ordered by air day | `{title} - {air_date} - {episode_title} {quality}` | Talk shows and news need another layout. |

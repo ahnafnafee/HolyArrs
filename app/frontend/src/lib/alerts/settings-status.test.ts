@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromServer, groupState, needsAttention, pageState, stateWords, type ServerStatus } from './settings-status.ts';
+import { isBroken, fromServer, groupState, needsAttention, pageState, stateWords, type ServerStatus } from './settings-status.ts';
 import { groupAt, groups, grouped, sectionFor, sections, visible } from '../core/settings.ts';
 import { searchSettings, settingIndex } from '../../routes/settings/(home)/settings-search.ts';
 
@@ -52,6 +52,8 @@ describe('groupState and pageState', () => {
 		expect(groupState(a, ['/settings/sources', '/settings/downloaders'])).toEqual({ state: 'attention', count: 2 });
 		expect(pageState(a, '/settings/sources').state).toBe('ok');
 		expect(stateWords(pageState(a, '/settings/downloaders'))).toBe('2 need attention');
+		expect(isBroken(a, ['/settings/downloaders'])).toBe(true);
+		expect(isBroken(a, ['/settings/sources'])).toBe(false);
 	});
 
 	it('one item reads in the singular', () => {

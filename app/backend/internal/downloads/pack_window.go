@@ -170,13 +170,31 @@ func (m *Manager) buildPack(ctx context.Context, d domain.Download, files []Torr
 		refs[i] = e.ref
 		byItem[e.ref.ItemID] = e
 	}
+	show := mediafiles.ShowOfSlot(ctx, m.Store.Read(), d.SlotIDs[0])
+	all := make([]importer.Candidate, len(files))
+	for i, f := range files {
+		all[i] = importer.Candidate{Path: f.Name, Size: f.Size}
+	}
+	// How the files count shows only against every season's running numbers.
+	its, err := mediafiles.EpisodesOfTitle(ctx, m.Store.Read(), show.ID)
+	if err != nil {
+		return nil, err
+	}
+	whole := make([]mediafiles.EpisodeRef, len(its))
+	for i, it := range its {
+		whole[i] = mediafiles.RefOf(it)
+		if k := slices.IndexFunc(refs, func(r mediafiles.EpisodeRef) bool { return r.ItemID == it.ID }); k >= 0 {
+			refs[k].Alias = whole[i].Alias
+		}
+	}
+	by := mediafiles.NumberingOf(importer.EpisodeFileNames(all), show, nil, order, whole, func(id int64) bool { return slices.Contains(d.SlotIDs, byItem[id].slotID) })
 	var out []domain.PackFile
 	sizes := map[int]int64{}
 	for i, f := range files {
 		if !importer.IsVideo(path.Ext(f.Name)) {
 			continue
 		}
-		p := releasename.Parse(path.Base(f.Name), releasename.Hints{Show: true})
+		p := mediafiles.ParseForShow(path.Base(f.Name), releasename.Hints{}, show, nil, order, whole, by)
 		if mediafiles.IsPack(p) {
 			continue
 		}

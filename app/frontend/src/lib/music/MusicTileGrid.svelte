@@ -51,7 +51,7 @@
 			<li hidden={!hex}>
 				<a class="tile" href={t.href} style:--tile={hex} data-testid="music-browse-tile">
 					<strong>{t.name}</strong>
-					{#key coverOf(t)}<img class="cover" src={coverSrc(coverOf(t))} alt="" loading="eager" decoding="async" draggable="false" onerror={() => failed(t)} />{/key}
+					{#if hex}{#key coverOf(t)}<img class="cover" src={coverSrc(coverOf(t))} alt="" loading="eager" decoding="async" draggable="false" onerror={() => failed(t)} />{/key}{/if}
 				</a>
 			</li>
 		{/each}

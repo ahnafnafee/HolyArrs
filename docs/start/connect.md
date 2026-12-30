@@ -12,7 +12,7 @@ HolyArrs does not download by itself. A **downloader** (qBittorrent, SABnzbd and
 ## Before you start
 
 - A downloader running and reachable from HolyArrs, with its address and password or API key.
-- A built-in site, or Prowlarr or Jackett with at least one site set up and its API key. Built-in sites need no Prowlarr or Jackett: see [Built-in sites](../../downloads/built-in-sites/).
+- A built-in site, or Prowlarr or Jackett with at least one site set up and its API key. Built-in sites need no Prowlarr or Jackett; HolyArrs fetches their list from the internet once (**Refresh list** when **Add-on updates** is off): see [Built-in sites](../../downloads/built-in-sites/).
 
 ## Connect a downloader
 
@@ -57,7 +57,7 @@ HolyArrs puts its downloads in one category and only watches that one. qBittorre
 
 ### Downloader in another container
 
-If the downloader sees the download folder under another name, set **Downloader's path** and **HolyArrs' path**, such as `/data/torrents` and `/downloads`. With the shared layout from [Folders](../folders/) you need neither.
+If the downloader sees the download folder under another name, add a path pair under **Path mapping** on the downloader (under **More options** for qBittorrent), such as `/data/torrents` under **What qBittorrent sees** (the form puts your downloader app's name there) and `/downloads` under **What HolyArrs sees**. With the shared layout from [Folders](../folders/) you need neither.
 
 ### Prowlarr or Jackett
 

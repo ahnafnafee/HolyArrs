@@ -6,6 +6,9 @@ import (
 	"os"
 )
 
+// RenameNoReplace renames src to dst and never replaces an existing dst.
+func RenameNoReplace(src, dst string) error { return renameNoReplace(src, dst) }
+
 // renameChecked renames src to dst unless dst exists. It is the fallback where
 // the filesystem cannot rename without replacing (SMB, NFS, some FUSE mounts).
 // A hard link is made first, since linking never replaces a file; only where

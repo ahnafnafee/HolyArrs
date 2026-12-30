@@ -88,3 +88,19 @@ func TestListTools(t *testing.T) {
 		t.Errorf("tools with Music off: %v", names)
 	}
 }
+
+// A slot whose file is gone from disk does not count as having it.
+func TestHasFileLeavesOutGoneFiles(t *testing.T) {
+	row := func(slots ...any) map[string]any { return map[string]any{"slots": slots} }
+	there := map[string]any{"state": "in_library", "file_id": 1.0}
+	goneEpisode := map[string]any{"state": "in_library", "file_id": 2.0, "file_missing": true}
+	goneMovie := map[string]any{"state": "in_library", "file": map[string]any{"State": "missing"}}
+	for name, c := range map[string]struct {
+		row  map[string]any
+		want bool
+	}{"there": {row(there), true}, "gone episode": {row(goneEpisode), false}, "gone movie": {row(goneMovie), false}, "one of two gone": {row(goneEpisode, there), true}} {
+		if got := hasFile(c.row); got != c.want {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
+		}
+	}
+}

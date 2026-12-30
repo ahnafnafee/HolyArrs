@@ -32,7 +32,7 @@ func itemServer(t *testing.T, reads *atomic.Int32) *httptest.Server {
 			_, _ = w.Write([]byte(`{"Items":[{"Id":"other","ProviderIds":{"Tmdb":"1"}},{"Id":"mv-9","ProviderIds":{"Tmdb":"329865"}}]}`))
 		case r.URL.Path == "/Items" && r.URL.Query().Get("IncludeItemTypes") == "Series":
 			reads.Add(1)
-			_, _ = w.Write([]byte(`{"Items":[{"Id":"sr-7","ProviderIds":{"Tvdb":"100"}}]}`))
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"sr-other","ProviderIds":{"Tmdb":"7"}},{"Id":"sr-7","ProviderIds":{"Tvdb":"100"}}]}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -84,6 +84,11 @@ func TestWatchLinks(t *testing.T) {
 				if strings.Contains(got[0].URL, srv.URL) {
 					t.Fatal("link holds HolyArrs' own address for the server")
 				}
+			}
+			// A copied TMDB id is another show's there: no link to that one.
+			setTitleIDs(t, w, show, map[string]string{"tmdb": "7", "tvdb": "7"})
+			if got, err := l.WatchLinks(ctx, show); err != nil || len(got) != 0 {
+				t.Fatalf("opens another show: %+v %v", got, err)
 			}
 			n := reads.Load()
 			if _, err := l.WatchLinks(ctx, w.title); err != nil || reads.Load() != n {
@@ -281,5 +286,39 @@ func TestBrowserAddress(t *testing.T) {
 	}
 	if got := browserAddress(domain.MediaServer{URL: "http://jellyfin:8096", WebURL: "https://w.example"}); got != "https://w.example" {
 		t.Errorf("browser address not used first: %q", got)
+	}
+}
+
+// Jellyfin collapses items inside collections into box sets unless
+// CollapseBoxSetItems=false is sent, hiding those series from both watch
+// history and open links.
+func TestJellyWalkDisablesCollapseBoxSetItems(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/Items" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if r.URL.Query().Get("CollapseBoxSetItems") != "false" {
+			// Mimic Jellyfin returning the box set instead of the series.
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"box-1","ProviderIds":{}}]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"Items":[{"Id":"sr-7","ProviderIds":{"Tvdb":"100"}}]}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	w := newWorld(t)
+	ctx := context.Background()
+	m, err := Add(ctx, w.s, w.v, Input{Name: "Home", Kind: "jellyfin", URL: srv.URL, Token: tok}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v}
+	got, err := l.jellyItems(ctx, m, "Series")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got["tvdb:100"] != "sr-7" {
+		t.Fatalf("jellyItems returned %v, want tvdb:100 -> sr-7", got)
 	}
 }

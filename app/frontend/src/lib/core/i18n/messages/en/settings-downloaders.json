@@ -1,4 +1,11 @@
 {
+	"settings.downloaders.space": "Reserve space for unpacking",
+	"settings.downloaders.spaceOn": "Wait when a download would leave too little room to unpack and import.",
+	"settings.downloaders.spaceHint": "Use local folders as HolyArrs sees them. Leave the unpack folder blank to use the download drive. New downloads wait if HolyArrs cannot check space.",
+	"settings.downloaders.estimate": "Estimated unpacked size as a percentage of the archive",
+	"settings.downloaders.spaceFrom": "Download folder",
+	"settings.downloaders.spaceTo": "Unpack folder",
+	"settings.downloaders.copy": "Allow room for an extra copy on the unpack drive when no copy to the Library drive is known.",
 	"settings.downloaders.catSab": "Must already exist in SABnzbd.",
 	"settings.downloaders.catTransmission": "Stored as a Transmission label; Transmission 4 or newer is required.",
 	"settings.downloaders.catDeluge": "Stored as a Deluge label; the connected daemon needs the Label plugin.",
@@ -11,7 +18,7 @@
 	"settings.downloaders.couldntResume": "Couldn't resume downloader",
 	"settings.downloaders.confirmRemove": "Remove {name}? Its downloads stay; HolyArrs stops watching them.",
 	"settings.downloaders.removeFailed": "Couldn't remove downloader",
-	"settings.downloaders.confirmAbandon": "Stop HolyArrs from sending release {release} to slot {slot} and its covered slots through {name}? This does not cancel anything in {app}. Inspect that app before choosing a different release.",
+	"settings.downloaders.confirmSend": "Stop HolyArrs from sending {release} through {name}? This doesn't cancel anything in {app}. Look in {app} before choosing a different release.",
 	"settings.downloaders.abandoned": "Send abandoned",
 	"settings.downloaders.checkFirst": "Check the downloader first",
 	"settings.downloaders.abandonFailed": "Couldn't abandon send",
@@ -92,7 +99,8 @@
 	"settings.downloaders.needsDecision": "Needs a decision",
 	"settings.downloaders.checkArrived": "Check whether this download arrived",
 	"settings.downloaders.couldNotConfirm": "HolyArrs could not confirm whether {app} accepted it. Inspect {app} before choosing a different release.",
-	"settings.downloaders.attemptLine": "Release {release} · slot {slot} · started {ago}",
+	"settings.downloaders.sendLine": "{release} · started {ago}",
+	"settings.downloaders.releaseNumber": "Release {id}",
 	"settings.downloaders.giveUp": "Give up on it",
 	"settings.downloaders.wontRetry": "HolyArrs won't send this release again. The download in {app} stays.",
 	"settings.downloaders.couldNotCheck": "Could not check uncertain sends: {error}",
@@ -199,5 +207,6 @@
 	"settings.downloaders.completedKeep": "Keep it and keep showing it",
 	"settings.downloaders.folderPaths": "Path mapping",
 	"settings.downloaders.colTheirs": "What {app} sees",
-	"settings.downloaders.colOurs": "What HolyArrs sees"
+	"settings.downloaders.colOurs": "What HolyArrs sees",
+	"settings.downloaders.builtInHead": "HolyArrs Built-in"
 }

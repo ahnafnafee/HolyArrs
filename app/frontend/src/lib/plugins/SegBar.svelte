@@ -1,6 +1,6 @@
 <!-- One joined row of filter buttons (the Languages tab's Status/Region look), used for the Plugins and Themes categories.
      Always one line: it shows as many buttons as fit and puts the rest behind "+N more"; very narrow, it becomes one dropdown.
-     The .ui-seg look is global so AddOnHub's own segment groups share it. -->
+     The .addon-seg look is global so AddOnHub's own segment groups share it. -->
 <script lang="ts" generics="V extends string">
 	import { tick, untrack } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -20,7 +20,7 @@
 		compact = false;
 		count = Infinity;
 		await tick();
-		const seg = box.querySelector<HTMLElement>('.ui-seg');
+		const seg = box.querySelector<HTMLElement>('.addon-seg');
 		if (!seg) return;
 		const room = box.clientWidth - 4;
 		if (seg.scrollWidth <= room) return;
@@ -46,7 +46,7 @@
 	});
 	async function shrink() {
 		await tick();
-		const seg = box?.querySelector<HTMLElement>('.ui-seg');
+		const seg = box?.querySelector<HTMLElement>('.addon-seg');
 		while (seg && seg.scrollWidth > box!.clientWidth - 4) {
 			if (front.length <= 2) return void (compact = true);
 			count = front.length - 1;
@@ -73,7 +73,7 @@
 	{#if compact}
 		<span class="spick"><select aria-label={label} bind:value>{#each options as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></span>
 	{:else}
-		<span class="ui-seg" role="group" aria-label={label}>
+		<span class="addon-seg" role="group" aria-label={label}>
 			{#each front as o (o.id)}<button type="button" class:on={value === o.id} aria-pressed={value === o.id} onclick={() => (value = o.id)}>{o.label}</button>{/each}
 			{#if rest.length}<span class="smore" class:on={rest.some((o) => o.id === value)}><Menu {label} variant="button" align="end" width={220} text={rest.find((o) => o.id === value)?.label ?? t('plugins.languageMore', { n: rest.length })} items={rest.map((o) => ({ label: o.label, checked: value === o.id, onselect: () => (value = o.id) }))} /></span>{/if}
 		</span>
@@ -81,8 +81,8 @@
 </div>
 
 <style>
-	.segbar { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 0 1px 2px; overflow: hidden; }
-	.segbar > .ui-seg { flex: none; }
+	.segbar { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; margin-top: -2px; padding: 2px 1px; overflow: hidden; }
+	.segbar > .addon-seg { flex: none; }
 	.dlabel { flex: none; color: var(--text-muted); font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
 	.spick { width: 100%; min-width: 0; }
 	.spick select { width: 100%; height: 36px; padding: 0 26px 0 10px; border: 0; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); color: var(--text); font: inherit; font-size: 13px; text-overflow: ellipsis; cursor: pointer; }

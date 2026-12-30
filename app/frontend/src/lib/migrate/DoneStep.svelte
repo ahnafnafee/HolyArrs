@@ -12,6 +12,7 @@
 	import { doneLook, moveCounts, noFolderCount, progressWords, running as isRunning, seasonsShows, type Bucket, type Move } from './move.ts';
 	import { to } from '../core/paths.ts';
 	import { dateTime } from '../core/format.ts';
+	import { checkBrought, pausedDownloaders, resumeBrought } from '#lib/downloads/index.ts';
 
 	const countSteps = moveContext<boolean | undefined>('move-hide-count') !== true;
 
@@ -49,6 +50,31 @@
 	// The import made Alerts: the Finish your alerts card asks for what each still needs.
 	// Rename was chosen: the Rename preview shows each change before any file moves.
 	const renameNext = $derived(!rep?.undo && !undone && move.choices?.names === 'rename');
+	// Downloaders this import brought are paused: nothing downloads until each is resumed.
+	// Each is tested first: one that answers gets Resume, one that does not (no key yet) its settings.
+	type PausedDl = { id: number; name: string; ok?: boolean; why?: string; busy?: boolean; on?: boolean };
+	let paused = $state<PausedDl[]>([]);
+	const put = (id: number, x: Partial<PausedDl>) => (paused = paused.map((d) => (d.id === id ? { ...d, ...x } : d)));
+	// One the owner added is "here" already and not this import's to resume.
+	const broughtHere = (l: { group: string; result: string; detail?: string }) => l.group === 'downloaders' && (l.result === 'created' || !!l.detail?.startsWith('imported before'));
+	const dlKeys = $derived(busy || rep?.undo || undone ? '' : lines.filter(broughtHere).map((l) => l.key).join('\n'));
+	$effect(() => {
+		const keys = dlKeys.split('\n');
+		let stale = false;
+		if (dlKeys) void pausedDownloaders().then((l) => {
+			if (stale) return;
+			paused = l.filter((d) => keys.includes(`downloader:${d.url}`)).map(({ id, name }) => ({ id, name }));
+			for (const { id } of paused) void checkBrought(id).then((r) => { if (!stale) put(id, { ok: r.ok, why: r.ok ? '' : r.text }); });
+		});
+		else paused = [];
+		return () => { stale = true; };
+	});
+	async function resume(id: number) {
+		put(id, { busy: true });
+		const why = await resumeBrought(id);
+		// The row stays and says so, so the focus and a screen reader keep their place.
+		put(id, { busy: false, why, on: !why });
+	}
 	const madeAlerts = $derived(!rep?.undo && !undone && lines.some((l) => l.group === 'alerts' && l.result === 'created'));
 </script>
 
@@ -75,7 +101,7 @@
 </SettingsCard>
 
 {#if rep && !busy}
-	{#if plainNext || renameNext || noFolder > 0 || openChoices > 0 || (counts.failed ?? 0) > 0 || seasons.length > 0}
+	{#if plainNext || renameNext || noFolder > 0 || openChoices > 0 || (counts.failed ?? 0) > 0 || seasons.length > 0 || paused.length > 0}
 	<SettingsCard id="move-todo" title={t('migrate.needsYou')}>
 		{#if plainNext}
 			{#each rep.next ?? [] as n (n)}
@@ -89,6 +115,13 @@
 						{#if !act}{:else if typeof go === 'string'}<a class="quiet" href={go}>{act}</a>{:else}<button type="button" class="quiet" onclick={go}>{act}</button>{/if}
 					</div>
 				{/snippet}
+				{#each paused as d (d.id)}
+					<div class="box card1" data-testid="paused-downloader">
+						<span class="txt"><b>{d.name}</b><span class="sub" role="status">{d.on ? t('settings.downloaders.state.working') : t('settings.downloaders.state.paused')}{#if d.why}{' · '}{d.why}{/if}</span></span>
+						{#if d.ok}<button type="button" class="quiet" aria-disabled={d.busy || d.on} onclick={() => { if (!d.busy && !d.on) void resume(d.id); }} aria-label={`${t('settings.downloaders.resume')}: ${d.name}`}>{t('settings.downloaders.resume')}</button>
+						{:else if d.ok === false}<a class="quiet" href={to('/settings/downloaders')} aria-label={t('welcome.edit', { name: d.name })}>{t('welcome.edit2')}</a>{/if}
+					</div>
+				{/each}
 				{#if noFolder > 0}
 					{@render card(noFolder === 1 ? t('migrate.titleHaveNoFolder', { n: noFolder }) : t('migrate.titlesHaveNoFolder', { n: noFolder }), t('migrate.addTheirFolderThen'), t('migrate.folders'), to('/settings/library-folders'))}
 				{/if}
@@ -134,6 +167,7 @@
 	.sub { color: var(--text-muted); font: var(--t-footnote); }
 	.quiet { flex: none; border: 0; padding: 4px 0; background: none; color: var(--text-muted); font: 500 13px/1.2 var(--font-ui); cursor: pointer; text-decoration: none; }
 	.quiet:hover { color: var(--text); }
+	.quiet[aria-disabled='true'] { opacity: 0.5; cursor: default; }
 	.quiet:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	@media (pointer: coarse) { .quiet { min-height: 44px; padding: 0 8px; margin: 0 -8px; display: inline-flex; align-items: center; } }
 </style>

@@ -131,26 +131,82 @@ type movieGridResult struct {
 	stable bool
 }
 
+func cloneGridQuery(q url.Values) url.Values {
+	out := make(url.Values, len(q))
+	for k, v := range q {
+		out[k] = slices.Clone(v)
+	}
+	return out
+}
+
+func movieFacetBody(order *movieOrder, facets *movieFacetData) map[string]any {
+	return map[string]any{
+		"entry_total":    len(order.entries),
+		"kind_total":     facets.kindTotal,
+		"matched_titles": facets.matched,
+		"view":           order.view,
+		"counts":         facets.counts,
+		"askers":         facets.askers,
+		"missing_count":  facets.missing,
+		"better_count":   facets.better,
+	}
+}
+
 func (a *handlers) movieGrid(r *http.Request) (movieGridResult, int, error) {
 	q := r.URL.Query()
 	offset, limit, err := gridQuery(q)
 	if err != nil {
 		return movieGridResult{}, http.StatusBadRequest, err
 	}
-	if q.Get("mode") == "ids" && !discover.SeesLibraryDetail(r.Context()) {
+	mode := q.Get("mode")
+	if mode == "ids" && !discover.SeesLibraryDetail(r.Context()) {
 		return movieGridResult{}, http.StatusForbidden, errors.New("library management permission required")
 	}
-	paging := q.Get("mode") == ""
 	rev, _ := r.Context().Value(movieRevisionKey{}).(string)
+	viewerKey := ""
+	if rev != "" {
+		viewerKey = a.movieViewerKey(r)
+	}
+	if mode == "facets" {
+		facetKey := movieFacetKey(rev, viewerKey, q)
+		orderKey := movieOrderKey(rev, viewerKey, q)
+		facets := movieFacetCache.get(facetKey)
+		order := movieOrderCache.get(orderKey)
+		if facets != nil {
+			if order == nil {
+				orderQ := cloneGridQuery(q)
+				orderQ.Del("mode")
+				var status int
+				order, _, status, err = a.movieOrderFor(r, orderQ, rev, viewerKey)
+				if err != nil {
+					return movieGridResult{}, status, err
+				}
+				movieOrderCache.put(orderKey, order)
+			}
+			if q.Has("view") && q.Get("view") != order.view {
+				return movieGridResult{}, http.StatusConflict, errors.New("grid order changed")
+			}
+			return movieGridResult{body: movieFacetBody(order, facets), stable: true}, http.StatusOK, nil
+		}
+		var result *movieGridResult
+		var status int
+		order, result, status, err = a.movieOrderFor(r, cloneGridQuery(q), rev, viewerKey)
+		if err != nil {
+			return movieGridResult{}, status, err
+		}
+		movieOrderCache.put(orderKey, order)
+		return *result, status, nil
+	}
+	paging := mode == ""
 	key := ""
 	if paging {
-		key = movieOrderKey(rev, a.movieViewerKey(r), q)
+		key = movieOrderKey(rev, viewerKey, q)
 	}
 	order := movieOrderCache.get(key)
 	if order == nil || key == "" {
 		var result *movieGridResult
 		var status int
-		order, result, status, err = a.movieOrderFor(r, q)
+		order, result, status, err = a.movieOrderFor(r, q, rev, viewerKey)
 		if err != nil || result != nil {
 			if result != nil {
 				return *result, status, err
@@ -229,12 +285,73 @@ type movieSelection struct {
 	Copy  *movieCopySelection `json:"copy,omitempty"`
 }
 
+func buildMovieStatusTotals(records []movieRecord) *movieStatusTotals {
+	totals := &movieStatusTotals{byFolder: map[int64][2]int{}}
+	for i := range records {
+		m := &records[i]
+		if m.statuses["missing"] {
+			totals.allMissing++
+		}
+		if m.statuses["better"] {
+			totals.allBetter++
+		}
+		for fid, fs := range m.folders {
+			pair := totals.byFolder[fid]
+			if fs["missing"] {
+				pair[0]++
+			}
+			if fs["better"] {
+				pair[1]++
+			}
+			if pair[0] != 0 || pair[1] != 0 {
+				totals.byFolder[fid] = pair
+			}
+		}
+	}
+	return totals
+}
+
+func (a *handlers) movieStatusTotals(r *http.Request, rev, viewerKey string, records []movieRecord) (*movieStatusTotals, error) {
+	key := movieStatusKey(rev, viewerKey)
+	if cached := movieStatusCache.get(key); cached != nil {
+		return cached, nil
+	}
+	if len(records) == 0 {
+		totals := buildMovieStatusTotals(nil)
+		movieStatusCache.put(key, totals)
+		return totals, nil
+	}
+	ctx := r.Context()
+	slots, err := mediafiles.MovieGridStatusSlots(ctx, a.s.Store.Reader(ctx))
+	if err != nil {
+		return nil, err
+	}
+	manage := discover.SeesLibraryDetail(ctx)
+	byID := make(map[int64]*movieRecord, len(records))
+	for i := range records {
+		byID[records[i].ID] = &records[i]
+	}
+	for _, s := range slots {
+		if m := byID[s.TitleID]; m != nil {
+			m.markSlot(s, manage)
+		}
+	}
+	totals := buildMovieStatusTotals(records)
+	movieStatusCache.put(key, totals)
+	return totals, nil
+}
+
 // movieOrderFor reads, filters and orders every visible movie. Facet and
 // selection modes answer here directly (result is set).
-func (a *handlers) movieOrderFor(r *http.Request, q url.Values) (order *movieOrder, result *movieGridResult, status int, err error) {
+func (a *handlers) movieOrderFor(r *http.Request, q url.Values, rev, viewerKey string) (order *movieOrder, result *movieGridResult, status int, err error) {
 	fail := func(code int, e error) (*movieOrder, *movieGridResult, int, error) { return nil, nil, code, e }
 	done := func(body map[string]any) (*movieOrder, *movieGridResult, int, error) {
 		return nil, &movieGridResult{body: body}, http.StatusOK, nil
+	}
+	facetKey := ""
+	isFacets := q.Get("mode") == "facets"
+	if isFacets {
+		facetKey = movieFacetKey(rev, viewerKey, q)
 	}
 	keys, err := a.movieKeys(r)
 	if err != nil {
@@ -247,6 +364,7 @@ func (a *handlers) movieOrderFor(r *http.Request, q url.Values) (order *movieOrd
 			records = append(records, movieRecord{MovieGridKey: k, sortName: movieSortName(k.Name)})
 		}
 	}
+	kindTotal := len(records)
 	query := strings.TrimSpace(q.Get("q"))
 	var indexed map[int64]bool
 	if query != "" {
@@ -258,37 +376,51 @@ func (a *handlers) movieOrderFor(r *http.Request, q url.Values) (order *movieOrd
 			return fail(http.StatusInternalServerError, err)
 		}
 	}
-	names, err := a.movieFacts(r, q, records)
+	words := strings.FieldsFunc(gridLower(query), gridSpace)
+	work := records
+	narrowed := false
+	if len(words) > 0 {
+		work = make([]movieRecord, 0, len(indexed))
+		for i := range records {
+			m := &records[i]
+			if !indexed[m.ID] {
+				name := gridLower(m.Name)
+				year := ""
+				if m.Year != nil {
+					year = strconv.Itoa(*m.Year)
+				}
+				if slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(name, w) && w != year }) {
+					continue
+				}
+			}
+			work = append(work, *m)
+		}
+		narrowed = len(work) < kindTotal
+	}
+	names, err := a.movieFacts(r, q, work, kindTotal > 0, narrowed)
 	if err != nil {
 		return fail(http.StatusInternalServerError, err)
 	}
 	filter := movieFilterFor(q)
-	words := strings.FieldsFunc(gridLower(query), gridSpace)
-	searched := make([]*movieRecord, 0, len(records))
-	matched := make([]*movieRecord, 0, len(records))
+	searched := make([]*movieRecord, 0, len(work))
+	matched := make([]*movieRecord, 0, len(work))
 	missing, better := 0, 0
-	for i := range records {
-		m := &records[i]
-		if q.Get("mode") == "facets" {
-			s := m.statusAt(filter.folder)
-			if s["missing"] {
-				missing++
+	if isFacets {
+		var totals *movieStatusTotals
+		if narrowed {
+			totals, err = a.movieStatusTotals(r, rev, viewerKey, records)
+			if err != nil {
+				return fail(http.StatusInternalServerError, err)
 			}
-			if s["better"] {
-				better++
-			}
+		} else {
+			totals = buildMovieStatusTotals(work)
+			movieStatusCache.put(movieStatusKey(rev, viewerKey), totals)
 		}
-		if len(words) > 0 && !indexed[m.ID] {
-			name := gridLower(m.Name)
-			year := ""
-			if m.Year != nil {
-				year = strconv.Itoa(*m.Year)
-			}
-			if slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(name, w) && w != year }) {
-				continue
-			}
-		}
-		if q.Get("mode") == "facets" {
+		missing, better = totals.forFolder(filter.folder)
+	}
+	for i := range work {
+		m := &work[i]
+		if isFacets {
 			searched = append(searched, m)
 		}
 		if filter.passes(m, "") {
@@ -301,14 +433,32 @@ func (a *handlers) movieOrderFor(r *http.Request, q url.Values) (order *movieOrd
 	if q.Has("view") && q.Get("view") != view {
 		return fail(http.StatusConflict, errors.New("grid order changed"))
 	}
-	body := map[string]any{"entry_total": len(entries), "kind_total": len(records), "matched_titles": len(matched), "view": view}
+	order = &movieOrder{entries: entries, view: view, kindTotal: kindTotal, matched: len(matched)}
+	if q.Get("sort") == "name" && q.Get("group") != "series" {
+		letters := map[string]int64{}
+		for _, m := range matched {
+			l := gridLetter(m.sortName)
+			if letters[l] == 0 || q.Get("dir") == "desc" {
+				letters[l] = m.ID
+			}
+		}
+		order.letters = letters
+	}
 	switch q.Get("mode") {
 	case "facets":
-		body["counts"], body["askers"] = movieFacets(searched, filter)
-		body["missing_count"] = missing
-		body["better_count"] = better
-		return done(body)
+		counts, askers := movieFacets(searched, filter)
+		fd := &movieFacetData{
+			counts:    counts,
+			askers:    askers,
+			missing:   missing,
+			better:    better,
+			kindTotal: kindTotal,
+			matched:   len(matched),
+		}
+		movieFacetCache.put(facetKey, fd)
+		return order, &movieGridResult{body: movieFacetBody(order, fd), stable: true}, http.StatusOK, nil
 	case "ids":
+		body := map[string]any{"entry_total": len(entries), "kind_total": kindTotal, "matched_titles": len(matched), "view": view}
 		ids := make([]int64, 0, len(matched))
 		selection := make([]movieSelection, 0, len(matched))
 		for _, m := range matched {
@@ -322,17 +472,6 @@ func (a *handlers) movieOrderFor(r *http.Request, q url.Values) (order *movieOrd
 		body["ids"] = ids
 		body["selection"] = selection
 		return done(body)
-	}
-	order = &movieOrder{entries: entries, view: view, kindTotal: len(records), matched: len(matched)}
-	if q.Get("sort") == "name" && q.Get("group") != "series" {
-		letters := map[string]int64{}
-		for _, m := range matched {
-			l := gridLetter(m.sortName)
-			if letters[l] == 0 || q.Get("dir") == "desc" {
-				letters[l] = m.ID
-			}
-		}
-		order.letters = letters
 	}
 	return order, nil, http.StatusOK, nil
 }

@@ -52,6 +52,8 @@ describe('MusicTileGrid', () => {
 		expect(shown.length).toBeGreaterThanOrEqual(8);
 		expect(shown.length).toBeLessThan(keys.length);
 		expect(hexOf(body)).toHaveLength(shown.length);
+		// Hidden standby tiles must not mount eager <img> elements until promoted.
+		expect(body.match(/<img\b/g) ?? []).toHaveLength(shown.length);
 	});
 	it('shows every tile when it has no rows limit', () => {
 		const { body } = render(MusicTileGrid, { props: { tiles: keys.map((k) => tile(k)) } });

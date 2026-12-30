@@ -1,7 +1,7 @@
 import { ask } from '#lib/ui/ask.svelte.ts';
 // The movie page's versions: adding and removing a version.
 import { secondVersion } from './library.ts';
-import { removeCopy } from './version-stop.ts';
+import { removeCopy, removeQuestion } from './version-stop.ts';
 import { api, message } from '#lib/core/api.ts';
 import { toasts } from '#lib/core/toasts.svelte.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -63,7 +63,7 @@ export function createTitleVersions(ctx: { title: TitleView | null; rules: PickR
 	}
 
 	async function removeVersion(v: VersionView) {
-		if (!(await ask(t('movies.versions.stopConfirm', { label: v.label }), { yes: t('ui.ask.remove'), danger: true }))) return;
+		if (!(await ask(removeQuestion(t('movies.versions.stopConfirm', { label: v.label }), v, ctx.title?.versions ?? []), { yes: t('ui.ask.remove'), danger: true }))) return;
 		try {
 			if (await removeCopy(ctx.id, v)) await ctx.load('title');
 		} catch (e) {

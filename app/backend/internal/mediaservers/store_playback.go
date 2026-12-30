@@ -85,7 +85,7 @@ func resetPlayback(ctx context.Context, tx *sql.Tx, id int64, clear bool) error 
 	return err
 }
 
-func currentPlayback(ctx context.Context, tx *sql.Tx, id, generation int64) (playbackState, bool, error) {
+func currentPlayback(ctx context.Context, tx database.Querier, id, generation int64) (playbackState, bool, error) {
 	var enabled bool
 	err := tx.QueryRowContext(ctx, "SELECT kind IN ('plex', 'jellyfin', 'emby') AND monitor_playback = 1 FROM media_servers WHERE id = ?", id).Scan(&enabled)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -111,8 +111,75 @@ func storePlaybackUnavailable(ctx context.Context, store *database.Store, id, ge
 }
 
 func savePlaybackSnapshot(ctx context.Context, store *database.Store, id, generation int64, samples map[playbackKey]playbackSample, at time.Time, seenBefore bool) (bool, error) {
+	// Resolve catalog titles and matching files on the read pool BEFORE taking
+	// the single SQLite write lock so a large library never stalls DB writers.
+	rdb := store.Read()
+	if _, current, err := currentPlayback(ctx, rdb, id, generation); err != nil || !current {
+		return false, err
+	}
+	preOpen, err := database.Select[PlaybackEntry](ctx, rdb, "plex_playbacks", "media_server_id = ? AND ended_at IS NULL", id)
+	if err != nil {
+		return false, err
+	}
+	preServer, err := getServer(ctx, rdb, id)
+	if err != nil {
+		return false, err
+	}
+	var keys map[string]int64
+	loadKeys := func() (map[string]int64, error) {
+		if keys == nil {
+			var kerr error
+			keys, kerr = mediafiles.TitlesBySourceID(ctx, rdb)
+			if kerr != nil {
+				return nil, kerr
+			}
+		}
+		return keys, nil
+	}
+	preBound := make(map[playbackKey]PlaybackEntry, len(samples))
+	openKeys := make(map[playbackKey]PlaybackEntry, len(preOpen))
+	for _, entry := range preOpen {
+		k := playbackKey{Session: entry.Session, Account: entry.Account, Item: entry.Item}
+		openKeys[k] = entry
+		sample, found := samples[k]
+		if !found {
+			continue
+		}
+		bound := entry
+		if bound.TitleID == nil && len(sample.guids) > 0 && at.Sub(entry.StartedAt) < time.Minute {
+			km, err := loadKeys()
+			if err != nil {
+				return false, err
+			}
+			if bound.TitleID = playbackTitle(sample, km); bound.TitleID != nil {
+				bound.SourcePart = ""
+			}
+		}
+		if sample.file != "" && sample.file != entry.SourcePart {
+			bound.SourcePart, bound.FileID, bound.VersionID = sample.file, nil, nil
+			if err := bindPlaybackFile(ctx, rdb, preServer, &bound); err != nil {
+				return false, err
+			}
+		}
+		preBound[k] = bound
+	}
+	for k, sample := range samples {
+		if _, isOpen := openKeys[k]; isOpen {
+			continue
+		}
+		km, err := loadKeys()
+		if err != nil {
+			return false, err
+		}
+		bound := PlaybackEntry{TitleID: playbackTitle(sample, km), SourcePart: sample.file}
+		if err := bindPlaybackFile(ctx, rdb, preServer, &bound); err != nil {
+			return false, err
+		}
+		preBound[k] = bound
+	}
+
 	applied := false
-	err := store.Write(ctx, func(tx *sql.Tx) error {
+	err = store.Write(ctx, func(tx *sql.Tx) error {
 		state, current, err := currentPlayback(ctx, tx, id, generation)
 		if err != nil || !current {
 			return err
@@ -121,12 +188,7 @@ func savePlaybackSnapshot(ctx context.Context, store *database.Store, id, genera
 		if err != nil {
 			return err
 		}
-		server, err := getServer(ctx, tx, id)
-		if err != nil {
-			return err
-		}
 		atText := database.FormatTime(at)
-		var keys map[string]int64
 		for _, entry := range open {
 			key := playbackKey{Session: entry.Session, Account: entry.Account, Item: entry.Item}
 			sample, found := samples[key]
@@ -153,23 +215,9 @@ func savePlaybackSnapshot(ctx context.Context, store *database.Store, id, genera
 					details.BufferMS += elapsed.Milliseconds()
 				}
 			}
-			bound := entry
-			// The ids can come a little later than the play when the server is slow.
-			if bound.TitleID == nil && len(sample.guids) > 0 && at.Sub(entry.StartedAt) < time.Minute {
-				if keys == nil {
-					if keys, err = mediafiles.TitlesBySourceID(ctx, tx); err != nil {
-						return err
-					}
-				}
-				if bound.TitleID = playbackTitle(sample, keys); bound.TitleID != nil {
-					bound.SourcePart = "" // finds the file again, now within the title
-				}
-			}
-			if sample.file != "" && sample.file != entry.SourcePart {
-				bound.SourcePart, bound.FileID, bound.VersionID = sample.file, nil, nil
-				if err := bindPlaybackFile(ctx, tx, server, &bound); err != nil {
-					return err
-				}
+			bound, ok := preBound[key]
+			if !ok {
+				bound = entry
 			}
 			raw, err := json.Marshal(details)
 			if err != nil {
@@ -186,11 +234,6 @@ func savePlaybackSnapshot(ctx context.Context, store *database.Store, id, genera
 			delete(samples, key)
 		}
 		if len(samples) > 0 {
-			if keys == nil {
-				if keys, err = mediafiles.TitlesBySourceID(ctx, tx); err != nil {
-					return err
-				}
-			}
 			for key, sample := range samples {
 				// The same person picking the same item up again soon, from where
 				// they stopped, continues that play instead of starting a new one.
@@ -213,10 +256,7 @@ func savePlaybackSnapshot(ctx context.Context, store *database.Store, id, genera
 				if err != nil {
 					return err
 				}
-				bound := PlaybackEntry{TitleID: playbackTitle(sample, keys), SourcePart: sample.file}
-				if err := bindPlaybackFile(ctx, tx, server, &bound); err != nil {
-					return err
-				}
+				bound := preBound[key]
 				if _, err := tx.ExecContext(ctx, `INSERT INTO plex_playbacks(media_server_id, session_key, account_key, item_key, title_id,
 					title, person, device, method, state, position_ms, duration_ms, started_at, seen_at, stream_details, plex_thumb, source_part, file_id, version_id, library)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -350,6 +390,16 @@ func addPlaybackLabels(ctx context.Context, q database.Lister, groups ...[]playb
 // playbackShow names the show of an episode ("Show · Episode"), or the movie.
 const playbackShow = "CASE WHEN instr(title, ' · ') > 0 THEN substr(title, 1, instr(title, ' · ') - 1) ELSE title END"
 
+// playbackLibrariesFrom returns the subquery for distinct non-empty libraries in scope.
+func playbackLibrariesFrom(scope string) string {
+	return "(SELECT DISTINCT library FROM plex_playbacks WHERE " + scope + " AND library <> '')"
+}
+
+// playbackRankFrom returns the subquery for ranking ended plays by key within where.
+func playbackRankFrom(key, name, where string, extra ...string) string {
+	return "(SELECT " + key + " AS rank_key, MAX(" + name + ") AS name, COUNT(*) AS plays, COALESCE(SUM(watch_ms), 0) AS watch_ms FROM plex_playbacks WHERE " + where + strings.Join(extra, "") + " GROUP BY 1)"
+}
+
 // readPlayback reads one server, or every server when m has no id.
 func readPlayback(ctx context.Context, q watchReader, m domain.MediaServer, filter playbackFilter, now time.Time) (playbackPage, error) {
 	out := playbackPage{Name: m.Name, Enabled: m.MonitorPlayback}
@@ -403,7 +453,7 @@ func readPlayback(ctx context.Context, q watchReader, m domain.MediaServer, filt
 		return out, err
 	}
 	out.Libraries, err = database.Select[playbackLibrary](ctx, q,
-		"(SELECT DISTINCT library FROM plex_playbacks WHERE "+scope+" AND library <> '')", "1=1 ORDER BY lower(library), library", scopeArgs...)
+		playbackLibrariesFrom(scope), "1=1 ORDER BY lower(library), library", scopeArgs...)
 	if err != nil {
 		return out, err
 	}
@@ -437,8 +487,7 @@ func readPlayback(ctx context.Context, q watchReader, m domain.MediaServer, filt
 		return out, err
 	}
 	rank := func(key, name string, extra ...string) ([]playbackRank, error) {
-		return database.Select[playbackRank](ctx, q, "(SELECT "+key+" AS rank_key, MAX("+name+") AS name, COUNT(*) AS plays, COALESCE(SUM(watch_ms), 0) AS watch_ms FROM plex_playbacks WHERE "+where+strings.Join(extra, "")+
-			" GROUP BY 1)", "1=1 ORDER BY watch_ms DESC, plays DESC, rank_key LIMIT 5", args...)
+		return database.Select[playbackRank](ctx, q, playbackRankFrom(key, name, where, extra...), "1=1 ORDER BY watch_ms DESC, plays DESC, rank_key LIMIT 5", args...)
 	}
 	out.TopTitles, err = rank("COALESCE('#' || title_id, CASE WHEN instr(title, ' · ') > 0 THEN lower("+playbackShow+") ELSE "+untitled+" END)", playbackShow)
 	if err != nil {

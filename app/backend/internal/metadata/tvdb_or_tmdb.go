@@ -50,6 +50,18 @@ func (s TVDBOrTMDB) Show(ctx context.Context, id string) (Show, error) {
 	return sh, tvdbErr(err)
 }
 
+// ShowSummary is Show for a search result, in one request when the metadata
+// server answers.
+func (s TVDBOrTMDB) ShowSummary(ctx context.Context, id string) (Show, error) {
+	sh, err := s.TVDB.Show(ctx, id)
+	if f, ok := s.Hosted.(interface {
+		ShowSummary(context.Context, string) (Show, error)
+	}); ok && errors.Is(err, ErrNoTVDBKey) {
+		sh, err = f.ShowSummary(ctx, id)
+	}
+	return sh, tvdbErr(err)
+}
+
 // tvdbErr keeps the no-key answer callers know when the server had none
 // either.
 func tvdbErr(err error) error {

@@ -142,3 +142,30 @@ func TestSettingsStatusAsksTheManagerForStalls(t *testing.T) {
 		t.Fatalf("moving by the Manager: %+v", got)
 	}
 }
+
+// With the Sources part off, statusInput skips NearCap, Stranded, and source
+// coverage checks altogether. Renaming titles proves Stranded never runs, and
+// a configured source row stays out of Sources and SourcesNear.
+func TestSettingsStatusSkipsSourcesWhenOff(t *testing.T) {
+	w := newWorld(t)
+	w.e.SourcesOn = func() bool { return false }
+	w.exec(t, `INSERT INTO sources (created_at, created_by, updated_at, updated_by, name, protocol, format, url, use_for, kinds, categories, limits, priority, state, pause_reason, extra)
+		VALUES ('2026-10-01T00:00:00Z', '{}', '2026-10-01T00:00:00Z', '{}', 'Lab', 'torrent', 'torznab', 'http://x/api', '{}', '[]', '{}', '{}', 25, 'enabled', NULL, '{}')`)
+	w.exec(t, `INSERT INTO health_checks (check_key, kind, subject, state, message, since, checked_at)
+		VALUES ('source:1', 'source', 'Lab', 'warning', 'down', '2026-10-01T00:00:00Z', '2026-10-01T00:00:00Z')`)
+	w.exec(t, `PRAGMA foreign_keys = OFF`)
+	w.exec(t, `ALTER TABLE titles RENAME TO titles_hidden`)
+	defer w.exec(t, `ALTER TABLE titles_hidden RENAME TO titles`)
+
+	st := &StatusHandlers{Store: w.s, Engine: w.e}
+	in, err := st.statusInput(t.Context(), w.now)
+	if err != nil {
+		t.Fatalf("statusInput with Sources off: %v", err)
+	}
+	if len(in.Sources) != 0 || len(in.SourcesNear) != 0 || in.SourcesStranded != "" {
+		t.Fatalf("unexpected source fields when off: %+v %+v %q", in.Sources, in.SourcesNear, in.SourcesStranded)
+	}
+	if slices.ContainsFunc(in.Checks, func(c domain.HealthCheck) bool { return c.Kind == "source" }) {
+		t.Fatalf("source check left in Checks: %+v", in.Checks)
+	}
+}

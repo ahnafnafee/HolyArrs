@@ -109,11 +109,12 @@ func TestRemoveAndMarkFailedLeaveFinishedDownloads(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true}, luis, "luis"); !errors.Is(err, ErrDownloaderReadOnly) {
-		t.Fatalf("remove: %v", err)
-	}
 	if err := m.MarkFailed(context.Background(), id, luis, "luis"); !errors.Is(err, ErrNotActive) {
 		t.Fatalf("mark failed: %v", err)
+	}
+	// Read-only: only HolyArrs' record ends (#2547); the files stay.
+	if err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true}, luis, "luis"); err != nil {
+		t.Fatalf("remove: %v", err)
 	}
 	if len(w.fake.deleted) != 0 {
 		t.Fatalf("files deleted: %v", w.fake.deleted)

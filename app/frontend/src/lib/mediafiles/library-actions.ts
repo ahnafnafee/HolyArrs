@@ -1,6 +1,7 @@
 // The Library page's actions on several titles: run one call per title and say how it went.
 import { api, message } from '../core/api.ts';
 import { appLocale, t as tr } from '../core/i18n/i18n.svelte.ts';
+import { serverWords } from '../core/i18n/server-words.ts';
 import { plainReason } from '../core/plain.ts';
 import { toasts } from '../core/toasts.svelte.ts';
 import type { TitleView } from '../core/types.ts';
@@ -41,7 +42,7 @@ export function relinkReport(rs: RelinkResult[] | null) {
 	else {
 		const bad = rs.filter((r) => r.error);
 		const ok = rs.length - bad.length;
-		if (bad.length) toasts.push(tr('mediafiles.bulk.relinkDone', { n: ok.toLocaleString(appLocale()) }), 'info', { body: tr('mediafiles.bulk.relinkFailed', { names: bad.map((r) => `${r.name || '#' + r.title_id}: ${r.error}`).join('; ') }) });
+		if (bad.length) toasts.push(tr('mediafiles.bulk.relinkDone', { n: ok.toLocaleString(appLocale()) }), 'info', { body: tr('mediafiles.bulk.relinkFailed', { names: bad.map((r) => `${r.name || '#' + r.title_id}: ${serverWords(r.error)}`).join('; ') }) });
 		else toasts.push(tr('mediafiles.bulk.relinkDone', { n: ok.toLocaleString(appLocale()) }), 'ok');
 	}
 }

@@ -20,6 +20,9 @@ func TestCleanSeedGoal(t *testing.T) {
 		{"ratio only", domain.SourceSeedGoal{Ratio: f(1.5)}, false, true},
 		{"one year", domain.SourceSeedGoal{Minutes: i(525600)}, false, true},
 		{"over a year", domain.SourceSeedGoal{PackMinutes: i(525601)}, false, false},
+		{"zero pack ratio clears", domain.SourceSeedGoal{PackRatio: f(0)}, true, true},
+		{"only a pack ratio", domain.SourceSeedGoal{PackRatio: f(1000)}, false, true},
+		{"pack ratio over 1000", domain.SourceSeedGoal{PackRatio: f(1001)}, false, false},
 		{"ratio over 1000", domain.SourceSeedGoal{Ratio: f(1001)}, false, false},
 	}
 	for _, c := range cases {

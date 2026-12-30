@@ -112,7 +112,11 @@ func (p ownerPrompt) run(args []string) int {
 			return 1
 		}
 	}
-	if err := accounts.ResetOwner(ctx, s, name, pw); err != nil {
+	err = s.MarkWork(ctx)
+	if err == nil {
+		err = accounts.ResetOwner(ctx, s, name, pw)
+	}
+	if err != nil {
 		fmt.Fprintf(p.out, "reset-owner: %v. Nothing was changed.\n", err)
 		return 1
 	}

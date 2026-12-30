@@ -172,7 +172,7 @@ test('test_sync_writes_both_projects', async () => {
   assert.ok(!gh.writes.some((w) => w[0] === 'archiveProjectV2Item' && w[2] === '1-old'));
   assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[1] === 'P1' && w[2] === '1-Reply'));
   assert.ok(gh.writes.some((w) => w[0] === 'addProjectV2ItemById' && w[1] === 'P2' && w[2] === 'I1'));
-  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '2-New')); // the open issue in Reply shows as New
+  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '2-Planned')); // the unlabelled Plugins PR sorts itself
 });
 
 test('test_sync_dry_writes_nothing', async () => {
@@ -235,16 +235,16 @@ test('test_unknown_status_skips_item_not_whole_sync', async () => {
 test('test_every_org_repo_is_on_the_boards', () => {
   for (const repo of ['HolyArrs/HolyArrs-Templates', 'HolyArrs/.github', 'HolyArrs/HolyArrs-Themes']) {
     assert.equal(place({ isPR: false, repo, desk: 'New' }).dashboard, 'New');
-    assert.equal(place({ isPR: true, repo, title: 'x', assignees: [], labels: [] }).dashboard, 'New');
+    assert.equal(place({ isPR: true, repo, title: 'x', assignees: [], labels: [] }).dashboard, 'Planned');
   }
 });
 
 test('an issue in another repo takes its Status from its stage label, and a hand-set Desk wins', () => {
   const it = (over = {}) => ({ isPR: false, repo: 'HolyArrs/HolyArrs-Indexers', title: 'Site broken', desk: null, roadmap: null, assignees: ['CoderLuii'], labels: ['site broken'], milestone: null, comments: [], ...over });
   const where = (over) => { const p = place(it(over)); return [p.dashboard, p.roadmap]; };
-  assert.deepEqual(where(), ['New', 'New']);
+  assert.deepEqual(where(), ['Bugs', 'Bugs']);
   assert.deepEqual(where({ labels: [] }), ['New', 'New']);
-  assert.deepEqual(where({ assignees: [] }), ['New', 'New']);
+  assert.deepEqual(where({ assignees: [] }), ['Bugs', 'Bugs']);
   assert.deepEqual(where({ labels: ['❓ Needs info'] }), ['Waiting', 'Needs info']);
   assert.deepEqual(where({ labels: ['👍 Confirmed'] }), ['Bugs', 'Bugs']);
   assert.deepEqual(where({ labels: ['🔧 Fixing'] }), ['Bugs', 'Bugs']);
@@ -254,6 +254,38 @@ test('an issue in another repo takes its Status from its stage label, and a hand
   assert.deepEqual(where({ desk: 'Voting', roadmap: 'Voting' }), ['Voting', 'Voting']);
   // The main repo still follows its fields only.
   assert.deepEqual(where({ repo: MAIN }), ['New', 'New']);
+});
+
+test('a pull request in an add-on repo sorts itself, with no label or assignee needed', () => {
+  const where = (over = {}) => { const p = place(pr({ repo: 'HolyArrs/HolyArrs-Plugins', labels: [], assignees: [], ...over })); return [p.dashboard, p.roadmap]; };
+  const theirs = { author: 'someone', isBot: false, createdAt: at(1) };
+  assert.deepEqual(where(), ['Planned', 'Planned']);
+  for (const l of ['👍 Confirmed', '🔧 Fixing', '⛔ Blocked', '🙋 Requests']) assert.deepEqual(where({ labels: [l] }), ['Planned', 'Planned']);
+  assert.deepEqual(where({ isDraft: true }), ['Waiting', 'Needs info']);
+  assert.deepEqual(where({ labels: ['❓ Needs info'] }), ['Waiting', 'Needs info']);
+  assert.deepEqual(where({ reviews: [{ author: 'CoderLuii', state: 'CHANGES_REQUESTED', body: '', submittedAt: at(1) }] }), ['Waiting', 'Needs info']);
+  assert.deepEqual(where({ comments: [theirs] }), ['Reply', 'New']);
+  assert.deepEqual(where({ comments: [theirs, { author: 'CoderLuii', createdAt: at(2) }] }), ['Planned', 'Planned']);
+  // The app repo still needs an assignee and an area label.
+  assert.deepEqual(where({ repo: MAIN }), ['New', 'New']);
+  assert.deepEqual(where({ repo: MAIN, assignees: ['CoderLuii'], labels: ['👍 Confirmed'] }), ['New', 'New']);
+});
+
+test('an issue in an add-on repo sorts itself by the label or type its form sets', () => {
+  const where = (over = {}) => { const p = place({ isPR: false, repo: 'HolyArrs/HolyArrs-Plugins', title: 'x', desk: null, roadmap: null, assignees: [], labels: [], type: null, milestone: null, comments: [], ...over }); return [p.dashboard, p.roadmap]; };
+  assert.deepEqual(where({ type: 'Bug' }), ['Bugs', 'Bugs']);
+  assert.deepEqual(where({ labels: ['site broken'] }), ['Bugs', 'Bugs']);
+  assert.deepEqual(where({ type: 'Feature' }), ['Voting', 'Voting']);
+  assert.deepEqual(where({ type: 'Idea' }), ['Voting', 'Voting']);
+  assert.deepEqual(where({ labels: ['site request'] }), ['Voting', 'Voting']);
+  assert.deepEqual(where({ type: 'Task' }), ['Planned', 'Planned']);
+  assert.deepEqual(where({ type: 'Docs' }), ['Planned', 'Planned']);
+  // A stage label a person set wins over the type.
+  assert.deepEqual(where({ type: 'Bug', labels: ['❓ Needs info'] }), ['Waiting', 'Needs info']);
+  assert.deepEqual(where({ type: 'Bug', labels: ['🙋 Requests'] }), ['Voting', 'Voting']);
+  assert.deepEqual(where({ type: 'Bug', comments: [{ author: 'someone', isBot: false, createdAt: at(1) }] }), ['Reply', 'New']);
+  // Nothing to go on.
+  assert.deepEqual(where(), ['New', 'New']);
 });
 
 test('test_closed_issue_in_reply_stays_on_dashboard_off_roadmap', () => {

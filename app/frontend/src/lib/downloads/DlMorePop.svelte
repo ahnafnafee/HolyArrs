@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Popover from '#lib/ui/Popover.svelte';
+	import { protocolWord } from '../core/format.ts';
 	import { freeSize, size as bytes } from './size.ts';
 	import { CONN_HINT, CONN_WORD } from './pane-facts.ts';
 	import type { Downloaders } from './clients.svelte.ts';
@@ -23,7 +24,7 @@
 				<div class="mch">
 					<i class="dot {tone}" role="img" aria-label={hint} title={hint}></i>
 					<b class="cname">{c.name}</b>
-					<span class="kind">{usenet ? 'Usenet' : 'Torrent'}</span>
+					<span class="kind">{protocolWord(c.protocol ?? '')}</span>
 					{#if c.error}<button type="button" class="xbn quiet retry" onclick={() => void dls.read()} data-testid="sb-retry">{t('health.sections.tryAgain')}</button>{/if}
 				</div>
 				{#if word && !c.error}<p class="cstate" data-testid="sb-connection">{word}</p>{/if}
@@ -52,8 +53,8 @@
 	.xbn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
 	.dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
-	.mo { margin: 0; padding: 6px; display: grid; gap: 8px; font: var(--t-footnote); font-variant-numeric: tabular-nums; }
-	.mnote { margin: 0; padding: 0 4px; color: var(--text-muted); }
+	.mo { margin: 0; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font: var(--t-footnote); font-variant-numeric: tabular-nums; }
+	.mnote { margin: 0; padding: 0 4px; color: var(--text-muted); white-space: normal; overflow-wrap: anywhere; }
 	.mc { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
 	.mc.warn { box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 45%, transparent); }
 	.mch { display: flex; align-items: center; gap: 8px; min-width: 0; }

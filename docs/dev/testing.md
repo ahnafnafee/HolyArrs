@@ -77,6 +77,14 @@ The run starts its own HolyArrs on a fresh config folder. The `setup` project ma
 
 Projects are named in `app/frontend/playwright.config.ts`. A project that depends on another runs it first.
 
+After a page layout change, also run the phone audit. It opens every page at 360 and 390 wide on a fresh HolyArrs of its own, and fails on sideways scroll, a bottom menu that is missing or too small to tap, or a Manage sheet that does not fit:
+
+```sh
+npm --prefix app/frontend run test:e2e:phone-audit
+```
+
+The command builds the web app first. A new page goes in the list in `app/tests/whole-app/phone-audit.spec.ts`, or in its `notAudited` list with the reason; the audit fails until it is in one of them.
+
 ### Where a new test goes
 
 | Kind | Where |
@@ -138,7 +146,7 @@ go test -count=1 -run '^TestDownloaderConformance$' ./app/backend/internal/downl
 
 <details class="ha-more"><summary>Stand-in servers and variables</summary>
 
-End-to-end tests start stand-in servers for Downloaders, Indexers and the metadata server, so no test reaches a real service. The tests set variables such as `HOLYARRS_TMDB_URL`, `HOLYARRS_MUSICBRAINZ_URL`, `HOLYARRS_PLEX_URL` and `HOLYARRS_QBITTORRENT_URL` to point the program at them. A real install never needs them.
+End-to-end tests start stand-in servers for Downloaders, Indexers and the metadata server, so no test reaches a real service. The tests set variables such as `HOLYARRS_TMDB_URL`, `HOLYARRS_MUSICBRAINZ_URL`, `HOLYARRS_PLEX_URL` and `HOLYARRS_QBITTORRENT_URL` to point the program at them. A real install never needs them, except `HOLYARRS_MUSICBRAINZ_URL` for a MusicBrainz server of your own.
 
 The API contract has its own tests. `TestOpenAPIGenerated` fails when `openapi.json` drifts from the routes, and the route-table snapshot in `tools/structurecheck/testdata` fails on any added, removed or moved route.
 

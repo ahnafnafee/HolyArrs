@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -162,6 +163,10 @@ func (a *Web) addTorrents(w http.ResponseWriter, r *http.Request) {
 		itemError(w, err)
 		return
 	}
+	// One left there earlier (#3360) is wanted on Downloads again.
+	if err := a.Manager().ShowItems(r.Context(), id, out.Hashes); err != nil {
+		log.Printf("downloads: showing added torrents again: %v", err)
+	}
 	webserver.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -185,7 +190,7 @@ type bulkIn struct {
 	DeleteFiles bool     `json:"delete_files"`
 }
 
-const bulkHelp = `body is {"action": "start", "pause", "recheck", "reannounce", "top", "bottom", "up", "down", "force", "unforce" or "remove", "hashes": [info hash...], "delete_files": false}`
+const bulkHelp = `body is {"action": "start", "pause", "recheck", "reannounce", "top", "bottom", "up", "down", "force", "unforce", "remove" or "hide", "hashes": [info hash...], "delete_files": false}; "hide" takes jobs (of a read-only Downloader only ended ones) off the Downloads screen and leaves them in the Downloader`
 
 // bulkItems runs one action on many torrents of one Downloader, in one call
 // to the client. Removing a torrent HolyArrs did not send needs the settings
@@ -198,6 +203,10 @@ func (a *Web) bulkItems(w http.ResponseWriter, r *http.Request) {
 	}
 	var in bulkIn
 	if !webserver.Decode(w, r, &in, bulkHelp) {
+		return
+	}
+	if in.Action == "hide" {
+		a.hideItems(w, r, id, in.Hashes)
 		return
 	}
 	if !a.bulkHashesOK(w, r, id, in.Hashes) {

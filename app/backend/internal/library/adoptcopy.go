@@ -69,11 +69,13 @@ func (s *Service) adoptMovieCopy(ctx context.Context, titleID, versionID int64, 
 		}
 	}
 	fi, err := os.Stat(abs)
-	if err != nil || !fi.Mode().IsRegular() || !videoExt[strings.ToLower(filepath.Ext(abs))] {
+	// A disc image counts only where a rescan reads a look-only folder.
+	image := fromRescan && lf.LookOnly && importer.IsDiscImage(rel)
+	if err != nil || !fi.Mode().IsRegular() || !videoExt[strings.ToLower(filepath.Ext(abs))] && !image {
 		return f, fmt.Errorf("%w: choose an existing video file", ErrCopyChoice)
 	}
-	facts := importer.InspectFacts(abs)
-	edition := importer.ParsedEdition(filepath.Base(abs))
+	facts, _ := withSoundBeside(lf.Path, abs, importer.InspectFacts(abs, t.Original()))
+	edition := importer.FileEdition(rel)
 	source := "name"
 	if edition == "" {
 		source = "unknown"
@@ -85,7 +87,7 @@ func (s *Service) adoptMovieCopy(ctx context.Context, titleID, versionID int64, 
 		}
 		source = "confirmed"
 	}
-	if v.Edition != "" && (edition == "" || importer.EditionKey(v.Edition) != importer.EditionKey(edition)) {
+	if v.Edition != "" && (edition == "" || !releasename.IsEdition(edition, v.Edition)) {
 		return f, fmt.Errorf("%w: this file's edition needs an explicit matching choice", ErrCopyChoice)
 	}
 	if !importer.AudioMeets(facts, v.AudioLanguages) {
@@ -151,7 +153,7 @@ func (s *Service) adoptMovieCopy(ctx context.Context, titleID, versionID int64, 
 			foundID = existing[0].ID
 		}
 		f = mediafiles.File{VersionID: v.ID, SlotIDs: []int64{slot.ID}, RelativePath: filepath.ToSlash(rel), Size: fi.Size(), AddedAt: s.now(), Languages: InspectedLanguages(facts),
-			MediaInfo: facts, Quality: mediafiles.Quality{Resolution: p.Resolution.Value, Source: p.Source.Value, Codec: p.Codec.Value, HDR: p.HDR.Value}, ReleaseName: &name, Origin: "adopted", PlacedBy: "none", Role: "main", State: "present"}
+			MediaInfo: facts, Quality: mediafiles.QualityOf(p, facts), ReleaseName: &name, Origin: "adopted", PlacedBy: "none", Role: "main", State: "present"}
 		if foundID == 0 {
 			if _, err := database.Insert(tx, "files", &f, by); err != nil {
 				return err
@@ -168,7 +170,7 @@ func (s *Service) adoptMovieCopy(ctx context.Context, titleID, versionID int64, 
 		if err := database.Get(ctx, tx, "pick_rules", v.PickRulesID, &pr); err != nil {
 			return err
 		}
-		ge := mediafiles.OwnedReachesGoodEnoughFor(name, facts, t, pr.Body)
+		ge := mediafiles.OwnedFileReachesGoodEnough(f, name, v, t, pr.Body)
 		state, why := mediafiles.SlotInLibrary, "adopted an existing copy"
 		if !ge && t.KeepUpToDate && v.KeepUpToDate {
 			state, why = mediafiles.SlotBetterWanted, "adopted below good enough, so a better copy is sought"

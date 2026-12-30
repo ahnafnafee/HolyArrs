@@ -6,7 +6,7 @@ level: Setup
 
 Make new movies, shows and music appear in Plex, Jellyfin, Emby or Silo right after import.
 
-HolyArrs tells the server to look at a folder again after it imports, renames or deletes files there.
+HolyArrs tells the server to look at a folder again after it imports, renames, moves or deletes files there.
 
 ## Before you start
 
@@ -18,8 +18,8 @@ HolyArrs tells the server to look at a folder again after it imports, renames or
 
 1. Open **Settings > Media servers**.
 2. Select **Add a media server**.
-3. Enter a **Name**. Each server needs its own, up to 80 characters.
-4. Pick the **Kind**: Plex, Jellyfin, Emby, Silo, Kodi or Navidrome / Subsonic. You cannot change it later.
+3. Pick the **Kind**: Plex, Jellyfin, Emby, Silo, Kodi or Navidrome / Subsonic. You cannot change it later.
+4. Enter a **Name**. Each server needs its own, up to 80 characters.
 5. Enter the **Address** with `http` or `https`, such as `http://192.168.1.10:32400` for Plex, `http://192.168.1.10:8096` for Jellyfin and Emby, `http://192.168.1.10:8090` for Silo, or `http://192.168.1.10:4533` for Navidrome.
 6. Paste the **Plex token**, or the **API key** for Jellyfin, Emby and Silo.
 7. Select **Save**, then **Test** on the new card. You should see the library names (Plex), the server name and version (Jellyfin, Emby), or Silo and its version.
@@ -48,7 +48,7 @@ Silo is still before its first stable release, so its API may change. HolyArrs m
 - **API key**: make a key in Silo with full access, with no scopes. HolyArrs starts scans, and Silo has no scope for that yet, so a scoped key is turned down. In the first-run wizard you can sign in with a Silo admin account instead: HolyArrs then makes a key named HolyArrs on Silo. A Silo profile with a PIN stops that; paste a key then.
 - **Movies and shows only**: Silo has no music, so music folders are never sent.
 - **Libraries**: movie and TV libraries can be picked and scanned. Mixed libraries are not listed, but their folders still get updates.
-- **Docker and Unraid**: Silo's Unraid template mounts your media under its own path. Set the [path pair](#paths) to match.
+- **Docker and Unraid**: Silo's Unraid template mounts your media under its own path. Set the [path pair](#paths) to match. **Test** names each movie and show Library folder that no Silo library holds.
 
 People can [sign in with Silo](../users/sign-in.md#sign-in-with-silo-preview), and be linked to their Silo account. Silo also gets the [Open in Silo](#address-for-browsers) button and can [count libraries as owned](#count-libraries-as-owned).
 
@@ -80,6 +80,12 @@ Pick which changes the server hears about: **An import**, **A rename**, **A dele
 ### Paths
 
 Fill **HolyArrs path** and **Same folder on the server** only when the two see files under different paths. If HolyArrs sees `/movies` and the server sees `/media/movies`, enter `/movies` first and `/media/movies` second. Fill both or neither.
+
+Choose **Add a path pair** for each additional folder. For example, the same server can see `/tv-i` as `/mnt/media/i/data/tv` and `/movies-h` as `/mnt/media/h/data/movies`. Use the remove button beside a pair to drop it, then select **Save**.
+
+HolyArrs uses the most specific matching folder, regardless of row order. A pair for `/tv/kids` takes priority over `/tv` for shows under `/tv/kids`. Neither matches `/tv-old`. Paths without a match stay as they are. Changing a pair leaves files in place.
+
+If the card shows an error, saving a change tests the server again. HolyArrs does not ask again for folders the server refused before, so scan the library once on the server.
 
 ### Address for browsers
 
@@ -181,11 +187,13 @@ The card shows the last check or the last error. Each update also lands in [Hist
 | "the server has no movie, TV or music library" | Add a library in Plex, then test again |
 | "type the token again when the server address changes" | Paste the token again and save |
 | "give both sides of the path map, or neither" | Fill both path boxes, or clear both |
+| "use each HolyArrs path only once" | Two path pairs have the same HolyArrs path. Change or remove one |
 | "the browser address must be an http or https link with a host" | Enter the full address with `http://` or `https://` |
 | No Open in button on a title page | The server lacks that title, or its address for browsers is empty, or the server did not answer |
 | A title on the server does not show as owned | The server has no TMDB, TVDB or IMDb id for it (fix the match on the server), or its library is not counted as owned, or the next read has not run yet |
 | "only Plex, Jellyfin, Emby and Silo libraries can count as owned" | Kodi and Navidrome servers are only told to look again; they cannot count as owned |
 | The server scans, but nothing new shows | The paths differ. Set the path pair |
+| "Not found on the server" with a folder, on a Silo card | No Silo library holds that folder, or it is not on Silo's disk. If Silo sees it under another path, add a [path pair](#paths). If Silo should have it, add it to a library there |
 | "Silo rejected the folder scan (HTTP 400)" in History | Open the Event and check **Folder** against the path inside Silo. If they differ, set the [path pair](#paths). A 400 can have other causes. Check the error code under **Why** if shown |
 | "Another app answered" when testing Silo | The address points at Silo's Jellyfin-compatible port. Use the port of Silo's web app |
 | "Key or password refused" when testing Silo | The key is scoped or not an admin's. Make a full-access key |
@@ -196,12 +204,16 @@ The card shows the last check or the last error. Each update also lands in [Hist
 
 HolyArrs waits 10 s and gathers every changed folder before it sends, so renaming a whole show is one update.
 
+When a title moves to another Library folder, or its folder or album folder gets a new name, the server hears about both places: the new one counts as a rename, the old one as a delete. An old folder that is still there, because other titles share it or files stayed behind, is sent as changed, never as deleted.
+
+A movie in a flat Library folder (no folder per title) has no folder of its own, so HolyArrs tells the server about the Library folder root. Plex scans that whole Library folder, Jellyfin refreshes the library with that folder, and Silo scans the root (also after a delete). Every change in a large flat library costs such a scan, gathered into one per 10 s batch.
+
 | Server | What HolyArrs sends |
 |---|---|
 | Plex | Finds the movie, TV or music library that holds the folder and scans that folder only. If none holds it, scans every library of that type |
-| Jellyfin | A refresh of each show or album in the changed folders. Movies, a new show or album, or a delete refresh only the library that holds the folder. A folder in no library refreshes every library |
+| Jellyfin | A refresh of each show or album in the changed folders. Movies, a new show or album, or a delete refresh only the library that holds the folder. A folder in no library refreshes every library. The root of a flat Library folder refreshes the library that has it as a folder |
 | Emby | The list of created, changed or deleted folders |
-| Silo | One scan per changed folder. For a deleted folder, the folder that held it |
+| Silo | One scan per changed folder. For a deleted folder, the folder that held it; for a flat Library folder, the root itself |
 
 A request to a server times out after 20 s, and **Test** after 30 s.
 

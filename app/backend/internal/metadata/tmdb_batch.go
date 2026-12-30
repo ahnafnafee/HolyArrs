@@ -42,6 +42,11 @@ func MovieSearchRead(query string, year int) TMDBRead {
 	return TMDBRead{Path: "/search/movie", Query: q}
 }
 
+// IMDbFindRead is the read Movie makes first for "imdb:<tt id>".
+func IMDbFindRead(id string) TMDBRead {
+	return TMDBRead{Path: "/find/" + url.PathEscape(id), Query: url.Values{"external_source": {"imdb_id"}}}
+}
+
 // MovieDetailRead is the read Movie makes for "tmdb:<id>".
 func MovieDetailRead(id int64) TMDBRead {
 	return TMDBRead{Path: "/movie/" + strconv.FormatInt(id, 10), Query: url.Values{"append_to_response": {"release_dates,images,credits,translations,alternative_titles"}, "include_image_language": {"en,null"}}}

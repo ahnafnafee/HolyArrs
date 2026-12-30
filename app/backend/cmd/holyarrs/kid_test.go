@@ -662,7 +662,7 @@ func TestKidCannotReachBlockedTitleAnywhere(t *testing.T) {
 	t.Parallel()
 	k := newKidRig(t)
 	queries := map[string][]string{
-		"/api/v1/titles":          {"", "?q=Iron", "?q=Cold", "?q=Loud"},
+		"/api/v1/titles":          {"", "?q=Iron", "?q=Cold", "?q=Loud", "?brief=1&ids=9101,9102,9103,9104,9105"},
 		"/api/v1/titles/lookup":   {"?term=any", "?term=tmdb:4204", "?term=tmdb:4211"},
 		"/api/v1/shows/lookup":    {"?term=any", "?term=tmdb:4221", "?term=tmdb:4231"},
 		"/api/v1/artists/lookup":  {"?term=loud"},

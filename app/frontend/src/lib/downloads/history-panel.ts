@@ -158,7 +158,7 @@ const splitKinds = /^(health_broken|health_recovered|alert_failed|free_space_low
 export function sysSplit(row: HistoryRow, ctx: PanelContext): { name: string; line: string } | null {
 	const e = row.head;
 	if (e.title_name || row.steps.length || !splitKinds.test(e.Kind)) return null;
-	const name = subject(e);
+	const name = shownSubject(e);
 	if (!name) return null;
 	return { name, line: lineOf(row, ctx, '', '').line };
 }
@@ -173,7 +173,7 @@ export function panelView(row: HistoryRow, ctx: PanelContext): PanelView {
 	const d = e.Data ?? {};
 
 	// The title's name, else what a system Event is about, else its own line.
-	const own = e.title_name || (w.name !== 'HolyArrs' ? w.name : '') || subject(e);
+	const own = e.title_name || (w.name !== 'HolyArrs' ? w.name : '') || shownSubject(e);
 	const title = own || w.line;
 
 	// Episode bits, a season, an album, or Artist and Album apart.
@@ -260,6 +260,14 @@ function person(e: EventRecord, ctx: PanelContext): string {
 	return own || shownPerson(e.actor_name) || (id != null ? ctx.people?.get(id) : '') || '';
 }
 
+// A health row's subject starts with the server's word for its kind ("Source Nyaa"): other languages show the name alone, because their word for it can fill a phone's row.
+const kindWord = /^(?:Source|Downloader) /;
+function shownSubject(e: EventRecord): string {
+	const s = subject(e);
+	const name = str(e.Data?.subject);
+	return lang.value !== 'en' && e.Kind === 'health_broken' && name && kindWord.test(s) && s.endsWith(' ' + name) ? name : s;
+}
+
 /** The subject of an Event with no title: the folder, person or downloader it is about. */
 function subject(e: EventRecord): string {
 	const d = e.Data ?? {};
@@ -295,7 +303,7 @@ function factSet(row: HistoryRow, failedAt: StepKey | ''): Label[] {
 	if (row.steps.length || /^(release_chosen|release_chosen_by_hand|download_(sent|queued|downloading|finished|seeding|stalled|paused|failed|vanished))$/.test(k)) return DOWNLOAD;
 	if (k === 'needs_decision' || k === 'stopped_looking') return ['Release'];
 	if (/^(renamed|rename_planned)$/.test(k)) return ['File', 'From'];
-	if (/^(title_removed|episodes_removed|movie_file_removed|file_held|holding_cleaned)$/.test(k)) return ['By'];
+	if (/^(match_changed|title_removed|episodes_removed|movie_file_removed|file_held|holding_cleaned)$/.test(k)) return ['By'];
 	if (/^download_(removed|not_removed)$/.test(k)) return ['By', 'Downloader'];
 	if (/^(ai_)?(ask|report)_/.test(k)) return ['By'];
 	if (k.startsWith('subtitle_')) return ['Source', 'File'];
@@ -334,9 +342,14 @@ function lineOf(row: HistoryRow, ctx: PanelContext, failedAt: StepKey | '', fall
 		case 'library_folder_unreachable': return { line: folderGone(e), long: false };
 		case 'health_broken': {
 			// The message without its subject: "Does not answer: ..." under the title "Downloader NZBGet".
-			const msg = plainWhy(checkMessage(d) || e.Summary);
+			const raw = checkMessage(d) || e.Summary;
 			const sub = subject(e);
 			if (!sub) return { line: '', long: false };
+			// Other languages read what follows the name as a line of its own; when it is not known, the whole line.
+			const after = lang.value !== 'en' && kindWord.test(sub) && raw.startsWith(sub + ' ') ? raw.slice(sub.length + 1) : '';
+			const said = after && serverWords(after);
+			if (said && said !== after) return { line: cap(said), long: false };
+			const msg = plainWhy(raw);
 			const rest = sub && msg.startsWith(sub) ? msg.slice(sub.length).replace(/^[\s:,-]+/, '') : msg;
 			// The part in brackets says what happened.
 			const inner = /\(([^)]+)\)$/.exec(rest)?.[1];
@@ -382,6 +395,8 @@ function lineOf(row: HistoryRow, ctx: PanelContext, failedAt: StepKey | '', fall
 		case 'search_failed': return { line: say('downloads.hl.searchFailed'), long: false };
 		case 'file_missing': return { line: missingLine(e), long: false };
 		case 'file_back': return { line: say('downloads.hk.fileBack'), long: false };
+		// Both names are often the same, so they are never shortened to "it".
+		case 'match_changed': return { line: say('downloads.hl.matchChanged', { to: str(d.to), from: str(d.from) }), long: true };
 		case 'renamed':
 		case 'release_chosen':
 		case 'release_chosen_by_hand':

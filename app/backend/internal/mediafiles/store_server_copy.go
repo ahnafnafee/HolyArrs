@@ -175,6 +175,7 @@ func (c ServerCopy) Current(t Title, rules PickRulesBody) *Current {
 	if cur.Step == "" {
 		return nil
 	}
+	cur.Release = c.Name
 	// A quality the rules do not list stands as the best listed step at or
 	// below it, so a 4K copy is not beaten by any 1080p release. One below
 	// every listed step stays as it is: any allowed release beats it.

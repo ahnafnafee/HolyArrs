@@ -44,10 +44,13 @@ func TestLibraryFacts(t *testing.T) {
 			VALUES (?, ?, ?, ?, 'show', 'Facts Show', 'Facts Show', '{}', 'tmdb', 'by_hand', 'active')`, ts, by, ts, by)
 		ver := ex(`INSERT INTO versions (created_at, created_by, updated_at, updated_by, title_id, label, pick_rules_id, library_folder_id, folder_name, is_main) VALUES (?, ?, ?, ?, ?, 'Main', ?, ?, 'Facts Show', 1)`, ts, by, ts, by, show, rules, lf)
 		for i, d := range []int{-30, -3, 10} {
-			ex(`INSERT INTO items (created_at, created_by, updated_at, updated_by, title_id, kind, air_date) VALUES (?, ?, ?, ?, ?, 'episode', ?)`, ts, by, ts, by, show, day(d))
+			item := ex(`INSERT INTO items (created_at, created_by, updated_at, updated_by, title_id, kind, air_date) VALUES (?, ?, ?, ?, ?, 'episode', ?)`, ts, by, ts, by, show, day(d))
 			if i < 2 {
-				ex(`INSERT INTO files (created_at, created_by, updated_at, updated_by, slot_ids, version_id, relative_path, size, added_at, origin, placed_by) VALUES (?, ?, ?, ?, '[]', ?, ?, ?, ?, 'imported', 'copy')`,
+				fid := ex(`INSERT INTO files (created_at, created_by, updated_at, updated_by, slot_ids, version_id, relative_path, size, added_at, origin, placed_by) VALUES (?, ?, ?, ?, '[]', ?, ?, ?, ?, 'imported', 'copy')`,
 					ts, by, ts, by, ver, "e"+lbItoa(int64(i))+".mkv", int64(1000*(i+1)), ts)
+				// A main file counts once a Slot points at it.
+				ex(`INSERT INTO slots (created_at, created_by, updated_at, updated_by, item_id, version_id, state, file_id) VALUES (?, ?, ?, ?, ?, ?, 'in_library', ?)`,
+					ts, by, ts, by, item, ver, fid)
 			}
 		}
 		// Copies that were replaced or deleted stay as rows but no longer count.

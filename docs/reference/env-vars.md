@@ -15,13 +15,15 @@ Every variable the HolyArrs container reads. Most installs set only `PUID`, `PGI
 | `TZ` | Time zone for schedules and logs. | `Etc/UTC` | `TZ=Europe/Amsterdam` |
 | `UMASK` | Permission bits new files leave out. Affects new files only. | `022` | `UMASK=002` |
 | `HOLYARRS_SAVE_PATH` | The downloader's save folder, as the downloader sees it. Sent with every download. | none | `/data/downloads` |
+| `HOLYARRS_API_KEY_LIMIT` | Maximum API keys each person can make, including AI keys. Use a positive whole number. An invalid value logs a warning and uses 50. Lowering the limit keeps existing keys. | `50` | `100` |
 | `HOLYARRS_PORT` | Port HolyArrs listens on, 1 to 65535. Change the container side of your port mapping to match. | `6262` | `8080` |
 | `HOLYARRS_ADDR` | Full listen address. Wins over `HOLYARRS_PORT`; the `-addr` start option wins over both. A bad value stops the start. | `:6262` | `0.0.0.0:8080` |
+| `HOLYARRS_REQUESTS_ADDR` | A second, optional address where everyone counts as a member: sign-in, Explore and requests, no Settings. Publish its port too. Keep the colon: a bad value stops the start. See [An address for requests only](../run/reverse-proxy.md#an-address-for-requests-only). | off | `:6263` |
 | `HOLYARRS_URL_BASE` | Serve HolyArrs under a path behind a reverse proxy. `/` ignores a path saved in Settings; left blank, it counts as not set. | none | `/holyarrs` |
 | `HOLYARRS_ALLOWED_HOSTS` | Extra host names people use to reach HolyArrs, comma separated. | IPs and `localhost` | `holyarrs.example.com` |
 | `HOLYARRS_TRUSTED_PROXIES` | Your reverse proxy's address or network, comma separated. Needed for real client addresses. | none | `172.18.0.0/16` |
 | `HOLYARRS_IP_CHECK` | `off` starts with the **Public address** check on the **Status** page off. Changing it there later wins. | on | `off` |
-| `HOLYARRS_PLUGIN_GPU` | `true` lets a plugin you approved use the graphics card. This widens that plugin's sandbox; without the network lock it can also accept network connections. Ignored when HolyArrs runs as root. With NVIDIA, also set up its container toolkit. | off | `true` |
+| `HOLYARRS_PLUGIN_GPU` | `true` lets a plugin you approved use the graphics card. This widens that plugin's sandbox; without the network lock it can also accept network connections. Ignored when HolyArrs runs as root, except in rootless Docker or Podman, where `PUID=0` is not host root. With NVIDIA, also set up its container toolkit. | off | `true` |
 | `HOLYARRS_OFFLINE` | `on` stops every call to HolyArrs's own servers: metadata, add-on and app updates, the install count, the public address check and picture fallback. **Refresh**, add-on installs and **Check now** are turned off, installed plugins don't start and the blocklist can't refresh. Your own services (indexers, download clients, media servers, Tailscale) are not touched. | off | `on` |
 | `HOLYARRS_ADDON_UPDATES` | `off` stops the plugin list, language pack and site card checks HolyArrs runs on its own. The blocklist is still checked every 6 hours. **Refresh** on **Add-ons** and installs still fetch. | on | `off` |
 | `HOLYARRS_UPDATE_CHECK` | `off` starts with **Tell me about new versions** off: no update request at all. For installs updated by Watchtower or similar. Changing the switch later wins. | on | `off` |
@@ -55,6 +57,15 @@ A value in a variable shows in `docker inspect`. For the password and the key, p
 | `HOLYARRS_TRACKER_CHECK` | `off` stops the seeder check: HolyArrs asks no tracker, and every Release keeps the seeder count its site lists. The check asks the public trackers named in each torrent (its `udp://` announce addresses) and sends them only the torrent's info hash. | on | `off` |
 | `HOLYARRS_SCRAPE_RELAY` | Base address of a relay that asks the trackers for the real seeder counts, so the checks leave from the relay's network (a VPN, for instance) and not from yours. HolyArrs sends it `POST /scrape` with JSON `{"trackers": ["udp://host:port/announce"], "hashes": ["40 hex"]}` and expects `{"answers": [{"tracker": "...", "counts": {"hash": {"seeders": 0, "leechers": 0, "completed": 0}}}]}`. If the relay fails, the Releases keep the site's numbers; HolyArrs never falls back to asking the trackers itself. Unset, HolyArrs asks the trackers directly over UDP. | none | `http://gluetun:8899` |
 
+## Your own MusicBrainz server
+
+Only for people who run a MusicBrainz server of their own.
+
+| Variable | What it does | Default | Example |
+| --- | --- | --- | --- |
+| `HOLYARRS_MUSICBRAINZ_URL` | Address of your own MusicBrainz server. Your Library's artists, albums and tracks then come from it, whatever **Settings > Posters & Info** says. It wins over the MusicBrainz address in **Settings > New Music**, and it may be on your home network. | none | `http://192.168.1.20:5000` |
+| `HOLYARRS_MUSICBRAINZ_INTERVAL` | Pause between two lookups at that server, with its unit. Folder scans and artist and album pages wait twice as long. Ignored, with a line in the log, when it can't be read, when `HOLYARRS_MUSICBRAINZ_URL` is not set, and for `musicbrainz.org`, which allows one request a second. | `1s` | `100ms` |
+
 ## Values from files
 
 Put `FILE__` in front of any variable to read its value from a file, such as a Docker secret.
@@ -76,7 +87,7 @@ For installs made by a tool, with nobody to open the wizard. HolyArrs reads thes
 | `HOLYARRS_OWNER_PASSWORD_FILE` | File holding that owner's password, at most 4096 bytes. One newline at the end is dropped. Read only while there is no owner. | none | `/run/secrets/holyarrs_owner` |
 | `HOLYARRS_API_KEY_FILE` | File holding an API key for the owner, made like HolyArrs makes one: `hak_` and 43 random characters. HolyArrs keeps one key from it and replaces that key when the file changes. A key that was deleted, or removed by a password change, stops the start until the file holds a new one. Needs an owner. | none | `/run/secrets/holyarrs_api_key` |
 | `HOLYARRS_CONFIG_FILE` | A YAML file with your Library folders, download apps, Indexers, Alerts and settings, applied at every start. Needs an owner. See [Set up from a config file](../run/config-file.md). | none | `/config-file/holyarrs.yaml` |
-| `HOLYARRS_API_KEY_SCOPES` | Scopes of that key, comma separated, as for a key made in **Settings > API Keys**. | `all` | `read,write` |
+| `HOLYARRS_API_KEY_SCOPES` | Scopes of that key, comma separated, as for a key made in **My account > API keys**. | `all` | `read,write` |
 
 ## Recovery and troubleshooting
 
@@ -86,7 +97,7 @@ For installs made by a tool, with nobody to open the wizard. HolyArrs reads thes
 | `HOLYARRS_METRICS` | `1` switches on `/metrics` for Prometheus ([how](../run/probes.md#prometheus)). | off | `1` |
 | `HOLYARRS_LOW_MEMORY` | `1` forces low-memory mode on, `0` forces it off. Unset, it turns on at about 2.5 GiB of RAM or less. | by machine size | `1` |
 | `HOLYARRS_WRITE_CAP` | Advanced. How long one database write may run before HolyArrs stops it and rolls it back. Set it only if you keep seeing "a write took too long" in the log on a very large Library or a slow disk. While one write runs, the rest of HolyArrs waits for it, so a higher cap can make the app pause instead of showing the error. Takes `90s`, `5m` or plain seconds, from `20s` to `1h`. A lower or unreadable value keeps `20s`, a higher one is cut to `1h`, and the log says so at start. Big imports keep their own longer cap. | `20s` | `5m` |
-| `HOLYARRS_FOLLOW_LINKS` | `1` lets the Library scan, imports and subtitles (built-in tracks) use video and music files that are symlinks (libraries built from links into a mounted drive). A linked download is placed in the Library as a link. | off | `1` |
+| `HOLYARRS_FOLLOW_LINKS` | `1` lets the Library scan, imports, subtitles (built-in tracks) and Save to device use video and music files that are symlinks (libraries built from links into a mounted drive). A linked download is placed in the Library as a link. | off | `1` |
 | `HOLYARRS_LINK_TARGETS` | Folders a followed link may point into even when its target's name has another extension than the link, or none (streaming mounts such as infinidysk name their files by id). Separate several with `:` (`;` on Windows). Needs `HOLYARRS_FOLLOW_LINKS` or a link path pair. A filesystem root or the data folder is never trusted. | none | `/mnt/infinidysk` |
 | `GOMEMLIMIT` | Override the memory target HolyArrs sets for itself. | set by HolyArrs | `1GiB` |
 | `HOLYARRS_SKIP_SPACE_CHECK` | Skip the free-space check before a database update. | off | `yes` |
@@ -113,6 +124,7 @@ Set these before start. If `HOLYARRS_OIDC_ENABLED` is present at all, even as `f
 | `HOLYARRS_OIDC_CLIENT_SECRET_FILE` | File holding the client secret, at most 4096 bytes. Leave out for a public client. | none |
 | `HOLYARRS_OIDC_REDIRECT_URL` | Exact callback: your address, URL base if any, then `/api/v1/auth/oidc/callback`. Also the callback for single sign-on set up in Settings: it wins over the saved one, so a domain change needs only this and a restart. There, a value that does not fit is logged and ignored. | none |
 | `HOLYARRS_OIDC_ALLOW_JOIN` | New people join as members with what [new people start with](../users/roles.md#choose-what-new-people-start-with), only asking unless changed. | `false` |
+| `HOLYARRS_OIDC_ASK_EMAIL` | Ask the provider for the email too, for people who have none in **My account**. Allow the `email` scope there first. | `false` |
 | `HOLYARRS_OIDC_GROUPS_CLAIM` | Claim that carries the groups, often `groups`. Empty sets roles only in HolyArrs. | none |
 | `HOLYARRS_OIDC_GROUP_ROLES` | Group to role, like `admins=admin,family=member`. Each sign-in gives the highest role; people in none are members. Never makes or changes the owner; a missing claim leaves the role alone. | none |
 | `HOLYARRS_OIDC_ALLOW_LOCAL_NETWORK` | Allow a provider on your private network. | `false` |
@@ -129,7 +141,7 @@ A bad setup stops HolyArrs from starting. Steps are in [Sign-in and passwords](.
 
 HolyArrs ignores `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`, in capitals or lowercase, on purpose. Before every outside connection, HolyArrs checks the real address it is about to reach, so that a lookup can never be steered to your local network. A proxy from the environment would connect for HolyArrs, to an address HolyArrs never sees, and that check would mean nothing.
 
-When one of them is set, the log says so at start and the doctor shows a warning under **Network**. Posters, metadata and update checks still connect directly, and fail where your network blocks them. To send outside calls through a proxy, the owner can set one in **Settings > General > Proxy** (HTTP, HTTPS or SOCKS5).
+When one of them is set, the log says so at start and the doctor shows a warning under **Network**. Posters, metadata and update checks still connect directly, and fail where your network blocks them. To send outside calls through a proxy, the owner can set one in **Settings > General > Proxy** (HTTP, HTTPS or SOCKS5). Saving it needs a password confirmation from the last 10 minutes, or an API key with the `admin` scope. The saved proxy password stays with its proxy: for another type, host or port, enter it again.
 
 What to do instead:
 
@@ -175,7 +187,7 @@ These point HolyArrs at stand-ins for tests. Leave them unset on a real install.
 | `HOLYARRS_METADATA_SERVICE_ALLOW_LOCAL` | Allow a metadata server on the local network. |
 | `HOLYARRS_METADATA_COUNT` | Count and log metadata requests. |
 | `HOLYARRS_TMDB_TOKEN_FILE`, `HOLYARRS_TMDB_URL` | Test TMDB token file and stand-in address. |
-| `HOLYARRS_TVMAZE_URL`, `HOLYARRS_MUSICBRAINZ_URL`, `HOLYARRS_DEEZER_URL`, `HOLYARRS_TRAKT_URL`, `HOLYARRS_PLEX_URL`, `HOLYARRS_PLEX_APP_URL`, `HOLYARRS_PLEX_DISCOVER_URL`, `HOLYARRS_PLEX_COMMUNITY_URL`, `HOLYARRS_PUSHOVER_URL`, `HOLYARRS_TELEGRAM_URL`, `HOLYARRS_YOUTUBE_URL`, `HOLYARRS_RELEASE_FEED` | Stand-in addresses for outside services. |
+| `HOLYARRS_TVMAZE_URL`, `HOLYARRS_DEEZER_URL`, `HOLYARRS_TRAKT_URL`, `HOLYARRS_PLEX_URL`, `HOLYARRS_PLEX_APP_URL`, `HOLYARRS_PLEX_DISCOVER_URL`, `HOLYARRS_PLEX_COMMUNITY_URL`, `HOLYARRS_PUSHOVER_URL`, `HOLYARRS_TELEGRAM_URL`, `HOLYARRS_YOUTUBE_URL`, `HOLYARRS_RELEASE_FEED` | Stand-in addresses for outside services. |
 | `HOLYARRS_TRAILER_PASS_FIRST`, `HOLYARRS_TRAILER_PASS_EVERY` | Trailer pass timing as durations, such as `2s`. |
 
 </details>

@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -15,6 +16,7 @@ import (
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
@@ -215,7 +217,7 @@ func (e *Engine) update(ctx context.Context) ([]Result, error) {
 // Check runs every check once and returns the results, without storing.
 func (e *Engine) Check(ctx context.Context) ([]Result, error) {
 	var out []Result
-	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.downloaderKinds, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.pluginChecks, e.ipCheck, e.update} {
+	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.downloaderKinds, e.sameDownloaders, e.unconfirmedSends, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.pluginChecks, e.ipCheck, e.update} {
 		rs, err := f(ctx)
 		if err != nil {
 			return nil, err
@@ -241,7 +243,7 @@ func (e *Engine) Probe(ctx context.Context, now time.Time) (bool, any, error) {
 		return true, nil, nil
 	}
 	var rs []Result
-	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.ipCheck} {
+	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.sameDownloaders, e.unconfirmedSends, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.ipCheck} {
 		got, err := f(ctx)
 		if err != nil {
 			return true, nil, err
@@ -417,6 +419,15 @@ func (e *Engine) trailers(ctx context.Context) ([]Result, error) {
 	return []Result{r}, nil
 }
 
+// otherDrive says a Library folder's drive is not the one HolyArrs used before.
+func (e *Engine) otherDrive(ctx context.Context, lf mediafiles.LibraryFolder) bool {
+	lost, err := library.NoteDrive(ctx, e.Store, lf)
+	if err != nil {
+		log.Printf("health: Library folder %s: %v", lf.Path, err)
+	}
+	return lost
+}
+
 func mb(n int64) string { return strconv.FormatInt(n>>20, 10) + " MB" }
 
 // folders checks each movie Library folder: it must be there, and its disk
@@ -448,10 +459,15 @@ func (e *Engine) folders(ctx context.Context) ([]Result, error) {
 			r.State, r.Message = Error, "Library folder "+name+" is not a folder"
 		case lf.LookOnly:
 			// look-only: nothing is written there, so writes, hardlinks and room do not matter
+		case e.otherDrive(ctx, lf):
+			r.State, r.Message = Error, "Library folder "+name+" is empty or does not look like the drive used before, so nothing is put there. Check that the disk or share is mounted (in Docker, restart the container after that). If this is the right drive, say so in Settings › Libraries"
 		case lf.Health == "read_only":
 			r.State, r.Message = Error, "HolyArrs cannot write to the Library folder "+name
 		case lf.Health == "no_hardlink" && !lf.CopiesExpected:
 			r.State, r.Message = Warning, "Library folder "+name+" is on another disk or mount than the downloads, so imports are copied, not hardlinked (each file takes its space twice while it seeds); to hardlink, put the downloads and this folder on one disk and one mount"
+		case lf.Health == "unknown" && lf.HealthCheckedAt != nil && !lf.CopiesExpected:
+			// The test could not run, so the downloads may well be on another disk.
+			r.State, r.Message = Warning, "Library folder "+name+": hardlinks from downloads could not be tested, so imports may be copied ("+lf.HealthReason+")"
 		}
 		out = append(out, r)
 		if err != nil || lf.LookOnly {
@@ -688,7 +704,7 @@ func (e *Engine) configFolder(context.Context) ([]Result, error) {
 }
 
 // backups warns when the newest backup is older than two backup periods
-// (and a day), or the last scheduled backup failed.
+// (and a day), or the last backup it makes by itself failed.
 func (e *Engine) backups(ctx context.Context) ([]Result, error) {
 	if e.Backups == nil {
 		return nil, nil
@@ -700,7 +716,7 @@ func (e *Engine) backups(ctx context.Context) ([]Result, error) {
 		r.State, r.Message = Warning, "The backups folder cannot be read"
 	case b.Off:
 	case b.LastErr != "":
-		r.State, r.Message = Error, "The last scheduled backup failed: "+b.LastErr
+		r.State, r.Message = Error, "The last backup failed: "+b.LastErr
 	case b.Newest.IsZero() && !b.Started:
 		// Right after start: the first scheduled backup is still being made.
 	case b.Newest.IsZero():

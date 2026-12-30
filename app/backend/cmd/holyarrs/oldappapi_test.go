@@ -10,6 +10,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -565,7 +566,11 @@ func TestOldAppSeerrFlow(t *testing.T) {
 	if num(lm["tvdbId"]) != 200 || len(lm["seasons"].([]any)) != 3 || lm["added"] != "0001-01-01T00:00:00Z" {
 		t.Fatalf("lookup: %v", lm)
 	}
-	arrList(t, "free text lookup", f.arrOK(son, "GET", s+"series/lookup?term=lab", "", 200), 1)
+	// The same show by its name answers the same, seasons and TVDB id too.
+	byName := arrList(t, "free text lookup", f.arrOK(son, "GET", s+"series/lookup?term=lab", "", 200), 1)[0]
+	if !reflect.DeepEqual(byName, look) {
+		t.Fatalf("by name: %v\nby id: %v", byName, look)
+	}
 	arrList(t, "bad tvdb lookup", f.arrOK(son, "GET", s+"series/lookup?term=tvdb:abc", "", 200), 0)
 	arrList(t, "unknown tvdb lookup", f.arrOK(son, "GET", s+"series/lookup?term=tvdb:999", "", 200), 0)
 	arrList(t, "series by tvdb, none", f.arrOK(son, "GET", s+"series?tvdbId=200", "", 200), 0)

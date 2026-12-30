@@ -286,3 +286,96 @@ func TestParenBatchRange(t *testing.T) {
 		}
 	}
 }
+
+// A batch can write its running numbers straight after the title, before the
+// seasons they span. The numbers say exactly which episodes it holds.
+func TestBareBatchRange(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		title string
+		want  []int
+	}{
+		{"[Group] Copper Valley 001-367 (Seasons 1-10) [BD 1080p][HEVC x265 10bit][Eng-Subs]", "Copper Valley", span(1, 367)},
+		{"[Group] Copper Valley 01-12 [1080p][Batch]", "Copper Valley", span(1, 12)},
+		{"[Group] Copper Valley 2 01 ~ 26 (BD 1080p)", "Copper Valley 2", span(1, 26)},
+		{"[Group] Copper Valley - 01-12 [1080p]", "Copper Valley", span(1, 12)},
+		{"[Group] Copper Valley 01-12v2 [1080p]", "Copper Valley", span(1, 12)},
+		{"[Group] Copper Valley 01-12 END [1080p]", "Copper Valley", span(1, 12)},
+		{"[Group] Copper Valley 01-24 Complete (BD 1080p)", "Copper Valley", span(1, 24)},
+	} {
+		for _, h := range []Hints{{}, {Show: true}} {
+			p := Parse(c.name, h)
+			if p.Kind.Value != KindAbsolute || p.Title.Value != c.title || p.Show == nil || !slices.Equal(p.Show.Absolute, c.want) {
+				t.Errorf("%s %+v: kind %q title %q %+v", c.name, h, p.Kind.Value, p.Title.Value, p.Show)
+			}
+		}
+	}
+	for _, n := range []string{
+		"[Group] Copper Valley 1999-2003 [1080p]",
+		"[Group] Copper Valley 12-01 [1080p]",
+		"[Group] Copper Valley Season 01-03 [1080p]",
+		"[Group] Copper Valley S2 13-24 [1080p]",
+		"[Group] Copper Valley Movies 01-04 [1080p]",
+		"Copper Valley 10-12 (2019) 1080p",
+		"[Group] Copper Valley 12-12 [1080p]",
+		"[Group] Copper Valley S01E05 Old Friends 20-21 [1080p]",
+		"[Group] Copper Valley Seasons 1-2 01-24 [1080p]",
+		"[Group] Copper Valley Disc 01-03 [1080p]",
+		"[Group] Copper Valley Ep. 01-12 [1080p]",
+		"[Group] Copper Valley BD 01-03 [1080p]",
+	} {
+		if p := Parse(n, Hints{Show: true}); p.Show != nil && len(p.Show.Absolute) > 0 {
+			t.Errorf("%s: read as running numbers %+v", n, p.Show)
+		}
+	}
+}
+
+// "S01-11 S01-S11" names its seasons twice; the title ends before the first.
+func TestSeasonRangeTwice(t *testing.T) {
+	for _, n := range []string{
+		"Copper Valley (1993) S01-11 S01-S11 (1080p BluRay x265 HEVC 10bit AAC 2.0 Group)",
+		"Copper Valley (1993) S01-11 S1-S11 (1080p AMZN WEB-DL x265 HEVC 10bit Group)",
+		"Copper Valley (1993) S01-S11 (1080p BluRay x265 HEVC 10bit AAC 2.0 Group)",
+	} {
+		p := Parse(n, Hints{Show: true})
+		if p.Kind.Value != KindMultiSeason || p.Title.Value != "Copper Valley" || p.Year.Value != 1993 || p.Show == nil || !slices.Equal(p.Show.Seasons, span(1, 11)) {
+			t.Errorf("%s: kind %q title %q year %d %+v", n, p.Kind.Value, p.Title.Value, p.Year.Value, p.Show)
+		}
+	}
+}
+
+// A title that ends in a number, then " - " and the episode, is one episode:
+// the number before the dash belongs to the title.
+func TestTitleNumberBeforeDashEpisode(t *testing.T) {
+	for _, c := range []struct {
+		name, title string
+		ep          int
+	}{
+		{"[Group] Copper 13 - 25 [1080p]", "Copper 13", 25},
+		{"[Group] Copper 21 - 100 [1080p]", "Copper 21", 100},
+		{"[Group] Copper 009 - 12 [1080p]", "Copper 009", 12},
+		{"[Group] Copper 00 - 05 [1080p]", "Copper 00", 5},
+	} {
+		p := Parse(c.name, Hints{Show: true})
+		if p.Title.Value != c.title || p.Show == nil || !slices.Equal(p.Show.Absolute, []int{c.ep}) {
+			t.Errorf("%s: title %q %+v", c.name, p.Title.Value, p.Show)
+		}
+	}
+}
+
+// Only a season range right before the second one belongs to the name of the
+// seasons; one further back is part of the title.
+func TestSeasonRangeTwiceOnlyAdjacent(t *testing.T) {
+	p := Parse("Agent S1-2 Copper Valley S01-S03 (1080p BluRay)", Hints{Show: true})
+	if p.Kind.Value != KindMultiSeason || p.Title.Value != "Agent S1-2 Copper Valley" {
+		t.Errorf("kind %q title %q", p.Kind.Value, p.Title.Value)
+	}
+}
+
+// A season range earlier in the title does not hide the one right before.
+func TestSeasonRangeTwiceAfterAnEarlierRange(t *testing.T) {
+	p := Parse("Agent S1-2 Copper S01-11 S01-S11 (1080p BluRay)", Hints{Show: true})
+	if p.Kind.Value != KindMultiSeason || p.Title.Value != "Agent S1-2 Copper" {
+		t.Errorf("kind %q title %q", p.Kind.Value, p.Title.Value)
+	}
+}

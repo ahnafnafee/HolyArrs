@@ -193,11 +193,9 @@ func (s *Searcher) noteGroupReleases(ctx context.Context, all []found) {
 		}
 	}
 	s.pruneGroupReleases(ctx, now)
-	if len(auto) > 0 && !s.autoOff(ctx) {
-		for _, id := range auto {
-			if _, err := s.SendGroupRelease(ctx, id, 0); err != nil {
-				log.Printf("sources: warning: could not send followed group release %d: %v", id, err)
-			}
+	for _, id := range auto {
+		if err := s.sendGroupAuto(ctx, id, domain.System); err != nil {
+			log.Printf("sources: warning: could not send followed group release %d: %v", id, err)
 		}
 	}
 }
@@ -234,8 +232,9 @@ func (s *Searcher) pruneGroupReleases(ctx context.Context, now time.Time) {
 
 // SendGroupRelease sends a stored Release from a followed group to a
 // Downloader (0: the first that takes it) as an outside download, marks it
-// sent, and returns the Downloader's name.
-func (s *Searcher) SendGroupRelease(ctx context.Context, id, downloaderID int64) (string, error) {
+// sent, and returns the Downloader's name. Over its Source's picks limit it is
+// not sent, unless a person forces it.
+func (s *Searcher) SendGroupRelease(ctx context.Context, id, downloaderID int64, force bool) (string, error) {
 	if s.SendOutside == nil {
 		return "", errors.New("sending is not available")
 	}
@@ -254,13 +253,22 @@ func (s *Searcher) SendGroupRelease(ctx context.Context, id, downloaderID int64)
 	if err != nil {
 		return "", err
 	}
-	dl, err := s.SendOutside(ctx, downloaderID, protocol, name, link, hash, src)
-	if err != nil {
+	// The pick counts from before the send, so nothing else can take the last one meanwhile.
+	var before sql.NullString
+	if err := s.Store.Write(ctx, func(tx *sql.Tx) (err error) {
+		now := time.Now().UTC()
+		if full := limitReached(ctx, tx, src, now, 0); full != nil && !force {
+			return full
+		}
+		before, err = claimGroupTx(ctx, tx, id, now)
+		return err
+	}); err != nil {
 		return "", err
 	}
-	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "UPDATE group_releases SET sent_at = ? WHERE id = ?", database.FormatTime(time.Now().UTC()), id)
-		return err
-	})
-	return dl, err
+	dl, err := s.SendOutside(ctx, downloaderID, protocol, name, link, hash, src)
+	if err != nil {
+		ctx := context.WithoutCancel(ctx)
+		return "", errors.Join(err, s.Store.Write(ctx, func(tx *sql.Tx) error { return unclaimGroupTx(ctx, tx, id, before) }))
+	}
+	return dl, nil
 }

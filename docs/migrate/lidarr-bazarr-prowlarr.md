@@ -39,10 +39,14 @@ Stays behind: other subtitle sites and their accounts. HolyArrs reaches Addic7ed
 
 | From Prowlarr | In HolyArrs |
 | --- | --- |
-| Torznab, Newznab and RSS indexers | **Indexers**, added paused and blocked from your home network. |
+| Torznab, Newznab and RSS indexers | **Indexers**, added paused and blocked from your home network. A torrent indexer brings its **Seeding goal**. |
+| An indexer's query limit, grab limit and limits unit | The Indexer's **Limits**: searches and picks per window of a day or an hour. A limit over 10,000 becomes 10,000. |
+| An indexer's sync profile | **RSS monitoring**, **Automatic searches** and **Choose a release** under **Use it for**, and **Fewest seeders**. A seeder number on the indexer itself comes first. |
 | Download clients | **Downloaders**, added paused. |
 
-Stays behind: app links, sync profiles, indexer proxies and notification kinds HolyArrs does not have.
+Importing again leaves an Indexer that is here as it is. When its limits or use differ from Prowlarr, the import says so.
+
+Stays behind: app links, indexer proxies and notification kinds HolyArrs does not have.
 
 Import Prowlarr together with Sonarr and Radarr, or before or after them. The indexers Prowlarr put in those apps are not added again: each one is the same Indexer as its Torznab, Newznab or RSS indexer in Prowlarr. A site definition in Prowlarr is not moved, so its copy in Sonarr and Radarr comes over once, through Prowlarr. See [The same indexer in more than one app](sonarr-radarr.md#the-same-indexer-in-more-than-one-app).
 
@@ -56,13 +60,13 @@ To keep Prowlarr running and let it push Indexers into HolyArrs instead, see [Ol
 
 | From | In HolyArrs |
 | --- | --- |
-| qBittorrent, SABnzbd | A **Downloader**, added paused, using the `holyarrs` category so it never picks up the old apps' downloads. |
+| qBittorrent, SABnzbd | A **Downloader**, added paused. The password or key you typed here is saved with it. |
 
 Stays behind: download categories and SABnzbd's usenet servers.
 
 ## Before you turn things on
 
-Type each key again and resume each item. See [After the import](index.md#after-the-import).
+Type each key the report lists and resume each item. See [After the import](index.md#after-the-import).
 
 ## If it does not work
 

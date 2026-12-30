@@ -296,9 +296,10 @@ func (a *Auth) putCustomCSS(w http.ResponseWriter, r *http.Request) {
 }
 
 // serveCustomCSS sends the stylesheet as CSS only; with none set there is nothing to send.
+// Safe mode sends none, so styles that hide the app can be switched off again.
 func (a *Auth) serveCustomCSS(w http.ResponseWriter, r *http.Request) {
 	css := a.customCSS(r.Context())
-	if css == "" {
+	if css == "" || a.safeMode {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}

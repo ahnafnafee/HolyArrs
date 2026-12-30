@@ -69,6 +69,10 @@ func (c *ArtworkCache) Smaller(name string, px int) (string, string, error) {
 	}
 	smallerSlots <- struct{}{}
 	defer func() { <-smallerSlots }()
+	// Another request may have made it while this one waited.
+	if p, ok := c.Path(small); ok {
+		return small, p, nil
+	}
 	img, _, err := image.Decode(f)
 	if err != nil {
 		return "", "", err

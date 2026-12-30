@@ -165,7 +165,7 @@ func (a *Auth) myPlexLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kept := ref.Valid
-	if err == nil && !kept && who.Role == webserver.RoleOwner && a.vault != nil {
+	if err == nil && !kept && who.IsOwner() && a.vault != nil {
 		v, _ := a.vault.Setting(r.Context(), settingsGroup, signInPrefix+keyPlexOwner)
 		kept = v != ""
 	}
@@ -243,7 +243,7 @@ func (a *Auth) myPlexLinkFinish(w http.ResponseWriter, r *http.Request) {
 	if moved {
 		a.dropTickets(func(t *ticket) bool { return t.userID == who.UserID && t.method == ProviderPlex })
 	}
-	if who.Role == webserver.RoleOwner {
+	if who.IsOwner() {
 		// The owner's import of people uses the same Plex account.
 		if err := a.vault.SetSetting(ctx, settingsGroup, signInPrefix+keyPlexOwner, tok, me); err != nil {
 			serverError(w, "plex link", err)
@@ -315,7 +315,7 @@ func (a *Auth) myPlexUnlink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.dropTickets(func(t *ticket) bool { return t.userID == who.UserID && t.method == ProviderPlex })
-	if who.Role == webserver.RoleOwner && a.vault != nil {
+	if who.IsOwner() && a.vault != nil {
 		if err := a.vault.SetSetting(ctx, settingsGroup, signInPrefix+keyPlexOwner, "", webserver.Actor(ctx)); err != nil {
 			serverError(w, "plex unlink", err)
 			return

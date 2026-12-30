@@ -282,6 +282,7 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 			out = append(out, releaseView(x))
 		}
 		h.named(r.Context(), out)
+		out = limitViews(r.Context(), db, out, time.Now().UTC())
 	}
 	stale := len(jobIDs) > 0 && rulesChangedSince(r.Context(), db, t.ID, jobIDs)
 	body := map[string]any{"releases": out, "total": total, "limit": n, "offset": off, "running_job_ids": running, "rules_changed": stale, "sources": from}

@@ -32,10 +32,12 @@ func (m *Manager) ClearProblem(ctx context.Context, id int64, search bool, by do
 		if !failed && !finishedState(d.State) {
 			return errNotProblem
 		}
-		if running, err := mediafiles.ImportRunning(ctx, tx, id); err != nil {
+		if running, onCard, err := mediafiles.ImportRunning(ctx, tx, id); err != nil {
 			return err
 		} else if running {
 			return ErrImporting
+		} else if onCard {
+			return ErrCutOff
 		}
 		for _, sid := range d.SlotIDs {
 			state, download, file, err := mediafiles.SlotDownloadTx(tx, sid)

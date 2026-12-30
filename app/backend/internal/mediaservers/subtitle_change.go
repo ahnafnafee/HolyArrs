@@ -7,7 +7,7 @@ const subtitleWritten = "Subtitle"
 
 // sentChange is the change a server hears for a gathered one.
 func sentChange(ch string) string {
-	if ch == subtitleWritten {
+	if ch == subtitleWritten || ch == importedToo {
 		return Modified
 	}
 	return ch

@@ -219,7 +219,7 @@
 			{#each shownKeys as k (k)}
 				{@const fromDocker = k === 'tmdb_token' && answer.tmdb_key_from_docker}
 				<div class="srow keyrow">
-					<div class="txt"><label class="label" for="mk-{k}">{keyLabel[k]()}</label><span id="mk-{k}-hint" class="hint">{fromDocker ? t('settings.tmdb.tmdbFromDocker') : keyHint[k]()}{#if !fromDocker && KEY_LINKS[k]} <a class="get-key" href={KEY_LINKS[k]} target="_blank" rel="noopener noreferrer">{t('settings.tmdb.getKey')}</a>{/if}</span></div>
+					<div class="txt"><label class="label" for="mk-{k}">{keyLabel[k]()}</label><span id="mk-{k}-hint" class="hint">{fromDocker ? t('settings.tmdb.tmdbFromDocker') : keyHint[k]()}{#if !fromDocker && KEY_LINKS[k]}{' '}<a class="get-key" href={KEY_LINKS[k]} target="_blank" rel="noopener noreferrer">{t('settings.tmdb.getKey')}</a>{/if}</span></div>
 					<div class="ctl">
 						<input id="mk-{k}" class="input mono" type="password" bind:value={keys[k]} autocomplete="new-password" spellcheck="false" disabled={fromDocker} aria-describedby="mk-{k}-hint" />
 						<Button type="button" variant="secondary" onclick={() => test(k)} disabled={tests[k]?.busy} aria-busy={tests[k]?.busy}>{t('settings.tmdb.testKey')}</Button>

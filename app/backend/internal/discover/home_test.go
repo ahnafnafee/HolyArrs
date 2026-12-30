@@ -197,6 +197,69 @@ func TestHomeLibraryCounts(t *testing.T) {
 	}
 }
 
+// A file that covers two episodes is added once, and a file marked missing is not on disk.
+func TestHomeLibraryCountsSharedAndMissingFiles(t *testing.T) {
+	t.Parallel()
+	s := homeStore(t)
+	ctx := context.Background()
+	err := s.Write(ctx, func(tx *sql.Tx) error {
+		ins := func(table string, v any) error { _, err := database.Insert(tx, table, v, domain.System); return err }
+		sh := mediafiles.Title{Kind: "show", Name: "S", SortName: "s", MetadataSource: "tvmaze", WhyAdded: "by_hand", State: "active", NewPartsPolicy: "all", ReleaseGate: "released", GateDriver: "none", Status: "released"}
+		if err := ins("titles", &sh); err != nil {
+			return err
+		}
+		v := mediafiles.Version{TitleID: sh.ID, Label: "Main", IsMain: true, LibraryFolderID: 1, PickRulesID: 1, FolderName: "S"}
+		if err := ins("versions", &v); err != nil {
+			return err
+		}
+		file := func(name string, size int64, state string) (*int64, error) {
+			f := mediafiles.File{VersionID: v.ID, RelativePath: name, Size: size, AddedAt: time.Now(), Origin: "imported", PlacedBy: "move", Role: "main", State: state}
+			err := ins("files", &f)
+			return &f.ID, err
+		}
+		shared, _ := file("a.mkv", 200, "present")
+		gone, err := file("b.mkv", 300, "missing")
+		if err != nil {
+			return err
+		}
+		aired := time.Now().Add(-48 * time.Hour)
+		for _, fid := range []*int64{shared, shared, gone} {
+			it := mediafiles.Item{TitleID: sh.ID, Kind: "episode", KeepUpToDate: true, AirDate: &aired}
+			if err := ins("items", &it); err != nil {
+				return err
+			}
+			if err := ins("slots", &mediafiles.Slot{ItemID: it.ID, VersionID: v.ID, State: "in_library", FileID: fid}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := homeLibraryCounts(ctx, s.Read(), "t.state != 'removed'", nil, time.Now(), []string{"show"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := got["show"]; g.Items != 3 || g.OnDisk != 2 || g.Size != 200 {
+		t.Fatalf("%+v", g)
+	}
+	// The shared file's first episode is dropped: its size still counts once, on the episode left.
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec(`UPDATE items SET dropped_at = ? WHERE id = (SELECT min(id) FROM items)`, database.FormatTime(time.Now()))
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got, err = homeLibraryCounts(ctx, s.Read(), "t.state != 'removed'", nil, time.Now(), []string{"show"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := got["show"]; g.Items != 2 || g.OnDisk != 1 || g.Size != 200 {
+		t.Fatalf("after drop: %+v", g)
+	}
+}
+
 // homeStore is a fresh database with one Library folder (id 1).
 func homeStore(t *testing.T) *database.Store {
 	t.Helper()

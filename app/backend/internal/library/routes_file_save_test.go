@@ -16,6 +16,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -156,11 +157,24 @@ func TestFileSaveNamesTheFileSafely(t *testing.T) {
 		w.Header().Get("Content-Type") != "video/mp4" {
 		t.Fatalf("non-ASCII: %d %q %v", w.Code, cd, w.Header())
 	}
-	quoted := g.add(`Say "hi"; now.mkv`, "x", "main", "present")
-	if cd := g.get("GET", quoted, nil, nil).Header().Get("Content-Disposition"); cd != `attachment; filename="Say \"hi\"; now.mkv"` {
-		t.Fatalf("quotes: %q", cd)
+	spaced := g.add("Say hi; now.mkv", "x", "main", "present")
+	if cd := g.get("GET", spaced, nil, nil).Header().Get("Content-Disposition"); cd != `attachment; filename="Say hi; now.mkv"` {
+		t.Fatalf("spaces: %q", cd)
+	}
+	// A quote stays in the name and the header escapes it, and a line break
+	// never reaches the header. Windows can't create such files, so these are
+	// checked in memory on every platform.
+	if cd := saveDisposition(saveName(g.dir + `/Say "hi"; now.mkv`)); cd != `attachment; filename="Say \"hi\"; now.mkv"` {
+		t.Fatalf("quote in name: %q", cd)
+	}
+	if cd := saveDisposition(saveName(g.dir + "/Bad\r\nSet-Cookie: x=1.mkv")); cd != `attachment; filename="BadSet-Cookie: x=1.mkv"` {
+		t.Fatalf("line break in name: %q", cd)
 	}
 	if runtime.GOOS != "windows" {
+		quoted := g.add(`Say "hi"; now.mkv`, "x", "main", "present")
+		if cd := g.get("GET", quoted, nil, nil).Header().Get("Content-Disposition"); cd != `attachment; filename="Say \"hi\"; now.mkv"` {
+			t.Fatalf("quotes: %q", cd)
+		}
 		// A line break in a name on disk can't reach the header.
 		broken := g.add("Bad\r\nSet-Cookie: x=1.mkv", "x", "main", "present")
 		w := g.get("GET", broken, nil, nil)
@@ -244,6 +258,67 @@ func TestFileSaveRefusesLinksOutOfTheLibraryFolder(t *testing.T) {
 	if w := g.get("GET", g.record(g.dir+"/near.mkv", "main", "present"), nil, nil); w.Code != 200 || w.Body.String() != "inside" {
 		t.Fatalf("link inside: %d %s", w.Code, w.Body.String())
 	}
+}
+
+func TestFileSaveLinkedMount(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symbolic links need extra rights on Windows")
+	}
+	g := newSaveRig(t)
+	mount := t.TempDir()
+	oldFollow, oldTargets := importer.FollowLinks, importer.LinkTargets
+	t.Cleanup(func() { importer.FollowLinks, importer.LinkTargets = oldFollow, oldTargets })
+	importer.FollowLinks, importer.LinkTargets = true, nil
+	target := filepath.Join(mount, ".ids", "a", "abc123")
+	writeFile(t, target, "movie bytes")
+	dir := filepath.Join(g.root, g.dir)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	link := func(name, dest string) {
+		t.Helper()
+		if err := os.Symlink(dest, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link("movie.mkv", target)
+	id := g.record(g.dir+"/movie.mkv", "main", "present")
+	g.notFound("mount not listed", g.get("GET", id, nil, nil))
+	importer.LinkTargets = []string{mount}
+	w := g.get("GET", id, nil, nil)
+	if w.Code != 200 || w.Body.String() != "movie bytes" || w.Header().Get("Content-Disposition") != "attachment; filename=movie.mkv" || w.Header().Get("Content-Type") != "video/x-matroska" {
+		t.Fatalf("linked save: %d %v %q", w.Code, w.Header(), w.Body.String())
+	}
+	w = g.get("GET", id, map[string]string{"Range": "bytes=6-"}, nil)
+	if w.Code != 206 || w.Body.String() != "bytes" {
+		t.Fatalf("linked resume: %d %q", w.Code, w.Body.String())
+	}
+	link("folder", filepath.Dir(target))
+	g.notFound("directory link", g.get("GET", g.record(g.dir+"/folder/abc123", "main", "present"), nil, nil))
+	outside := filepath.Join(t.TempDir(), "other.mkv")
+	writeFile(t, outside, "elsewhere")
+	if err := os.Symlink(outside, filepath.Join(mount, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	link("other.mkv", filepath.Join(mount, "escape"))
+	// Through the mount to a video elsewhere: the Library reads it, so it saves.
+	if w := g.get("GET", g.record(g.dir+"/other.mkv", "main", "present"), nil, nil); w.Code != 200 || w.Body.String() != "elsewhere" {
+		t.Fatalf("a video behind the mount: %d %q", w.Code, w.Body.String())
+	}
+	notes := filepath.Join(t.TempDir(), "notes.txt")
+	writeFile(t, notes, "private")
+	link("notes.mkv", filepath.Join(mount, "notes"))
+	if err := os.Symlink(notes, filepath.Join(mount, "notes")); err != nil {
+		t.Fatal(err)
+	}
+	g.notFound("another kind of file behind the mount", g.get("GET", g.record(g.dir+"/notes.mkv", "main", "present"), nil, nil))
+	importer.FollowLinks = false
+	g.notFound("following disabled", g.get("GET", id, nil, nil))
+	importer.FollowLinks = true
+	if err := os.Remove(target); err != nil {
+		t.Fatal(err)
+	}
+	g.notFound("missing target", g.get("GET", id, nil, nil))
 }
 
 func TestFileSaveNeverForAKid(t *testing.T) {

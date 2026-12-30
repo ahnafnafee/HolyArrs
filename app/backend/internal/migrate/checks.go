@@ -227,6 +227,7 @@ func (h *Handlers) planWork(in MoveInput) func(ctx context.Context, c *bgCheck) 
 		if !in.Quick {
 			h.mover().PreviewTitles(ctx, p)
 		}
+		h.mover().markKeptKeys(ctx, p)
 		MarkUnseen(p)
 		// Folder checks stay inside the mounted and Library folders.
 		roots := browseRoots(ctx, h.Store)

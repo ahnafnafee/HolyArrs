@@ -328,11 +328,12 @@ type run struct {
 	foldersOff bool
 	coming     map[string][]string
 	comingAll  []string
-	// left names the planned Library folders set to "Don't bring them";
+	// left names the planned Library folders set to "Don't bring them"; away those
+	// whose share is not mounted (mountPoints);
 	// unseen, by the folder here a path rule points at, an old folder this
 	// server cannot see whose titles are not in that folder.
-	left   map[string]bool
-	unseen map[string]string
+	left, away map[string]bool
+	unseen     map[string]string
 	// claimed is the dry run's record of the folders this import's titles
 	// take here, by claimKey: claimMain for a title's own folder, claimFourK
 	// for a merged movie's 4K copy. The real run reads the Library instead.
@@ -341,9 +342,13 @@ type run struct {
 	movieFolders map[string]int
 	// prowlarr is the kept Prowlarr address and key, read once.
 	prowlarr *secretsfile.MoveCredential
-	// noWait: titles the metadata server keeps out fail at once (deferred is set)
-	// and are tried again, waiting, after the rest of the import.
+	// collections is what the Movie collections group checks, read once.
+	collections *collectionsHere
+	// noWait: titles the metadata server keeps out fail at once (deferred is set), to wait after the rest.
 	noWait, deferred bool
+	tvdbTries        map[string]int // waits for TheTVDB by show id (sourceWithFiles)
+	tvdbOver         bool           // no more waits for it
+	ids              movieIDs
 }
 
 // referenceTime returns the persisted start of this move. Source timestamps
@@ -375,12 +380,10 @@ func (r *run) sourceOrMoveTime(source string) (time.Time, error) {
 // folderGroup reads the Library folders group: whether it was left out,
 // and the folders on this server it adds (none whose part is off).
 func (r *run) folderGroup(p *Plan) {
-	r.coming, r.comingAll, r.left, r.unseen, r.movieFolders = map[string][]string{}, nil, map[string]bool{}, map[string]string{}, map[string]int{}
+	r.coming, r.comingAll, r.left, r.unseen, r.movieFolders, r.away = map[string][]string{}, nil, map[string]bool{}, map[string]string{}, map[string]int{}, r.mountPoints(p)
 	for _, g := range p.Groups {
 		for _, it := range g.Items {
-			if t := it.Title; t != nil && t.Kind == "movie" {
-				r.movieFolders[strings.ToLower(t.Folder)]++
-			}
+			r.planMovie(it.Title)
 		}
 		if g.Name != GroupFolders {
 			continue
@@ -393,7 +396,7 @@ func (r *run) folderGroup(p *Plan) {
 			if f := it.Folder; f != nil && f.Path != f.OldPath && !isDir(filepath.FromSlash(f.OldPath)) && !holdsTitles(p, f.OldPath, f.Path) {
 				r.unseen[filepath.Clean(filepath.FromSlash(f.Path))] = f.OldPath
 			}
-			if f := it.Folder; f != nil && !g.Skipped && !f.Left && r.m.partOn(partOf(it)) && isDir(filepath.FromSlash(f.Path)) {
+			if f := it.Folder; f != nil && !g.Skipped && !f.Left && r.m.partOn(partOf(it)) && isDir(filepath.FromSlash(f.Path)) && !r.away[filepath.Clean(filepath.FromSlash(f.Path))] {
 				r.coming[f.Kind] = append(r.coming[f.Kind], filepath.Clean(filepath.FromSlash(f.Path)))
 				r.comingAll = append(r.comingAll, filepath.Clean(filepath.FromSlash(f.Path)))
 			}
@@ -471,11 +474,7 @@ func (m *Mover) run(ctx context.Context, moveID int64, p *Plan, dry bool, by dom
 		total += len(g.Items)
 	}
 	done := 0
-	type later struct {
-		it   Item
-		line int
-	}
-	var again []later
+	var again, last []later
 	r.noWait = !dry && library.HasAdoptWait(ctx)
 	// handle brings in one item and writes its line; a retry puts the line
 	// where the first try left it (at, or -1 for a new line).
@@ -487,7 +486,7 @@ func (m *Mover) run(ctx context.Context, moveID int64, p *Plan, dry bool, by dom
 			return
 		}
 		var res, detail string
-		r.choose, r.deferred = "", false
+		r.choose, r.deferred, r.ids.last = "", false, false
 		r.attn, r.attnFolder, r.found, r.attnTitle, r.here, r.missing = "", "", "", 0, "", ""
 		switch {
 		case g.Skipped && !strings.HasPrefix(it.Key, "names:"):
@@ -495,10 +494,19 @@ func (m *Mover) run(ctx context.Context, moveID int64, p *Plan, dry bool, by dom
 		case partOf(it) != "" && !m.partOn(partOf(it)):
 			res, detail = ResSkipped, "its part is off"
 		default:
-			res, detail = r.one(g.Name, it)
+			if res, detail = r.one(g.Name, it); r.ids.lastTurn && res != ResFailed {
+				detail += mergedNote
+			}
+			detail += r.keptOwnLimits(it, res)
 		}
 		if r.deferred && at < 0 && res == ResFailed {
 			again = append(again, later{it, len(r.rep.Lines)})
+		}
+		if r.ids.last {
+			last = append(last, later{it, at})
+			if at < 0 {
+				last[len(last)-1].line = len(r.rep.Lines)
+			}
 		}
 		// The old app's past downloads come to the title's History,
 		// also for a title moved before.
@@ -507,10 +515,7 @@ func (m *Mover) run(ctx context.Context, moveID int64, p *Plan, dry bool, by dom
 				r.bringPast(id, it.Title)
 			}
 		}
-		needs := ""
-		if res == ResCreated || res == ResCreate {
-			needs = it.Needs
-		}
+		needs := r.needsAfter(it, res)
 		if at >= 0 {
 			r.rep.Counts[r.rep.Lines[at].Result]--
 		}
@@ -550,6 +555,21 @@ func (m *Mover) run(ctx context.Context, moveID int64, p *Plan, dry bool, by dom
 			}
 		}
 	}
+	// retry gives lines another turn: those still kept out, and whether one came in.
+	retry := func(g *Group, lines []later) (still []later, got bool) {
+		for _, a := range lines {
+			if ctx.Err() != nil {
+				break
+			}
+			handle(g, a.it, a.line)
+			if r.rep.Lines[a.line].Result != ResFailed {
+				got = true
+			} else if r.deferred {
+				still = append(still, a)
+			}
+		}
+		return still, got
+	}
 	for gi := range p.Groups {
 		g := &p.Groups[gi]
 		for _, it := range g.Items {
@@ -561,24 +581,19 @@ func (m *Mover) run(ctx context.Context, moveID int64, p *Plan, dry bool, by dom
 		// before the later groups, whose items (turned-down releases, asks)
 		// need their title in the Library. A title that comes in starts the
 		// waits over.
-		got := false
-		for len(again) > 0 && library.AdoptWaitRound(ctx, len(again), got) {
-			got = false
-			var still []later
-			for _, a := range again {
-				if ctx.Err() != nil {
-					break
-				}
-				handle(g, a.it, a.line)
-				if r.deferred && r.rep.Lines[a.line].Result == ResFailed {
-					still = append(still, a)
-				} else if r.rep.Lines[a.line].Result != ResFailed {
-					got = true
-				}
+		wait := func() {
+			got := false
+			for len(again) > 0 && library.AdoptWaitRound(ctx, len(again), got) {
+				again, got = retry(g, again)
 			}
-			again = still
+			again, _ = retry(g, r.giveUpTVDB(again))
 		}
-		again = nil
+		wait()
+		// Movies merged into another one of this import, now that it is in.
+		r.ids.lastTurn = true
+		again, _ = retry(g, last)
+		wait()
+		again, last, r.ids.lastTurn = nil, nil, false
 	}
 	r.noWait = false
 	r.rep.Next = next(r.rep)
@@ -586,14 +601,6 @@ func (m *Mover) run(ctx context.Context, moveID int64, p *Plan, dry bool, by dom
 		r.warm(r.unchecked)
 	}
 	return r.rep
-}
-
-func (r *run) line(group string, it Item, res, detail, needs string) {
-	r.rep.Lines = append(r.rep.Lines, Line{Group: group, Key: it.Key, Name: it.Name, Result: res, Detail: detail, Needs: needs})
-	r.rep.Counts[res]++
-	if needs != "" {
-		r.rep.NeedsInput = append(r.rep.NeedsInput, GroupLabels[group]+" \""+it.Name+"\": "+needs)
-	}
 }
 
 // made says whether a live (not undone) move already made key, and its row.
@@ -673,23 +680,6 @@ func (r *run) hasActiveMark(key string) bool {
 	return err == nil
 }
 
-// fingerprint reads a marked row's created_at and natural key ("" when the
-// row is gone or its kind has none).
-func fingerprint(ctx context.Context, q rowQuerier, what string, id int64) string {
-	fp, _ := readFingerprint(ctx, q, what, id)
-	return fp
-}
-
-func readFingerprint(ctx context.Context, q rowQuerier, what string, id int64) (string, error) {
-	n, ok := natural[what]
-	if !ok {
-		return "", nil
-	}
-	var fp string
-	err := q.QueryRowContext(ctx, "SELECT created_at || char(31) || "+n[1]+" FROM "+n[0]+" WHERE id = ?", id).Scan(&fp)
-	return fp, err
-}
-
 // markTx records, in the transaction that made the row, that this move
 // made it, with its fingerprint; before and after are a changed setting's
 // old and new values.
@@ -742,6 +732,10 @@ func (r *run) one(group string, it Item) (string, string) {
 			}
 		}
 	}
+	// Asks for its own mark: one switched on before can still need a warning.
+	if it.Collection != nil {
+		return r.collection(it)
+	}
 	if id, ok := r.madeItem(it); ok && group != GroupRules && it.Ask == nil &&
 		(it.Person == nil || it.Person.StableIdentity && it.Person.Choice != PersonSkip && it.Person.Choice != PersonMerge && it.Person.Role != "owner") {
 		if it.Person != nil {
@@ -749,6 +743,9 @@ func (r *run) one(group string, it Item) (string, string) {
 			if it.Person.SignIn != "" {
 				return r.keepSignIn(it, id)
 			}
+		}
+		if res, d, ok := r.takeFolder(id, it.Title, true); ok {
+			return res, d
 		}
 		// A title moved before still takes the quality the old app recorded
 		// for each file, so moving again after reading the old app updates it.
@@ -760,7 +757,7 @@ func (r *run) one(group string, it Item) (string, string) {
 				return ResAlready, "imported before; " + added
 			}
 		}
-		return ResAlready, "imported before"
+		return r.importedBefore(it, id)
 	}
 	switch {
 	case it.Folder != nil:

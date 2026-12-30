@@ -18,7 +18,13 @@ const PluginProxyHeader = "X-Holyarrs-Plugin-Proxy"
 
 // Middleware lets only signed-in requests through.
 func (a *Auth) Middleware(next http.Handler) http.Handler {
+	next = asHere(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if onRequestsAddress(r.Context()) && offRequestsAddress(r) {
+			w.Header().Set("Cache-Control", "no-store")
+			http.NotFound(w, r)
+			return
+		}
 		// The arr API takes only its own keys. Like an API key, such a
 		// key is no browser credential, so the host and origin checks do
 		// not apply (Seerr calls from a Docker neighbour by name). A
@@ -207,8 +213,8 @@ func public(r *http.Request) bool {
 	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/public/theme-assets/"); ok && r.Method == http.MethodGet && strings.Count(rest, "/") >= 2 {
 		return true
 	}
-	// Plugin page files: a random, short-lived token in the path is the only
-	// key, since a sandboxed page sends no cookies.
+	// Plugin page files: a random, short-lived token in the path stands for the
+	// person who opened the page, since a sandboxed page sends no cookies.
 	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/plugin-page-files/"); ok && r.Method == http.MethodGet && strings.Contains(rest, "/") {
 		return true
 	}
@@ -275,7 +281,7 @@ func (a *Auth) localPeer(r *http.Request) bool {
 // forwarding header would end the skip for the whole household. There only
 // the request that carries the header is refused.
 func (a *Auth) strictLocal(r *http.Request) bool {
-	if !a.skipLocal.Load() || r.Header.Get(outbound.SelfCallHeader) != "" || r.Header.Get(PluginProxyHeader) != "" || !a.hostAllowed(r) {
+	if !a.skipLocal.Load() || onRequestsAddress(r.Context()) || r.Header.Get(outbound.SelfCallHeader) != "" || r.Header.Get(PluginProxyHeader) != "" || !a.hostAllowed(r) {
 		return false
 	}
 	if h := normHost(r.Host); net.ParseIP(h) == nil && !homeName(h) {
@@ -298,7 +304,7 @@ func (a *Auth) strictLocal(r *http.Request) bool {
 	}
 	// The container's own gateway is how LAN visits arrive on a Docker
 	// bridge, but a published port shows every visitor as that address too,
-	// so it counts only when the owner listed it (local_gateway.go).
+	// so it counts only when the owner listed that address (isLocal).
 	if ownGateway(ip) {
 		return a.isLocal(ip.String())
 	}

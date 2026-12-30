@@ -26,6 +26,7 @@
 		filteredCount,
 		kindCount,
 		srcCount,
+		sources,
 		actions,
 		watch = false,
 		term = $bindable(''),
@@ -37,9 +38,6 @@
 		searchKey = 'Ctrl K',
 		allItems = [],
 		tabsOn = false,
-		tabsDown = $bindable(false),
-		tabsSig = '',
-		tabsSnip,
 		statusSnip
 	}: {
 		kindOn?: string;
@@ -57,6 +55,8 @@
 		filteredCount?: number;
 		kindCount: (k: string) => number;
 		srcCount: (k: string) => number;
+		/** The networks that can be picked. */
+		sources: { key: string; label: string }[];
 		actions: Act[];
 		watch?: boolean;
 		term?: string;
@@ -68,18 +68,15 @@
 		searchKey?: string;
 		/** Phone menu for the bulk actions. */
 		allItems?: { label: string; onselect: () => void }[];
-		/** From 768px the status tabs and the speed sit in this row. tabsDown goes true when the row cannot hold them. */
+		/** From 768px the speed sits in this row. */
 		tabsOn?: boolean;
-		tabsDown?: boolean;
-		tabsSig?: string;
-		tabsSnip?: Snippet;
 		statusSnip?: Snippet<[boolean]>;
 	} = $props();
 	let allMenu = $state<TopMenu>();
 	let allBtn = $state<HTMLButtonElement>();
 	// One row at every desktop width: the search folds to an icon that opens over the row, then the buttons fold to icons.
 	// The search field stays open and grows to fill the row. Only when the row does not fit, it collapses in steps, picked by measuring: search at its minimum, then icon buttons, then the search folded to an icon.
-	let vw = $state(1400);
+	let vw = $state(typeof window === 'undefined' ? 1400 : window.innerWidth);
 	let rowEl = $state<HTMLElement>();
 	let fi = $state(false);
 	// Labels fold away one group at a time (Filters and Match first, then Network, Library, Actions), so a button keeps its text while it fits.
@@ -91,9 +88,9 @@
 	let ovBtn = $state<HTMLButtonElement>();
 	let ovMenu = $state<TopMenu>();
 	const desk = $derived(vw >= 768);
-	// Folds in order: speed, button labels, search to an icon, then the status tabs drop below the row (labels restart), then Match and Filters into the ... menu.
+	// Folds in order: speed, button labels, search to an icon, then Match and Filters into the ... menu.
 	let hs = $state(false);
-	const STEPS: [number, number, boolean, number][] = [[0, 0, false, 0], [1, 0, false, 0], [1, 1, false, 0], [1, 2, false, 0], [1, 2, true, 0]];
+	const STEPS: [number, number, boolean, number][] = [[0, 0, false, 0], [1, 0, false, 0], [1, 1, false, 0], [1, 2, false, 0], [1, 2, true, 0], [1, 2, true, 1]];
 	function fit() {
 		if (!rowEl) return;
 		if (!desk) {
@@ -101,32 +98,29 @@
 			lv = 0;
 			ov = 0;
 			hs = false;
-			tabsDown = false;
 			return;
 		}
 		const over = () => rowEl!.scrollWidth > rowEl!.clientWidth + 1;
-		for (const down of tabsOn ? [false, true] : [true]) {
-			for (const [h, l, f, o] of down ? [...STEPS, [1, 2, true, 1] as [number, number, boolean, number]] : STEPS) {
-				tabsDown = down && tabsOn;
-				hs = !!h;
-				lv = l;
-				fi = f;
-				ov = o;
-				flushSync();
-				if (!over()) return;
-			}
+		for (const [h, l, f, o] of STEPS) {
+			hs = !!h;
+			lv = l;
+			fi = f;
+			ov = o;
+			flushSync();
+			if (!over()) return;
 		}
 	}
+	// The actions come as a new list with every live update; the row is fitted again only when their words change.
+	const actWords = $derived(actions.map((a) => a.label).join('|'));
 	$effect(() => {
 		void desk;
-		void actions.length;
+		void actWords;
 		void matchBar.count;
 		void groups.length;
 		void trackHosts.length;
 		void trackProblems;
 		void fCount;
 		void tabsOn;
-		void tabsSig;
 			void tick().then(fit);
 	});
 	$effect(() => {
@@ -140,16 +134,18 @@
 		ro.observe(rowEl);
 		return () => ro.disconnect();
 	});
-	let midEl = $state<HTMLElement>();
+	// The speeds come and go with the transfers: the row is fitted again when it no longer holds them, or when a good piece of them went and there is room to unfold.
+	let stsEl = $state<HTMLElement>();
 	$effect(() => {
-		if (!midEl) return;
-		let w = midEl.offsetWidth;
+		if (!stsEl) return;
+		let w = stsEl.offsetWidth;
 		const ro = new ResizeObserver(() => {
-			if (!midEl || Math.abs(midEl.offsetWidth - w) < 1) return;
-			w = midEl.offsetWidth;
-			void tick().then(fit);
+			if (!stsEl || !rowEl) return;
+			const less = w - stsEl.offsetWidth;
+			w = stsEl.offsetWidth;
+			if (less > 24 || rowEl.scrollWidth > rowEl.clientWidth + 1) fit();
 		});
-		ro.observe(midEl);
+		ro.observe(stsEl);
 		return () => ro.disconnect();
 	});
 	let findOpen = $state(false);
@@ -164,10 +160,6 @@
 
 	const KIND_ICON: Record<string, IconName> = { movie: 'film', show: 'tv', artist: 'music' };
 	const kinds = $derived(KIND_TABS.filter((k) => k.key).map((k) => ({ key: k.key as string, label: k.label, icon: KIND_ICON[k.key] })));
-	const sources: { key: string; label: string; icon: IconName }[] = [
-		{ key: 'usenet', label: 'Usenet', icon: 'usenet' },
-		{ key: 'torrent', label: 'Torrent', icon: 'torrent' }
-	];
 
 	const pickKind = (k: string) => (kindOn = kindOn === k ? '' : k);
 	const pickSrc = (k: string) => (srcOn = srcOn === k ? '' : k);
@@ -260,11 +252,10 @@
 		{#if showSide || !watch}<div class="cap" class:io={ioA} class:sidecap={watch}>{#if showSide}{@render sideBtn()}{#if !watch}<span class="vr ph" aria-hidden="true"></span>{/if}{/if}{@render acts()}</div>{/if}
 		{#if fi}<div class="cap"><span class="tw2" use:tip={t('downloads.list.search')}><button type="button" class="it side" class:on={!!term.trim()} aria-label={t('downloads.list.search')} aria-pressed={findOpen || !!term.trim()} onclick={openFind} data-testid="dl-find-open"><span class="ic"><Icon name="search" size={20} /></span></button></span></div>{/if}
 		<div class="fw" class:open={findOpen} bind:this={fw} onfocusin={() => (findOpen = true)} onfocusout={fwOut}><DlFind bind:term {shown} {total} {searchKey} /></div>
-		{#if tabsOn && !tabsDown && tabsSnip}<div class="cap mid" bind:this={midEl}>{@render tabsSnip()}</div>{/if}
 		{#if ov >= 1}<div class="cap tail"><span class="tw2" use:tip={t('downloads.dp.more')}><button type="button" class="it side" class:on={fCount > 0} bind:this={ovBtn} aria-haspopup="menu" aria-label={t('downloads.dp.more')} onclick={() => ovBtn && ovMenu?.show(ovBtn)} data-testid="dl-overflow-btn"><span class="ic"><Icon name="more" size={20} /></span></button></span><TopMenu bare bind:this={ovMenu} label={t('downloads.dp.more')} items={ovItems} /></div>{:else}<div class="cap tail" class:io={ioT}>{#if matchBar.count}<span class="tw2" use:tip={matchBar.words}><button type="button" class="it stk mt" aria-label={matchBar.words} onclick={() => matchBar.open?.()} data-testid="dl-match-open"><span class="ic cn"><Icon name="tag" size={20} /><b class="fq" data-testid="dl-match-count">{matchBar.count}</b></span><span class="lb"><span class="tx">{t('downloads.cm.match')}</span></span></button></span>{/if}<button type="button" class="it fl stk more" class:on={fCount > 0} title={ioT ? t('downloads.bar.filters') : undefined} aria-haspopup="dialog" aria-label={fCount ? t('downloads.bar.filtersOn', { count: fCount }) : t('downloads.bar.filters')} onclick={() => (fOpen = true)} data-testid="dl-more-filters">
 				<span class="ic" class:cn={fCount > 0}><Icon name="sliders" size={20} />{#if fCount}<b class="fq" data-testid="dl-bar-filters-count">{fCount}</b>{/if}</span><span class="lb">{t('downloads.bar.filters')}</span>
 			</button></div>{/if}
-		{#if tabsOn && statusSnip}<div class="cap sts">{@render statusSnip(hs)}</div>{/if}
+		{#if tabsOn && statusSnip}<div class="cap sts" bind:this={stsEl}>{@render statusSnip(hs)}</div>{/if}
 	</div>
 	<div class="pbar" data-testid="dl-phonebar">
 		{#if addAct && !watch}<button type="button" class="pbn add" onclick={() => addAct.run?.()} aria-label={actionName(addAct)} data-testid="dl-phone-add"><Icon name="plus" size={18} /><span>{t('downloads.bar.add')}</span></button>{/if}
@@ -338,7 +329,7 @@
 	.grp { display: flex; flex: none; align-items: center; gap: 2px; padding: 0; margin: 0; border: 0; background: none; }
 	.aw, .tw2 { display: inline-flex; align-items: center; flex: none; }
 
-	.cap { display: flex; flex: none; align-items: center; height: var(--topbar-ctl); box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
+	.cap { display: flex; flex: none; align-items: center; height: var(--topbar-ctl); box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.cap.sts { padding: 3px 6px; }
 	.cap > .grp { height: var(--topbar-in); min-height: 0; align-items: stretch; }
 	.dlbar .grp > .aw { margin: 0; }
@@ -396,7 +387,7 @@
 	.pbn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.pbn.ico { justify-content: center; width: 44px; padding: 0; }
 	.pbn.has { border-color: var(--line-strong); background: var(--surface-2); }
-	.fc { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: var(--r-pill); background: var(--text); color: var(--bg); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.fc { display: inline-grid; place-items: center; box-sizing: border-box; background: var(--text); color: var(--bg); min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); font-variant-numeric: tabular-nums; }
 	.dlbar .it.mt .ic { color: var(--warn-text, #f5a524); }
 	.pbn.mt { border-color: color-mix(in srgb, var(--warn-text, #f5a524) 55%, transparent); }
 	.dlbar .it.more .ic.cn, .dlbar .it.mt .ic.cn { display: inline-flex; place-items: normal; align-items: center; gap: 3px; }

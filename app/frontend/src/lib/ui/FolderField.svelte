@@ -32,7 +32,7 @@
 	.box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: var(--text); font: 400 14px/1.3 var(--font-ui); padding: 0; }
 	/* The box is the field: its input stays clear when clicked (no app-wide clicked-field fill). */
 	.box input:focus-visible { background: none !important; border-color: transparent !important; }
-	.box input::placeholder { color: var(--text-muted); }
+	.box input::placeholder { color: var(--ink-ph, var(--text-muted)); }
 	.tools { flex: none; display: flex; align-items: center; gap: 2px; }
 	.tb { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: var(--text-muted); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.tb:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }

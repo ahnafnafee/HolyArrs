@@ -63,6 +63,8 @@ func fetchGrabLinkHeader(ctx context.Context, raw string, limit int64, rt http.R
 		Timeout:   clientTimeout,
 		Transport: rt,
 		CheckRedirect: func(r *http.Request, via []*http.Request) error {
+			// Go tells the next server the address it came from, which can hold the Source's key.
+			r.Header.Del("Referer")
 			if len(via) >= 5 {
 				return errors.New("too many redirects")
 			}
@@ -71,6 +73,15 @@ func fetchGrabLinkHeader(ctx context.Context, raw string, limit int64, rt http.R
 			}
 			if (r.URL.Scheme != "http" && r.URL.Scheme != "https") || r.URL.User != nil {
 				return errLinkLocal
+			}
+			if !strings.EqualFold(r.URL.Hostname(), via[0].URL.Hostname()) {
+				// Go drops its own sign-in headers for another site, not a
+				// site's own key header.
+				for k := range hdr {
+					if k != "Cookie" && k != "Authorization" && k != "User-Agent" {
+						r.Header.Del(k)
+					}
+				}
 			}
 			if via[0].URL.Scheme == "https" && r.URL.Scheme != "https" {
 				// Go keeps a cookie on a redirect within one site, even to plain http.

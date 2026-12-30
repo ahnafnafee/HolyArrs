@@ -336,7 +336,7 @@ func (s *Store) Snapshot(dir string) (mainCopy, eventsCopy string, err error) {
 			return "", "", fmt.Errorf("snapshot: %w", err)
 		}
 		if s.rollback {
-			err = steppedCopy(db, x.dst)
+			err = steppedCopy(db, x.dst, stepPages)
 		} else {
 			_, err = db.Exec("VACUUM INTO ?", x.dst)
 		}

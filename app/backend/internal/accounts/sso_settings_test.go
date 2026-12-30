@@ -68,9 +68,10 @@ func TestSSOSetUpFromSettings(t *testing.T) {
 	delete(save, "redirect_url")
 	save["client_secret"] = secret
 	_, out = own.do(t, f, "GET", "/api/v1/auth/sso", "")
-	if !strings.Contains(out, `"secret_set":true`) || strings.Contains(out, secret) || !strings.Contains(out, `"source":"settings"`) {
+	if !strings.Contains(out, `"secret_set":true`) || strings.Contains(out, secret) || !strings.Contains(out, `"source":"settings"`) || !strings.Contains(out, `"ask_email":false`) {
 		t.Fatalf("view: %s", out)
 	}
+	save["ask_email"] = true
 	var stored int
 	_ = f.s.Read().QueryRow("SELECT count(*) FROM settings WHERE value LIKE '%'||?||'%'", secret).Scan(&stored)
 	if stored != 0 {
@@ -92,7 +93,10 @@ func TestSSOSetUpFromSettings(t *testing.T) {
 	// A restart starts it again from Settings.
 	again := New(f.s, Options{Vault: f.a.vault, fastHash: true, SSO: SSOOptions{SavedLimits: OIDCLimits{AllowLoopbackHTTP: true}}})
 	t.Cleanup(again.Close)
-	if o := again.ssoNow().oidc; o == nil || o.opt.ClientSecret != secret {
+	if _, out := own.do(t, f, "GET", "/api/v1/auth/sso", ""); !strings.Contains(out, `"ask_email":true`) {
+		t.Fatalf("asking for the email wasn't saved: %s", out)
+	}
+	if o := again.ssoNow().oidc; o == nil || o.opt.ClientSecret != secret || !o.opt.AskEmail {
 		t.Fatal("saved single sign-on not started after a restart")
 	}
 	// Turning it off hides the button.
@@ -426,5 +430,32 @@ func TestSavedRedirectFromEnvIsChecked(t *testing.T) {
 	t.Setenv("HOLYARRS_OIDC_REDIRECT_URL", "https://a.example/wrong")
 	if opt, err := SSOFromEnv(""); err != nil || opt.SavedRedirect != "" {
 		t.Fatalf("stale variable: %+v %v", opt, err)
+	}
+}
+
+// Validation errors distinguish an http:// callback from an invalid issuer.
+func TestSSOValidationIdentifiesWhichURLFailed(t *testing.T) {
+	f := gated(t, Options{})
+	own := ownerOf(t, f)
+
+	if resp, out := own.do(t, f, "POST", "/api/v1/auth/sso/test", `{"issuer":"https://idp.example.test"}`); resp.StatusCode != 400 ||
+		!strings.Contains(out, "the callback address must be an https:// address; open HolyArrs over https://") {
+		t.Fatalf("test with https issuer on http server: %d %s", resp.StatusCode, out)
+	}
+	if resp, out := own.do(t, f, "POST", "/api/v1/auth/sso/test", `{"issuer":"http://idp.example.test"}`); resp.StatusCode != 400 ||
+		!strings.Contains(out, "the issuer must be an https:// address") {
+		t.Fatalf("test with http issuer: %d %s", resp.StatusCode, out)
+	}
+	if resp, out := own.do(t, f, "PUT", "/api/v1/auth/sso", ssoBody(t, map[string]any{
+		"on": true, "issuer": "https://idp.example.test", "client_id": "holyarrs", "public_client": true,
+	})); resp.StatusCode != 400 ||
+		!strings.Contains(out, "the callback address must be an https:// address; open HolyArrs over https://") {
+		t.Fatalf("save with https issuer on http server: %d %s", resp.StatusCode, out)
+	}
+	if resp, out := own.do(t, f, "PUT", "/api/v1/auth/sso", ssoBody(t, map[string]any{
+		"on": true, "issuer": "http://idp.example.test", "client_id": "holyarrs", "public_client": true,
+	})); resp.StatusCode != 400 ||
+		!strings.Contains(out, "the issuer must be an https:// address") {
+		t.Fatalf("save with http issuer: %d %s", resp.StatusCode, out)
 	}
 }

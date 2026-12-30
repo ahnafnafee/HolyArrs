@@ -76,7 +76,7 @@
 		const bad = r.results.find((x) => x.result !== 'restored' && !x.taken);
 		if (ok.length) {
 			const one = ok.length === 1 ? fileName(ok[0].path ?? '') : '';
-			toasts.push(how === 'swap' && one ? t('library.deleted.swappedBack', { name: one }) : t(ok.length === 1 ? 'library.deleted.restoredOne' : 'library.deleted.restoredMany', { n: ok.length }), 'ok');
+			toasts.push(how === 'swap' && one ? t('library.deleted.swappedBack', { name: one }) : t(ok.length === 1 ? 'library.deleted.restoredOne' : 'library.deleted.restoredMany', { n: ok.length }), 'ok', ok.every((x) => x.kept) ? { body: t('mediafiles.cleanup.kept') } : undefined);
 		}
 		if (bad) toasts.push(t('library.deleted.restoreNamedFailed', { name: fileName(bad.path ?? '') || t('library.deleted.aFile') }), 'fail', { body: bad.result });
 		return r.results.filter((x) => x.taken).map((x) => ({ id: x.id, name: fileName(x.path ?? ''), canSwap: !!x.can_swap }));
@@ -146,7 +146,7 @@
 <LibraryToolPage title={t('library.deleted.title')} count={loaded && !error && files.length ? t('mediafiles.unit.file.' + (files.length === 1 ? 'one' : 'other'), { n: files.length.toLocaleString(appLocale()) }) : ''}>
 	{#snippet bar()}
 		{#if replacedN && replacedN < files.length}
-			<SegmentedControl size="sm" label={t('library.deleted.show')} bind:value={reason} options={[{ value: 'all', label: t('library.deleted.all') }, { value: 'deleted', label: t('library.deleted.tagDeleted') }, { value: 'replaced', label: t('library.deleted.tagReplaced') }]} testid="deleted-reason" />
+			<SegmentedControl size="sm" fit label={t('library.deleted.show')} bind:value={reason} options={[{ value: 'all', label: t('library.deleted.all') }, { value: 'deleted', label: t('library.deleted.tagDeleted') }, { value: 'replaced', label: t('library.deleted.tagReplaced') }]} testid="deleted-reason" />
 		{/if}
 		<span class="tp-gap"></span>
 		<span class="tp-cap">
@@ -246,7 +246,7 @@
 	.top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 	.name { color: var(--text); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 	a.name:hover { text-decoration: underline; text-underline-offset: 3px; }
-	.tag { padding: 3px 7px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); font: 600 11px/1 var(--font-ui); }
+	.tag { display: inline-flex; align-items: center; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.tag.rep { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
 	.grow { flex: 1; min-width: 0; font: var(--t-callout); font-variant-numeric: tabular-nums; }
 	.path { overflow-wrap: anywhere; }
@@ -263,6 +263,9 @@
 	.ask-row small { color: var(--text-muted); font: var(--t-footnote); }
 	.ask-actions { display: flex; justify-content: flex-end; gap: 8px; }
 	@media (max-width: 639px) {
+		/* Long words (Kyrgyz, Tajik) go on two lines instead of pushing the page wider than the phone. */
+		span.tp-gap + span.tp-cap { flex-wrap: wrap; height: auto; max-width: 100%; }
+		span.tp-cap > :global(.ui-btn) { flex: 1 1 auto; }
 		.all { padding: 0 16px; }
 		.row-item { flex-wrap: wrap; align-items: flex-start; }
 		.left { flex-basis: 100%; padding-left: 44px; }

@@ -2,7 +2,6 @@
 	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import { createPersonArt } from '#lib/discover/index.ts';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import Poster from '#lib/ui/Poster.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
@@ -71,10 +70,10 @@
 			const base = `/people/${encodeURIComponent(id)}?role=${role}&sort=${sort}&page_size=100`;
 			// Opened from a face the pointer rested on: the first page is usually already here.
 			const first = await ((role === 'all' && takePrefetched(`${base}&page=1`)) || api.get<FilmographyPage>(`${base}&page=1`));
-			let all = first.movies;
-			for (let p = 2; p <= first.total_pages; p++) all = all.concat((await api.get<FilmographyPage>(`${base}&page=${p}`)).movies);
 			if (revision !== loadRevision) return;
-			// The personal rows stay as the first answer drew them (all roles).
+			const rest = await Promise.all(Array.from({ length: Math.max(0, first.total_pages - 1) }, (_, i) => api.get<FilmographyPage>(`${base}&page=${i + 2}`)));
+			if (revision !== loadRevision) return;
+			const all = [...first.movies, ...rest.flatMap((r) => r.movies)];
 			data = data && role !== 'all' ? { ...first, library: data.library, asked: data.asked, known_for: data.known_for, coming_soon: data.coming_soon, often_with: data.often_with, stats: data.stats } : first;
 			movies = all;
 		} catch (err) {
@@ -119,20 +118,18 @@
 		const who = m.characters?.length ? m.characters.join(' / ') : m.roles?.includes('Director') ? t('discover.people.director') : '';
 		return [who, m.year ? String(m.year) : ''].filter(Boolean).join(' · ');
 	};
-	const personArt = createPersonArt();
-	$effect(() => {
-		for (const m of [...(data?.known_for ?? []), ...(data?.coming_soon ?? []), ...(data?.library ?? []), ...(data?.asked ?? []), ...movies]) personArt.probe(m);
-	});
-	const shownMovies = $derived(personArt.withArt(movies));
+	// A film shows only with a picture; the card hides itself when none of its pictures loads.
+	const withArt = (list: PersonMovie[] | undefined) => (list ?? []).filter((m) => m.backdrop || m.poster);
+	const shownMovies = $derived(withArt(movies));
 	const stats = $derived(data?.stats && role === 'all' && !busy ? { ...data.stats, films: shownMovies.length } : data?.stats);
 
-	const hero = $derived(personArt.withArt(data?.known_for).find((m) => m.backdrop)?.backdrop ?? null);
+	const hero = $derived(withArt(data?.known_for).find((m) => m.backdrop)?.backdrop ?? null);
 	let heroIn = $state(false);
 	$effect(() => {
 		void hero;
 		heroIn = false;
 	});
-	const chips = $derived(personChips(stats, personArt.withArt(data?.library).length, personArt.withArt(data?.asked).length));
+	const chips = $derived(personChips(stats, withArt(data?.library).length, withArt(data?.asked).length));
 	const factsAll = $derived.by((): { text: string; known: boolean }[] => {
 		const p = data?.person;
 		if (!p) return [];
@@ -205,7 +202,6 @@
 		return () => clearTimeout(waited);
 	});
 	// Page layouts picked with ?look=1|2|3 (0 is the plain page). All three follow the music artist page (short banner fading into a tinted page, photo line, slim bar, figures, numbered list, About card), made for movies: 1 the Known-for still, 2 the Known-for trailers playing muted, 3 a slow reel of Known-for stills.
-	const VIEWS = [{ value: 0, label: 'Now' }, { value: 1, label: 'A1 · Still' }, { value: 2, label: 'A2 · Trailers' }, { value: 3, label: 'A3 · Reel' }];
 	const view: number = 2;
 	const photo = $derived(data?.person.profile || wiki.image || '');
 	const yearsLine = $derived.by(() => {
@@ -213,7 +209,7 @@
 		return st?.first_year ? `${st.first_year}–${st.active ? t('discover.people.now') : st.last_year}` : '';
 	});
 	const lead = $derived([serverWords(data?.person.department), ...factsAll.filter((f) => !f.known).map((f) => f.text)].filter(Boolean).join(' · '));
-	const top = $derived(personArt.withArt(data?.known_for).slice(0, 10));
+	const top = $derived(withArt(data?.known_for).slice(0, 10));
 	// Under the name: only what they do and since when; the rest lives in About.
 	const roleWords = $derived.by(() => {
 		const all = [...(data?.known_for ?? []), ...movies].flatMap((m) => m.roles ?? []);
@@ -224,10 +220,10 @@
 		return got.length ? got.join(' · ') : dept === 'Acting' ? t('discover.people.actor') : serverWords(dept ?? '');
 	});
 	const quiet = $derived([roleWords, data?.stats?.first_year ? t('discover.people.since', { year: data.stats.first_year }) : ''].filter(Boolean).join(' · '));
-	const reel = $derived(personArt.withArt(data?.known_for).map((m) => m.backdrop).filter((b): b is string => !!b).slice(0, 6));
+	const reel = $derived(withArt(data?.known_for).map((m) => m.backdrop).filter((b): b is string => !!b).slice(0, 6));
 	// About starts half way through the stills (more of them when there are), so it never shows the banner's picture.
 	const aboutStills = $derived.by(() => {
-		const all = personArt.withArt(data?.known_for).map((m) => m.backdrop).filter((b): b is string => !!b).slice(0, 12);
+		const all = withArt(data?.known_for).map((m) => m.backdrop).filter((b): b is string => !!b).slice(0, 12);
 		const rest = all.slice(reel.length);
 		if (rest.length) return rest;
 		const h = Math.ceil(reel.length / 2);
@@ -327,7 +323,7 @@
 <svelte:head><title>{data?.person.name ?? t('discover.people.person')} · HolyArrs</title>{#if hero && !minimal}<link rel="preload" as="image" href={hero} />{/if}</svelte:head>
 
 {#snippet filmCard(m: PersonMovie)}
-	<WideCard cover title={m.name} href={href(m)} image={m.backdrop} poster={m.poster} kind="movie" subtitle={roleLine(m) || undefined} owned={owned(m)} preview={{ kind: 'movie', tmdb: m.ids.tmdb, year: m.year || undefined, titleId: m.title_id }}
+	<WideCard cover needsArt title={m.name} href={href(m)} image={m.backdrop} poster={m.poster} kind="movie" subtitle={roleLine(m) || undefined} owned={owned(m)} preview={{ kind: 'movie', tmdb: m.ids.tmdb, year: m.year || undefined, titleId: m.title_id }}
 		followTmdb={!m.title_id && (coming.has(m.ids.tmdb) || followsByTmdb({ kind: 'movie', titleId: m.title_id, year: m.year }))}>
 		{#snippet growAction()}
 			{#if action && !m.title_id && !m.ask && !m.never_add && !done[m.ids.tmdb]}
@@ -338,8 +334,8 @@
 {/snippet}
 
 {#snippet row(title: string, list: PersonMovie[] | undefined, anchor: string)}
-	{#if personArt.withArt(list).length}
-		<Shelf {title} {anchor} item="var(--title-item)" items={personArt.withArt(list)} key={(m) => m.ids.tmdb} placeholder="wide" lines={1}>
+	{#if withArt(list).length}
+		<Shelf {title} {anchor} item="var(--title-item)" items={withArt(list)} key={(m) => m.ids.tmdb} placeholder="wide" lines={1}>
 			{#snippet card(m: PersonMovie)}{@render filmCard(m)}{/snippet}
 		</Shelf>
 	{/if}
@@ -416,8 +412,8 @@
 		<div class="toolbar">
 			<h2 id="films-title">{t('discover.people.filmography')}</h2>
 			<div class="controls">
-				<SegmentedControl label={t('discover.people.creditRole')} value={role} options={[{ value: 'all', label: t('discover.people.all') }, { value: 'actor', label: t('discover.people.actor') }, { value: 'director', label: t('discover.people.director') }]} onchange={(v) => changeRole(v as PersonRole)} />
-				<SegmentedControl label={t('discover.people.sort')} value={sort} options={[{ value: 'oldest', label: t('discover.people.oldestFirst') }, { value: 'newest', label: t('discover.people.newestFirst') }, { value: 'popular', label: t('discover.people.popular') }]} onchange={(v) => changeSort(v as FilmSort)} />
+				<SegmentedControl fit label={t('discover.people.creditRole')} value={role} options={[{ value: 'all', label: t('discover.people.all') }, { value: 'actor', label: t('discover.people.actor') }, { value: 'director', label: t('discover.people.director') }]} onchange={(v) => changeRole(v as PersonRole)} />
+				<SegmentedControl fit label={t('discover.people.sort')} value={sort} options={[{ value: 'oldest', label: t('discover.people.oldestFirst') }, { value: 'newest', label: t('discover.people.newestFirst') }, { value: 'popular', label: t('discover.people.popular') }]} onchange={(v) => changeSort(v as FilmSort)} />
 			</div>
 		</div>
 		{#if !shownMovies.length && !busy}<EmptyState compact icon="film" title={t('discover.people.noMoviesMatchThis')} />{/if}
@@ -555,8 +551,8 @@
 		<div class="toolbar">
 			<h2 id="films-title">{t('discover.people.filmography')}</h2>
 			<div class="controls">
-				<SegmentedControl label={t('discover.people.creditRole')} value={role} options={[{ value: 'all', label: t('discover.people.all') }, { value: 'actor', label: t('discover.people.actor') }, { value: 'director', label: t('discover.people.director') }]} onchange={(v) => changeRole(v as PersonRole)} />
-				<SegmentedControl label={t('discover.people.sort')} value={sort} options={[{ value: 'oldest', label: t('discover.people.oldestFirst') }, { value: 'newest', label: t('discover.people.newestFirst') }, { value: 'popular', label: t('discover.people.popular') }]} onchange={(v) => changeSort(v as FilmSort)} />
+				<SegmentedControl fit label={t('discover.people.creditRole')} value={role} options={[{ value: 'all', label: t('discover.people.all') }, { value: 'actor', label: t('discover.people.actor') }, { value: 'director', label: t('discover.people.director') }]} onchange={(v) => changeRole(v as PersonRole)} />
+				<SegmentedControl fit label={t('discover.people.sort')} value={sort} options={[{ value: 'oldest', label: t('discover.people.oldestFirst') }, { value: 'newest', label: t('discover.people.newestFirst') }, { value: 'popular', label: t('discover.people.popular') }]} onchange={(v) => changeSort(v as FilmSort)} />
 			</div>
 		</div>
 		{#each decades as g (g.label)}
@@ -587,7 +583,7 @@
 	h1 { margin: 0; font: var(--t-large-title); font-family: var(--font-display); font-size: clamp(32px, 5vw, 60px); letter-spacing: var(--t-large-title-track); text-wrap: balance; }
 	.facts { margin: 0; color: var(--on-art-muted); font: var(--t-subhead); }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
-	.chips li { padding: 5px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / .14); backdrop-filter: blur(12px); font: var(--t-footnote); font-weight: 600; font-variant-numeric: tabular-nums; }
+	.chips li { display: inline-flex; align-items: center; background: rgb(255 255 255 / .14); backdrop-filter: blur(12px);  height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); font-variant-numeric: tabular-nums; }
 	.bio { margin: 0; max-width: 72ch; font: var(--t-callout); line-height: 1.55; color: var(--on-art); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 	.bio.open { display: block; }
 	.chips li.award { color: #f5c518; }
@@ -638,7 +634,7 @@
 	/* The top bar and the slim bar read as one solid band in the person's colour. */
 	:global(html.pbar .ui-topbar), :global(html.pbar[data-tint] .ui-topbar) { background-color: var(--tint-bg, #1b1c20); border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 	:global(html.pbar) .slim { background: var(--tint-bg, #1b1c20); box-shadow: 0 10px 24px color-mix(in srgb, var(--shade, #000) 30%, transparent); }
-	/* Minimal: no banner, so the photo row is a plain header under the top bar, and the bars take the theme. */ .ap.minimal .cline { margin-top: 0; padding-top: 8px; } .ap.minimal .photo { box-shadow: var(--shadow-card); } .ap.minimal .initials { color: var(--text-muted); } .ap.minimal .slim { background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line); box-shadow: none; } :global(html:not([data-theme='dark'])) .ap.minimal .acts :global(.ui-act) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); backdrop-filter: none; -webkit-backdrop-filter: none; } :global(html:not([data-theme='dark'])) .ap.minimal .acts :global(.ui-act.primary), :global(html:not([data-theme='dark'])) .ap.minimal .slim :global(.ui-act.primary) { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; } :global(html:not([data-theme='dark'])) .ap.minimal .acts :global(.ui-act:focus-visible) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+	/* Minimal: no banner, so the photo row is a plain header under the top bar, and the bars take the theme. */ .ap.minimal .cline { margin-top: 0; padding-top: 8px; } .ap.minimal .photo { box-shadow: var(--shadow-card); } .ap.minimal .initials { color: var(--text-muted); } .ap.minimal .slim { background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line); box-shadow: none; } :global(html:not([data-theme='dark'])) .ap.minimal .acts :global(.ui-act) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); -webkit-backdrop-filter: none; backdrop-filter: none; } :global(html:not([data-theme='dark'])) .ap.minimal .acts :global(.ui-act.primary), :global(html:not([data-theme='dark'])) .ap.minimal .slim :global(.ui-act.primary) { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; } :global(html:not([data-theme='dark'])) .ap.minimal .acts :global(.ui-act:focus-visible) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
 	.slim.on { opacity: 1; translate: 0 0; pointer-events: auto; } /* Ultrawide: the top bar spans the workspace, so the slim bar paints its colour and shadow out to the same edges (paint only). */ @media (min-width: 2100px) { .slim { border-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--shade, #000) 7%, transparent) 12px, color-mix(in srgb, var(--shade, #000) 22%, transparent) 30px, color-mix(in srgb, var(--tint) 45%, #0b0c0f) 30px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; } :global(html.pbar) .slim { border-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--shade, #000) 9%, transparent) 12px, color-mix(in srgb, var(--shade, #000) 30%, transparent) 30px, var(--tint-bg, #1b1c20) 30px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; } .ap.minimal .slim { border-image: linear-gradient(to top, transparent 30px, var(--line) 30px 31px, var(--bg) 31px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; } } 
 	.s-photo { width: 32px; height: 48px; border-radius: var(--r-sm); object-fit: cover; object-position: center 20%; }
 	.slim-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 22px/1.1 var(--font-display); letter-spacing: -.01em; }
@@ -672,7 +668,7 @@
 	.a-foot { position: absolute; left: 28px; right: 28px; bottom: 26px; display: flex; flex-direction: column; gap: 8px; }
 	.a-lis { font: 700 13px/1 var(--font-ui); text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
 	.a-bio { font: 500 19px/1.45 var(--font-ui); color: rgb(255 255 255 / .9); text-shadow: 0 1px 12px rgb(0 0 0 / .35); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 72ch; }
-	/* Minimal: a plain card in the theme's colours, the text in the flow. */ .acard.minimal { display: flex; align-items: center; gap: 20px; height: auto; padding: 20px; background: var(--surface-1); color: var(--text); box-shadow: 0 0 0 1px var(--line); } .acard.minimal::after { content: none; } .acard.minimal:focus-visible { box-shadow: var(--focus-ring); } .acard.minimal .disc { position: static; flex: none; box-shadow: none; } .acard.minimal .a-foot { position: static; min-width: 0; } .acard.minimal .a-bio { color: var(--text); text-shadow: none; } .acard.minimal .a-more { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; } .acard.minimal:hover .a-more { background: var(--line); }
+	/* Minimal: a plain card in the theme's colours, the text in the flow. */ .acard.minimal { display: flex; align-items: center; gap: 20px; height: auto; padding: 20px; background: var(--surface-1); color: var(--text); box-shadow: 0 0 0 1px var(--line); } .acard.minimal::after { content: none; } .acard.minimal:focus-visible { box-shadow: var(--focus-ring); } .acard.minimal .disc { position: static; flex: none; box-shadow: none; } .acard.minimal .a-foot { position: static; min-width: 0; } .acard.minimal .a-bio { color: var(--text); text-shadow: none; } .acard.minimal .a-more { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; } .acard.minimal:hover .a-more { background: var(--line); }
 	.s-facts { margin: 0 0 12px; color: var(--text-muted); font: var(--t-subhead); }
 	.s-bio { margin: 0; font: var(--t-body); line-height: 1.6; white-space: pre-line; }
 	.circles { display: flex; gap: 20px; overflow-x: auto; margin: 0; padding: 4px 2px 8px; list-style: none; scrollbar-width: none; }
@@ -688,6 +684,7 @@
 	/* Known for: wide stills with a numbered line, like an episode list. */
 	.kf-list { margin: 0; padding: 0; list-style: none; }
 	.kf-item { position: relative; min-width: 0; animation: ab-in var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i) * 35ms); }
+	.kf-item:has(:global(.ui-wide.gone)) { display: none; }
 	.kf-pic { position: relative; display: block; min-width: 0; }
 	.kf-pic :global(.ui-wide) { width: 100%; }
 	.kf-eps .kf-item { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px; border-radius: var(--r-panel); transition: background var(--dur-fast) var(--ease-out); }
@@ -699,7 +696,7 @@
 	@media (prefers-reduced-motion: reduce) { .kf-item { animation: none; } }
 	.c-line { display: flex; flex-wrap: wrap; align-items: baseline; }
 	/* The About sheet is a dark window in the person's tint. */
-	:global(.ui-sheet:has(.ab)) { --text: #fff; --text-muted: rgb(235 235 245 / .62); --surface-1: rgb(255 255 255 / 7%); --surface-2: rgb(255 255 255 / 12%); --line: rgb(255 255 255 / 10%); --border: rgb(255 255 255 / 10%); color-scheme: dark; color: #fff; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--ap-bg, #2a2c33) 85%, #fff 6%), color-mix(in srgb, var(--ap-bg, #1b1c20) 55%, #050506) 70%); box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 40px 120px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	:global(.ui-sheet:has(.ab)) { --bg: color-mix(in srgb, var(--ap-bg, #1b1c20) 55%, #050506); --text: #fff; --text-muted: rgb(235 235 245 / .62); --surface-1: rgb(255 255 255 / 7%); --surface-2: rgb(255 255 255 / 12%); --line: rgb(255 255 255 / 10%); --border: rgb(255 255 255 / 10%); color-scheme: dark; color: #fff; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--ap-bg, #2a2c33) 85%, #fff 6%), color-mix(in srgb, var(--ap-bg, #1b1c20) 55%, #050506) 70%); box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 40px 120px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
 	.ab { display: flex; flex-direction: column; gap: 28px; }
 	.ab-switch { display: flex; justify-content: center; }
 	.ab-still { position: relative; margin: 0; aspect-ratio: 21 / 9; border-radius: calc(18px * var(--radius-scale, 1)); box-shadow: 0 20px 50px color-mix(in srgb, var(--shade, #000) 45%, transparent); overflow: hidden; background: #1c1d21; isolation: isolate; animation: ab-in var(--dur-slow) var(--ease-out); }
@@ -711,7 +708,7 @@
 	.ab-still figcaption span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 	.ab-still b { font: 800 clamp(24px, 3vw, 34px)/1 var(--font-display); letter-spacing: -.02em; }
 	.ab-still small { font: 600 14px/1.3 var(--font-ui); opacity: .82; }
-	/* Minimal: the face and the name as a plain row, no stills. */ .ab-still.plain { aspect-ratio: auto; border-radius: 0; box-shadow: none; overflow: visible; background: none; animation: none; } .ab-still.plain::after { content: none; } .ab-still.plain figcaption { position: static; color: var(--text); } .ab-still.plain .ab-face { box-shadow: 0 0 0 1px var(--line); } :global(html[data-look='minimal'] .ui-sheet:has(.ab)) { --text: inherit; --text-muted: inherit; --surface-1: inherit; --surface-2: inherit; --line: inherit; --border: inherit; color-scheme: inherit; color: var(--text); background: var(--surface-1); box-shadow: var(--shadow-modal); } :global(html[data-look='minimal']) .ab-tiles div { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; } :global(html[data-look='minimal']) .ab-tiles div:hover { background: var(--surface-3, var(--surface-2)); } :global(html[data-look='minimal']) .ab-bio p, :global(html[data-look='minimal']) .ab-bio p.lead { color: var(--text); }
+	/* Minimal: the face and the name as a plain row, no stills. */ .ab-still.plain { aspect-ratio: auto; border-radius: 0; box-shadow: none; overflow: visible; background: none; animation: none; } .ab-still.plain::after { content: none; } .ab-still.plain figcaption { position: static; color: var(--text); } .ab-still.plain .ab-face { box-shadow: 0 0 0 1px var(--line); } :global(html[data-look='minimal'] .ui-sheet:has(.ab)) { --bg: inherit; --text: inherit; --text-muted: inherit; --surface-1: inherit; --surface-2: inherit; --line: inherit; --border: inherit; color-scheme: inherit; color: var(--text); background: var(--surface-1); box-shadow: var(--shadow-modal); } :global(html[data-look='minimal']) .ab-tiles div { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; } :global(html[data-look='minimal']) .ab-tiles div:hover { background: var(--surface-3, var(--surface-2)); } :global(html[data-look='minimal']) .ab-bio p, :global(html[data-look='minimal']) .ab-bio p.lead { color: var(--text); }
 	.ab-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
 	.ab-tiles div { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: var(--r-panel); background: rgb(255 255 255 / 7%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 10%); backdrop-filter: blur(24px) saturate(160%); transition: background var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out); }
 	.ab-tiles div:hover { background: rgb(255 255 255 / 11%); translate: 0 -1px; }
@@ -742,7 +739,7 @@
 	.ab-aw { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 	.ab-aw b { color: var(--text); font: 600 15px/1.3 var(--font-ui); }
 	.ab-aw small { color: var(--text-muted); font: var(--t-footnote); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.ab-tag { padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-muted); font: 700 12px/1 var(--font-ui); }
+	.ab-tag { display: inline-flex; align-items: center; background: var(--surface-2); color: var(--text-muted); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.won .ab-tag { background: #f5c518; color: #111; }
 	.ab-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; border-block: 1px solid var(--line, var(--border)); }
 	.ab-figs p { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 22px 8px; text-align: center; }

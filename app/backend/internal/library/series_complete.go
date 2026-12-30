@@ -136,6 +136,26 @@ func (s *Service) seriesSkip(ctx context.Context, tmdb string) (bool, error) {
 	return n > 0, err
 }
 
+// MoviesNotAdded lists the TMDB ids CompleteSeries never adds, as seriesSkip
+// answers for one.
+func MoviesNotAdded(ctx context.Context, db Reader) ([]string, error) {
+	rows, err := db.QueryContext(ctx, `SELECT id FROM (SELECT json_extract(source_ids, '$.tmdb') AS id FROM titles WHERE kind = 'movie'
+		UNION SELECT json_extract(source_ids, '$.tmdb') FROM never_add WHERE kind = 'movie') WHERE id IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 // completeSeriesAfterRefresh runs CompleteSeries at the end of the daily
 // movie refresh; a failure is logged and never fails the refresh.
 func (s *Service) completeSeriesAfterRefresh(ctx context.Context, by domain.Actor, timeout time.Duration) int {

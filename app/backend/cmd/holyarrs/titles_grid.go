@@ -56,6 +56,9 @@ type gridTitle struct {
 	// ExtraCopies is how many extra copies of the title were found on disk,
 	// for the Library's "More than one copy" filter.
 	ExtraCopies int `json:"extra_copies,omitempty"`
+	// FileVersions is how many of a show's Versions have a present episode
+	// file, for the same filter (a movie's come from its Slots' files).
+	FileVersions int `json:"file_versions,omitempty"`
 }
 
 type gridVersion struct {
@@ -108,6 +111,7 @@ type gridShow struct {
 	Gaps         int                 `json:"gaps,omitempty"`
 	NotOutYet    int                 `json:"not_out_yet"`
 	InLibrary    int                 `json:"in_library"`
+	FileMissing  int                 `json:"file_missing,omitempty"`
 	BetterWanted int                 `json:"better_wanted"`
 	Downloading  int                 `json:"downloading"`
 	Failed       int                 `json:"failed"`
@@ -132,6 +136,7 @@ type gridArtist struct {
 	Included     int        `json:"included"`
 	Tracks       int        `json:"tracks"`
 	InLibrary    int        `json:"in_library"`
+	FileMissing  int        `json:"file_missing,omitempty"`
 	Missing      int        `json:"missing"`
 	NotOutYet    int        `json:"not_out_yet"`
 	BetterWanted int        `json:"better_wanted"`
@@ -226,6 +231,7 @@ func gridOf(v discover.TitleView) gridTitle {
 			Gaps:         v.Show.Gaps,
 			NotOutYet:    v.Show.NotOutYet,
 			InLibrary:    v.Show.InLibrary,
+			FileMissing:  v.Show.FileMissing,
 			BetterWanted: v.Show.BetterWanted,
 			Downloading:  v.Show.Downloading,
 			Failed:       v.Show.Failed,
@@ -246,6 +252,7 @@ func gridOf(v discover.TitleView) gridTitle {
 			Included:     v.Artist.Included,
 			Tracks:       v.Artist.Tracks,
 			InLibrary:    v.Artist.InLibrary,
+			FileMissing:  v.Artist.FileMissing,
 			Missing:      v.Artist.Missing,
 			NotOutYet:    v.Artist.NotOutYet,
 			BetterWanted: v.Artist.BetterWanted,

@@ -1,6 +1,6 @@
 import { dayWord, episodeBits, eventText, fakeEpisodeName, plainWhy, resolutionOf, rowText } from './history-lines.ts';
 import { groupDownloads } from './history.ts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { lang } from '../core/i18n/i18n.svelte.ts';
 import { serverWords } from '../core/i18n/server-words.ts';
 import de from '../core/i18n/test-words/de/server-lines.json';
@@ -30,6 +30,12 @@ describe('line 1', () => {
 });
 
 describe('line 2', () => {
+	it('calls a Library folder out of reach only when it is', () => {
+		const line = (health: string) => eventText(ev('library_folder_health', { TitleID: undefined, title_name: undefined, Data: { health, reason: '' } }), ctx).line;
+		expect(line('no_hardlink')).toBe('Each import makes a full copy (uses extra space)');
+		expect(line('unknown')).toBe('Could not check hardlinks');
+		expect(line('missing')).toContain('out of reach');
+	});
 	it('says when an episode aired, with no word on what comes next', () => {
 		const t = eventText(ev('gate_opened', { TitleID: 2, title_name: 'Home and Away', episode: 'S39E192', Summary: 'Home and Away S39E192 has aired: it is wanted now' }), ctx);
 		expect(t.tag.word).toBe('Aired');
@@ -54,9 +60,26 @@ describe('line 2', () => {
 		expect(eventText(ev('import_failed', { Data: { reason: 'no video file found' } }), ctx).line).toBe('No video file found');
 		expect(eventText(ev('import_rejected'), ctx).line).toBe('Nothing could be placed');
 		expect(plainWhy('no Release passed the Pick rules')).toBe('nothing good enough was found');
+		// A smaller picture than the name said stays as sent, the Pick rules name too.
+		for (const line of [
+			'file is 1440p (2560x1440), the Release name said 2160p',
+			'file is 1440p (2560x1440), its file name said 2160p',
+			'file is 576p (720x436, shown as 1018x436), the Release name said 1080p',
+			'file is 1440p (2560x1440), the Release name said 2160p; as 1080p web it is not allowed by the Pick rules "4K"',
+			'file is 1440p (2560x1440), the Release name said 2160p; as 1080p web it is not allowed by the Pick rules "Release Pick rules"'
+		])
+			expect(plainWhy(line)).toBe(line);
+		// Other lines are still reworded.
+		expect(plainWhy('file is 720p, name said 1080p; no Release passed the Pick rules')).not.toContain('Pick rules');
 		expect(plainWhy('not sent: no Usenet Downloader is set up')).toBe('not sent: no Usenet Downloader is set up');
 		expect(resolutionOf('Se7en.1995.1080p.BluRay')).toBe('1080p');
 		expect(resolutionOf('Dune.2160p.WEB')).toBe('4K');
+	});
+	it('calls a torrent removed only when the Downloader had it', () => {
+		const gone = eventText(ev('download_vanished', { Data: { reason: 'removed outside HolyArrs: qBittorrent no longer has it' } }), ctx);
+		expect([gone.tag.word, gone.line]).toEqual(['Removed', 'Removed outside HolyArrs']);
+		const unseen = eventText(ev('download_vanished', { Data: { reason: 'never seen in qBittorrent after it was sent; its own log may say why' } }), ctx);
+		expect([unseen.tag.word, unseen.line]).toEqual(['Failed', 'Never seen in qBittorrent after it was sent; its own log may say why']);
 	});
 	it('never says what comes next or repeats the step', () => {
 		for (const [k, d] of [['title_added', { search_on_add: true }], ['search_done', {}], ['download_vanished', {}], ['file_missing', {}], ['release_chosen', { release: 'Dune.1080p' }], ['download_sent', { release: 'Dune.1080p' }], ['download_finished', { release: 'Dune.1080p' }]] as const)
@@ -177,6 +200,7 @@ describe('system rows', () => {
 		expect(eventText(ev('download_removed'), ctx).line).toBe('Removed from downloader');
 	});
 	it('a remove says whether the files went, why they stayed, and a retry that worked later', () => {
+		expect(eventText(ev('download_removed', { Data: { delete_files: false, left: true } }), ctx).line).toBe('Left in the download app');
 		expect(eventText(ev('download_removed', { Data: { delete_files: true } }), ctx).line).toBe('Removed from downloader · files deleted');
 		expect(eventText(ev('download_removed', { Data: { delete_files: false, kept: '/data/media is a whole save folder' } }), ctx).line).toBe('Removed from downloader · files kept: /data/media is a whole save folder');
 		expect(eventText(ev('download_removed', { Data: { retried: true, delete_files: false } }), ctx).line).toBe('Removed from downloader on a later try');
@@ -271,6 +295,41 @@ describe('a newer release (#1554)', () => {
 	it('says which one is out, without repeating this version (#1554)', () => {
 		const msg = 'HolyArrs 1.3.27 is out (this is 1.3.23)';
 		expect(eventText(ev('health_broken', { TitleID: undefined, title_name: undefined, Summary: msg, Data: { check: 'update', state: 'warning', subject: 'HolyArrs 1.3.23', message: msg } }), ctx).line).toBe('HolyArrs 1.3.27 is out');
+	});
+});
+
+describe('another language (#2637)', () => {
+	const start = { value: lang.value, words: lang.words };
+	const spanish = () => {
+		lang.value = 'es';
+		lang.words = Object.fromEntries(Object.entries(en as Record<string, string>).map(([k, v]) => [k, `es:${v}`]));
+	};
+	const broken = (check: string, subject: string, message: string) => eventText(ev('health_broken', { TitleID: undefined, title_name: subject, Summary: message, Data: { check, state: 'warning', subject, message } }), ctx).line;
+	const resting = 'Source Nyaa: No answer in time. Check the address, and that no firewall is in the way. HolyArrs tries again on its own.';
+	afterEach(() => {
+		lang.value = start.value;
+		lang.words = start.words;
+	});
+
+	it('keeps the name where English says "it"', () => {
+		expect(broken('media_server:1', 'Plex', 'HolyArrs could not connect to Plex.')).toBe('HolyArrs could not connect to it');
+		spanish();
+		expect(broken('media_server:1', 'Plex', 'HolyArrs could not connect to Plex.')).toBe('HolyArrs could not connect to Plex');
+	});
+
+	it('words your own add and ask as whole lines, and stands you alone as You', () => {
+		const own = (Kind: string, Data: Record<string, unknown> = {}) => eventText(ev(Kind, { Actor: { kind: 'user', id: 1 } as EventRecord['Actor'], Data }), { ...ctx, people: undefined }).line;
+		expect(own('title_added')).toBe('Added to the Library by you');
+		expect(own('title_added', { why_added: 'ask' })).toBe('Added after an ask by you');
+		expect(own('ask_made', { seasons: 'S01' })).toBe('You · S01');
+	});
+
+	it('translates a resting Source and the update line, each without what the row name says', () => {
+		expect(broken('source:1', 'Nyaa', resting)).toBe(resting.replace('Source Nyaa: ', '').slice(0, -1));
+		expect(broken('update', 'HolyArrs 1.4.3', 'HolyArrs 1.4.5 is out (this is 1.4.3)')).toBe('HolyArrs 1.4.5 is out');
+		spanish();
+		expect(broken('source:1', 'Nyaa', resting)).toBe(`Es:es:${resting.replace('Source Nyaa: ', '')}`);
+		expect(broken('update', 'HolyArrs 1.4.3', 'HolyArrs 1.4.5 is out (this is 1.4.3)')).toBe('Es:HolyArrs 1.4.5 is out');
 	});
 });
 

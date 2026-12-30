@@ -94,3 +94,23 @@ func TestAlertImportDetails(t *testing.T) {
 		}
 	}
 }
+
+// Sonarr's On Import Complete is an import too, alone or beside others.
+func TestAlertMomentsImportComplete(t *testing.T) {
+	for _, c := range []struct {
+		on   []string
+		want []string
+	}{
+		{[]string{"onImportComplete"}, []string{"import"}},
+		{[]string{"onGrab", "onImportComplete"}, []string{"grab", "import"}},
+		{[]string{"onDownload", "onImportComplete"}, []string{"import"}},
+	} {
+		set := map[string]any{"link.onImportComplete": false}
+		for _, k := range c.on {
+			set["link."+k] = true
+		}
+		if got := alertMoments(set); !slices.Equal(got, c.want) {
+			t.Errorf("%v: %v, want %v", c.on, got, c.want)
+		}
+	}
+}

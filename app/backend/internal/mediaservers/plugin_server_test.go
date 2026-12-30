@@ -270,7 +270,8 @@ func TestPluginWatchGuardTakesARepeatedDrop(t *testing.T) {
 	ctx := context.Background()
 	watchTitles(t, w)
 	watchOn(t, w, true)
-	if _, err := Add(ctx, w.s, w.v, Input{Name: "Tofa", Kind: "plugin", URL: "plugin://tofa"}, domain.System); err != nil {
+	m, err := Add(ctx, w.s, w.v, Input{Name: "Tofa", Kind: "plugin", URL: "plugin://tofa"}, domain.System)
+	if err != nil {
 		t.Fatal(err)
 	}
 	movie := func(acc string) WatchPlay {
@@ -301,6 +302,20 @@ func TestPluginWatchGuardTakesARepeatedDrop(t *testing.T) {
 		if got := watchRows(t, w); len(got) != c.want {
 			t.Fatalf("%s: rows %v", c.name, got)
 		}
+	}
+
+	// Another plugin's empty history is its own answer: the old rows go, and
+	// clean-up rules don't wait for it.
+	on := true
+	if _, err := Change(ctx, w.s, w.v, m.ID, Input{Name: "Tofa", Kind: "plugin", URL: "plugin://other", Enabled: &on}, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.ReadWatchHistory(ctx); err != nil {
+		t.Fatal(err)
+	}
+	why, err := watchHistoryOld(ctx, w.s.Read(), time.Now(), watchStale)
+	if got := watchRows(t, w); err != nil || why != "" || len(got) != 0 {
+		t.Fatalf("moved: %q %v, rows %v", why, err, got)
 	}
 }
 
@@ -334,6 +349,7 @@ func TestCleanupSeesPluginRows(t *testing.T) {
 	fresh := addMovie(t, w, "Fresh")
 	backdate(t, w)
 	now := c.Now()
+	markWatchRead(t, w, now)
 	err := w.s.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.Exec("UPDATE watch_state SET last_watched_at = ?", database.FormatTime(now.AddDate(0, 0, -60)))
 		return err

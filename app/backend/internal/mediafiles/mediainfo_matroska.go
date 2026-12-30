@@ -8,46 +8,47 @@ import (
 )
 
 const (
-	ebmlHeaderID      = 0x1a45dfa3
-	ebmlDocTypeID     = 0x4282
-	ebmlSegmentID     = 0x18538067
-	ebmlSeekHeadID    = 0x114d9b74
-	ebmlSeekID        = 0x4dbb
-	ebmlSeekIDID      = 0x53ab
-	ebmlSeekPosition  = 0x53ac
-	ebmlInfoID        = 0x1549a966
-	ebmlTimecodeScale = 0x2ad7b1
-	ebmlDurationID    = 0x4489
-	ebmlClusterID     = 0x1f43b675
-	ebmlTracksID      = 0x1654ae6b
-	ebmlTrackEntryID  = 0xae
-	ebmlTrackNumberID = 0xd7
-	ebmlTrackTypeID   = 0x83
-	ebmlCodecID       = 0x86
-	ebmlCodecPrivate  = 0x63a2
-	ebmlLanguageID    = 0x22b59c
-	ebmlLanguageBCP47 = 0x22b59d
-	ebmlNameID        = 0x536e
-	ebmlFlagDefault   = 0x88
-	ebmlFlagForced    = 0x55aa
-	ebmlFlagHI        = 0x55ab
-	ebmlDefaultDur    = 0x23e383
-	ebmlVideoID       = 0xe0
-	ebmlPixelWidth    = 0xb0
-	ebmlPixelHeight   = 0xba
-	ebmlDisplayWidth  = 0x54b0
-	ebmlDisplayHeight = 0x54ba
-	ebmlDisplayUnit   = 0x54b2
-	ebmlColourID      = 0x55b0
-	ebmlBitsPerChan   = 0x55b2
-	ebmlMaxCLL        = 0x55bc
-	ebmlTransferID    = 0x55ba
-	ebmlMasteringID   = 0x55d0
-	ebmlAudioID       = 0xe1
-	ebmlChannelsID    = 0x9f
-	ebmlBlockAddMap   = 0x41e4
-	ebmlBlockAddType  = 0x41e7
-	ebmlBlockAddExtra = 0x41ed
+	ebmlHeaderID       = 0x1a45dfa3
+	ebmlDocTypeID      = 0x4282
+	ebmlSegmentID      = 0x18538067
+	ebmlSeekHeadID     = 0x114d9b74
+	ebmlSeekID         = 0x4dbb
+	ebmlSeekIDID       = 0x53ab
+	ebmlSeekPosition   = 0x53ac
+	ebmlInfoID         = 0x1549a966
+	ebmlTimecodeScale  = 0x2ad7b1
+	ebmlDurationID     = 0x4489
+	ebmlClusterID      = 0x1f43b675
+	ebmlTracksID       = 0x1654ae6b
+	ebmlTrackEntryID   = 0xae
+	ebmlTrackNumberID  = 0xd7
+	ebmlTrackTypeID    = 0x83
+	ebmlCodecID        = 0x86
+	ebmlCodecPrivate   = 0x63a2
+	ebmlLanguageID     = 0x22b59c
+	ebmlLanguageBCP47  = 0x22b59d
+	ebmlNameID         = 0x536e
+	ebmlFlagDefault    = 0x88
+	ebmlFlagForced     = 0x55aa
+	ebmlFlagHI         = 0x55ab
+	ebmlFlagCommentary = 0x55af
+	ebmlDefaultDur     = 0x23e383
+	ebmlVideoID        = 0xe0
+	ebmlPixelWidth     = 0xb0
+	ebmlPixelHeight    = 0xba
+	ebmlDisplayWidth   = 0x54b0
+	ebmlDisplayHeight  = 0x54ba
+	ebmlDisplayUnit    = 0x54b2
+	ebmlColourID       = 0x55b0
+	ebmlBitsPerChan    = 0x55b2
+	ebmlMaxCLL         = 0x55bc
+	ebmlTransferID     = 0x55ba
+	ebmlMasteringID    = 0x55d0
+	ebmlAudioID        = 0xe1
+	ebmlChannelsID     = 0x9f
+	ebmlBlockAddMap    = 0x41e4
+	ebmlBlockAddType   = 0x41e7
+	ebmlBlockAddExtra  = 0x41ed
 
 	// Block addition types that carry a Dolby Vision setup.
 	blockAddDVCC = 0x64766343 // dvcC
@@ -276,6 +277,9 @@ func (p *matroskaParser) readTrack(start, end int64, depth int) (Track, error) {
 		case ebmlFlagHI:
 			v, err = p.readUint(element)
 			track.HearingImpaired = v == 1
+		case ebmlFlagCommentary:
+			v, err = p.readUint(element)
+			track.Commentary = v == 1
 		case ebmlDefaultDur:
 			frameNanos, err = p.readUint(element)
 		case ebmlCodecPrivate:

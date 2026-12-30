@@ -7,7 +7,7 @@
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import { shortFolder } from '#lib/ui/TitleHero.svelte';
 	import VersionRows, { type VersionRow } from '#lib/ui/VersionRows.svelte';
-	import { RelinkFolder, removeCopy, secondVersion, stopItems } from '../mediafiles/index.ts';
+	import { canRemove, RelinkFolder, removeCopy, removeQuestion, secondVersion, stopItems } from '../mediafiles/index.ts';
 	import { api, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -46,7 +46,7 @@
 			[t('ui.versions.folder'), v.library_folder_id === title.library_folder_id ? t('ui.versions.withTitle') : shortFolder(v.folder_path)]
 		];
 		if (!v.keep_up_to_date) facts.push([t('ui.versions.updates'), t('ui.versions.notKept')]);
-		const menu: MenuItem[] = [{ label: t('mediafiles.copy.relink'), icon: 'folder', onselect: () => relinker?.open(v) }, ...stopItems(title.id, v, { show: true, hasFiles: true }, onchange), ...(v.main ? [] : [{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash' as const, destructive: true, onselect: () => remove(v) }])];
+		const menu: MenuItem[] = [{ label: t('mediafiles.copy.relink'), icon: 'folder', onselect: () => relinker?.open(v) }, ...stopItems(title.id, v, { show: true, hasFiles: true }, onchange), ...(canRemove(v) ? [{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash' as const, destructive: true, onselect: () => remove(v) }] : [])];
 		return {
 			id: v.id,
 			name: v.label,
@@ -159,7 +159,7 @@
 	}
 
 	async function remove(v: VersionView) {
-		if (!(await ask(t('shows.versions.stopConfirm', { label: v.label }), { yes: t('ui.ask.remove'), danger: true }))) return;
+		if (!(await ask(removeQuestion(t('shows.versions.stopConfirm', { label: v.label }), v, title.versions), { yes: t('ui.ask.remove'), danger: true }))) return;
 		try {
 			if (await removeCopy(title.id, v)) await onchange();
 		} catch (e) {

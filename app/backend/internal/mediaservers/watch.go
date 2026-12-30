@@ -19,11 +19,12 @@ func (l *Linker) Watch(ctx context.Context) {
 
 // see gathers the folders one Event changed.
 func (l *Linker) see(ctx context.Context, e domain.Event) {
-	if old, _ := e.Data["old_folder"].(string); e.Kind == domain.EventTitleMoved && old != "" && e.TitleID != nil {
-		// A show folder a rename moved: the old one is gone, the new one is new.
+	if old, _ := e.Data["old_folder"].(string); (e.Kind == domain.EventTitleMoved || e.Kind == domain.EventRenamed) && old != "" && e.TitleID != nil {
+		// The title left this folder for another Library folder or a new name:
+		// servers look at both.
 		kind := mediafiles.TitleKind(ctx, l.Store.Read(), *e.TitleID)
-		l.queue(ctx, old, Deleted, kind)
-		for _, f := range l.Folders(ctx, *e.TitleID) {
+		l.leave(ctx, old, kind)
+		for _, f := range l.FoldersOf(ctx, e) {
 			l.queue(ctx, f, Modified, kind)
 		}
 		return

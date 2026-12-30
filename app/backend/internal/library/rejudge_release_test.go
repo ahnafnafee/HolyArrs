@@ -31,6 +31,9 @@ func TestTakeOldRelease(t *testing.T) {
 			scene, false, "A.2020.REPACK.1080p.WEB.h264-OWN", "OWN"},
 		{"a group already known", mediafiles.File{Origin: "adopted", RelativePath: "a-KNOWN.mkv", ReleaseName: str("a-KNOWN"), Group: str("KNOWN")},
 			scene, true, scene.Name, "KNOWN"},
+		{"the old app took an ID tag for the group", mediafiles.File{Origin: "adopted", RelativePath: "a.mkv", ReleaseName: str("a (2020) [Bluray-1080p]-GRP {imdb-tt0083658}")},
+			OldRelease{Group: "tt0083658"}, true, "a (2020) [Bluray-1080p]-GRP {imdb-tt0083658}", "GRP"},
+		{"an ID tag stored as the group", mediafiles.File{Origin: "adopted", RelativePath: "a.mkv", ReleaseName: str("a"), Group: str("78}")}, scene, true, scene.Name, "NTb"},
 		{"imported by HolyArrs", mediafiles.File{Origin: "imported", RelativePath: "a.mkv", ReleaseName: str("a")}, scene, false, "a", ""},
 		{"nothing recorded", mediafiles.File{Origin: "adopted", RelativePath: "a.mkv", ReleaseName: str("a")}, OldRelease{}, false, "a", ""},
 	}

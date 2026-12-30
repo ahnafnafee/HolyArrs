@@ -188,13 +188,15 @@ export function askSeasons(a: Pick<Ask, 'seasons' | 'future_only'> & Pick<Partia
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
-/** Works out one season's ticks; `ticked` is the approver's own pick (undefined means as asked). */
-export function seasonPick(row: SeasonRow, list: { number: number }[] | null, ticked?: number[]): SeasonPick {
+/** Works out one season's ticks; `ticked` is the approver's own pick (undefined means as asked) and `then` the episodes asked for when they picked (undefined means the whole season). A waiting ask grows when someone else asks for more: what came since is ticked too. */
+export function seasonPick(row: SeasonRow, list: { number: number }[] | null, ticked?: number[], then?: number[]): SeasonPick {
 	const all = list?.length ? list.map((e) => e.number) : range(row.episodes);
 	const asked = row.asked ? row.asked : all;
-	const t = (ticked ?? asked).filter((n) => !all.length || all.includes(n));
-	// A season with no episode list yet is ticked whole unless the approver unticked it.
-	const tick: SeasonTick = !all.length ? (ticked && !ticked.length ? 'none' : 'all') : !t.length ? 'none' : t.length < all.length ? 'some' : 'all';
+	const since = ticked && then ? asked.filter((n) => !then.includes(n) && !ticked.includes(n)) : [];
+	const t = (ticked ? [...ticked, ...since].sort((x, y) => x - y) : asked).filter((n) => !all.length || all.includes(n));
+	// No episode list yet: single episodes stay single ones, and a whole season is ticked unless the approver left all of it out.
+	const unlisted: SeasonTick = row.asked ? (t.length ? 'some' : 'none') : ticked && !ticked.length && !then ? 'none' : 'all';
+	const tick: SeasonTick = !all.length ? unlisted : !t.length ? 'none' : t.length < all.length ? 'some' : 'all';
 	return { number: row.number, all, asked, ticked: t, tick };
 }
 
@@ -222,7 +224,7 @@ export function picksHead(picks: SeasonPick[]): string {
 }
 
 /** Whether the ticks differ from what was asked. */
-export const picksChanged = (picks: SeasonPick[]) => picks.some((p) => p.ticked.length !== p.asked.length || p.ticked.some((n) => !p.asked.includes(n)));
+export const picksChanged = (picks: SeasonPick[]) => picks.some((p) => p.ticked.length !== p.asked.length || (p.tick === 'none' && !p.all.length) || p.ticked.some((n) => !p.asked.includes(n)));
 
 /** "3 of 4 seasons · 30 episodes" or "11 of 12 albums" after the approver left some out. */
 export function keptWords(kept: number, all: number, noun: 'season' | 'album', extra = ''): string {
@@ -240,17 +242,44 @@ export function songsHead(albums: string, rows: { all: number | null; ticked: nu
 	return albums ? `${albums} · ${words}` : words;
 }
 
-/** The seasons a Library show keeps up to date: its own switch and the season's both on (what the server counts as already kept). */
-export function keptSeasons(t: { keep_up_to_date: boolean; show?: { seasons: { number: number; keep_up_to_date: boolean }[] } }): number[] {
-	return t.keep_up_to_date ? (t.show?.seasons ?? []).filter((s) => s.keep_up_to_date).map((s) => s.number) : [];
+/** The seasons a Library show keeps up to date (as the server counts them): its own switch and the season's are on, and no episode without a file is off. */
+export function keptSeasons(t: { keep_up_to_date: boolean; show?: { seasons: { number: number; keep_up_to_date: boolean; off?: number }[] } }): number[] {
+	return t.keep_up_to_date ? (t.show?.seasons ?? []).filter((s) => s.keep_up_to_date && !s.off).map((s) => s.number) : [];
 }
 
-/** The seasons of a Library show that already hold every aired episode (a season with nothing aired yet is not complete). */
-export function completeSeasons(t: { show?: { seasons: { number: number; aired: number; in_library: number }[] } }): number[] {
-	return (t.show?.seasons ?? []).filter((s) => s.number > 0 && s.aired > 0 && s.in_library >= s.aired).map((s) => s.number);
+interface OwnedShow {
+	versions?: { main: boolean; look_only?: boolean }[];
+	show?: { status?: string; last_air_date?: string; seasons: { number: number; episodes: number; aired: number; in_library: number }[] };
+}
+
+/**
+ * The seasons of a Library show with nothing left to ask for, much as the server counts them: every listed episode is in. The latest
+ * season of a show not ended stays open for 30 days after its last episode (a special counts too), as the next one may not be listed yet. In a Look only
+ * folder the aired episodes are enough.
+ */
+export function completeSeasons(t: OwnedShow, now = Date.now()): number[] {
+	const all = (t.show?.seasons ?? []).filter((s) => s.number > 0 && s.aired > 0);
+	if (t.versions?.find((v) => v.main)?.look_only) return all.filter((s) => s.in_library >= s.aired).map((s) => s.number);
+	const airing = t.show?.status !== 'ended' && now - Date.parse(t.show?.last_air_date ?? '') < 30 * 86_400_000;
+	const latest = airing ? Math.max(...all.map((s) => s.number)) : 0;
+	return all.filter((s) => s.in_library >= s.episodes && s.number !== latest).map((s) => s.number);
 }
 
 /** The regular seasons of a show that are not kept yet: what a member can still ask for. */
 export function seasonsToAsk(all: { number: number }[] | undefined, kept: number[]): number[] {
 	return (all ?? []).map((s) => s.number).filter((n) => n > 0 && !kept.includes(n)).sort((a, b) => a - b);
+}
+
+/** Asks for each picked quality in turn. One refused as already in the Library (409) does not stop the others; it is thrown at the end. */
+export async function askEach<T>(todo: T[], ask: (q: T) => Promise<void>): Promise<void> {
+	let refused: unknown;
+	for (const q of todo) {
+		try {
+			await ask(q);
+		} catch (err) {
+			if ((err as { status?: number })?.status !== 409) throw err;
+			refused ??= err;
+		}
+	}
+	if (refused) throw refused;
 }

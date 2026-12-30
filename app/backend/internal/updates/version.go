@@ -23,6 +23,11 @@ func Newer(a, b string) bool {
 	return !IsPreRelease(a) && IsPreRelease(b)
 }
 
+// sameVersion says a and b name one version, with or without the leading v.
+func sameVersion(a, b string) bool {
+	return strings.TrimPrefix(strings.TrimSpace(a), "v") == strings.TrimPrefix(strings.TrimSpace(b), "v")
+}
+
 // IsPreRelease says a version carries a pre-release suffix (v1.2.0-rc1).
 func IsPreRelease(v string) bool { return strings.Contains(strings.TrimSpace(v), "-") }
 

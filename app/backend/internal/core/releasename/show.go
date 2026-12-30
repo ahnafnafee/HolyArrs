@@ -35,9 +35,10 @@ var (
 	reEpisodes = regexp.MustCompile(`(?i)(?:\b|(?-i:[a-z]))S` + seasonNum + seGap + `Ep?\.?(\d{1,4})(?-i:[ab])?((?:(?:` + sep + `?[-+&]?` + sep + `?|\s-\s)(?:S\d{1,4})?Ep?\d{1,4}|-\d{1,4})*)(?:v(\d))?\b`)
 	reEpMore   = regexp.MustCompile(`(?i)(-)?` + sep + `?(?:S(\d{1,4}))?(?:Ep?)?(\d{1,4})`)
 	// "Season 1 Episode 5".
-	reSeasonEpisode = regexp.MustCompile(`(?i)\bSeason` + sep + `?(\d{1,3})` + sep + `?(?:-` + sep + `?)?Episode` + sep + `?(\d{1,4})\b`)
+	reSeasonEpisode = regexp.MustCompile(`(?i)\bSeason` + sep + `?(\d{1,3})` + sep + `?(?:-` + sep + `?)?Episode` + sep + `?(\d{1,4})(?:v(\d))?\b`)
 	// 1x05, 1x5, 2016x05, then -06, x06, " - 1x06".
-	reCross      = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(\d{1,2}|(?:19|20)\d\d)x(\d{1,3})((?:-x?\d{1,3}|x\d{1,3}|(?:\s?-\s?|[._])\d{1,2}x\d{1,3})*)\b`)
+	// The second letter in [xх] is Cyrillic; Russian trackers write it.
+	reCross      = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(\d{1,2}|(?:19|20)\d\d)[xх](\d{1,3})((?:-[xх]?\d{1,3}|[xх]\d{1,3}|(?:\s?-\s?|[._])\d{1,2}[xх]\d{1,3})*)\b`)
 	reCrossMore  = regexp.MustCompile(`\d{1,3}$`)
 	reDailyYMD   = regexp.MustCompile(`\b((?:19|20)\d\d)[\s._-](\d\d)[\s._-](\d\d)\b`)
 	reDailyDMY   = regexp.MustCompile(`\b(\d\d)[\s._-](\d\d)[\s._-]((?:19|20)\d\d)\b`)
@@ -56,11 +57,18 @@ var (
 	reAnimeBrack = regexp.MustCompile(`\[(\d{2,4})(?:-(\d{2,4}))?\]`)
 	// reAnimeParen is a batch's range in round brackets: "Show (01-12) [Batch]".
 	reAnimeParen = regexp.MustCompile(`\s\((\d{1,4})\s?[-~]\s?(\d{1,4})\)`)
+	// reAnimeRange is a batch's range with no brackets, right before the tags
+	// or the end: "Show 001-367 (Seasons 1-10) [1080p]", "Show 01 ~ 26". A
+	// spaced dash stays out: in "Copper 13 - 25" the 13 is part of the title.
+	// A version ("01-12v2") or an end word ("01-12 END") may follow it.
+	reAnimeRange = regexp.MustCompile(`(?i)\s(\d{2,4})(?:-|\s?~\s?)(\d{2,4})(?:v\d)?(?:\s+(?:END|Fin|Final|Complete|Batch))?\s*(?:[\[(]|$)`)
+	// A word that makes such a range count something else ("Season 01-03").
+	reNotRange = regexp.MustCompile(`(?i)\b(?:Seasons?|Series|Episodes?|Eps?\.?|Parts?|Movies?|Films?|Vol(?:ume)?s?\.?|OVAs?|OADs?|Specials?|Dis[ck]s?|BD|DVD|CD)$`)
 	// reSeasonBefore is a season named before such a range ("Show S2 (13-24)"),
 	// which makes it a pack of that season instead.
 	reSeasonBefore = regexp.MustCompile(`(?i)\b(?:S\d{1,2}|Season\s?\d{1,2}|\d{1,2}(?:st|nd|rd|th)\s+Season)\b`)
-	// "E02", "Ep02", "Episode 2" with no season.
-	reBareEp = regexp.MustCompile(`(?i)\b(?:E|Ep|Episode` + sep + `?)(\d{1,4})\b`)
+	// "E02", "Ep02", "Episode 2" with no season, "E02v2" for its second version.
+	reBareEp = regexp.MustCompile(`(?i)\b(?:E|Ep|Episode` + sep + `?)(\d{1,4})(?:v(\d))?\b`)
 	// "2of6", "2.of.6".
 	reOf = regexp.MustCompile(`(?i)\b(\d{1,2})` + sep + `?of` + sep + `?(\d{1,2})\b`)
 	// Spanish "[Cap.105]" (season 1, episode 05), Turkish "1.Sezon.05.Bolum".
@@ -103,6 +111,15 @@ type showHit struct {
 	n    ShowNumbers
 	fix  int
 	note string
+}
+
+// version gives a hit the fix of the version glued to its episode number, at
+// loc in s: "v2" is the first fix. loc is negative when there is none.
+func (h showHit) version(s string, loc []int) showHit {
+	if loc[0] >= 0 {
+		h.fix = atoi(s[loc[0]:loc[1]]) - 1
+	}
+	return h
 }
 
 func atoi(s string) int { n, _ := strconv.Atoi(s); return n }
@@ -247,9 +264,10 @@ func knownNext(rest string) bool {
 
 // findShow looks for episode numbers in a name (group and extensions
 // already taken off). It returns where the numbers start and end. anime
-// says the name began with a [group]; show says it is judged for a show.
-func findShow(s string, anime, show bool) (showHit, int, int, bool) {
-	h, start, end, ok := findNumbers(s, anime, show)
+// says the name began with a [group]; show says it is judged for a show;
+// file says it is a video file's.
+func findShow(s string, anime, show, file bool) (showHit, int, int, bool) {
+	h, start, end, ok := findNumbers(s, anime, show, file)
 	// "2. série S02E05": the title ends before the Czech season.
 	if _, from, _, cz := czechSeason(s); ok && cz && from < start {
 		start = from
@@ -257,11 +275,41 @@ func findShow(s string, anime, show bool) (showHit, int, int, bool) {
 	return h, start, end, ok
 }
 
-func findNumbers(s string, anime, show bool) (showHit, int, int, bool) {
+// bareRange reads the running numbers of a batch that writes them without
+// brackets, and where they start and end in s. It returns nil for years, a
+// range that runs backwards and one that follows a season, an episode or
+// another count.
+func bareRange(s string) (numbers []int, start, end int) {
+	m := reAnimeRange.FindStringSubmatchIndex(s)
+	if m == nil || isYearNum(s[m[2]:m[3]]) {
+		return nil, 0, 0
+	}
+	before := strings.TrimSpace(s[:m[0]])
+	a, b := atoi(s[m[2]:m[3]]), atoi(s[m[4]:m[5]])
+	if b <= a || reSeasonBefore.MatchString(before) || reNotRange.MatchString(before) ||
+		reEpisodes.MatchString(before) || reSeasonRange.MatchString(before) {
+		return nil, 0, 0
+	}
+	return span(a, b), m[0], m[5]
+}
+
+func findNumbers(s string, anime, show, file bool) (showHit, int, int, bool) {
+	if anime {
+		if sp, start, end := bareRange(s); sp != nil {
+			return showHit{kind: KindAbsolute, n: ShowNumbers{Absolute: sp}}, start, end, true
+		}
+	}
 	if m := reMultiSeason.FindStringSubmatchIndex(s); m != nil {
 		a, b := atoi(s[m[2]:m[3]]), atoi(s[m[4]:m[5]])
 		if sp := span(a, b); sp != nil {
-			return showHit{kind: KindMultiSeason, n: ShowNumbers{Seasons: sp}}, m[0], m[1], true
+			start := m[0]
+			// "S01-11 S01-S11": the title ends before the first of the two.
+			for _, r := range reSeasonRange.FindAllStringIndex(s[:start], -1) {
+				if strings.TrimSpace(s[r[1]:start]) == "" {
+					start = r[0]
+				}
+			}
+			return showHit{kind: KindMultiSeason, n: ShowNumbers{Seasons: sp}}, start, m[1], true
 		}
 	}
 	if m := reSeasonRange.FindStringSubmatchIndex(s); m != nil {
@@ -276,20 +324,16 @@ func findNumbers(s string, anime, show bool) (showHit, int, int, bool) {
 	if m := reEpisodes.FindStringSubmatchIndex(s); m != nil {
 		season, first := atoi(s[m[2]:m[3]]), atoi(s[m[4]:m[5]])
 		if eps := episodeRun(s[m[6]:m[7]], season, first); eps != nil {
-			h := episodeHit(season, eps)
 			// "S01E01v2": an anime group's second version of the episode.
-			if m[8] >= 0 {
-				h.fix = atoi(s[m[8]:m[9]]) - 1
-			}
-			return h, m[2] - 1, m[1], true // m[2]-1: the S, not a title letter before it
+			return episodeHit(season, eps).version(s, m[8:10]), m[2] - 1, m[1], true // m[2]-1: the S, not a title letter before it
 		}
 	}
 	if m := reSeasonEpisode.FindStringSubmatchIndex(s); m != nil {
-		return episodeHit(atoi(s[m[2]:m[3]]), []int{atoi(s[m[4]:m[5]])}), m[0], m[1], true
+		return episodeHit(atoi(s[m[2]:m[3]]), []int{atoi(s[m[4]:m[5]])}).version(s, m[6:8]), m[0], m[1], true
 	}
 	for _, m := range reCross.FindAllStringSubmatchIndex(s, -1) {
 		season, ep := atoi(s[m[2]:m[3]]), atoi(s[m[4]:m[5]])
-		if ep == 264 || ep == 265 { // "5.1x264": channels then a codec
+		if ep == 264 || ep == 265 || season >= 1900 && season <= 1920 && ep >= 300 { // "5.1x264": channels then a codec; "1920x800": a frame size
 			continue
 		}
 		if i := m[2]; season == 0 && i >= 2 && s[i-1] == '.' && s[i-2] >= '1' && s[i-2] <= '9' { // "2.0x2": two 2.0 tracks
@@ -410,8 +454,8 @@ func findNumbers(s string, anime, show bool) (showHit, int, int, bool) {
 				}
 			}
 		}
-		if m := reBareEp.FindStringSubmatchIndex(s); m != nil {
-			return showHit{kind: KindAbsolute, n: ShowNumbers{Absolute: []int{atoi(s[m[2]:m[3]])}}}, m[0], m[1], true
+		if eps, fix, start, end, ok := bareEpisodes(s, file); ok {
+			return showHit{kind: KindAbsolute, n: ShowNumbers{Absolute: eps}, fix: fix}, start, end, true
 		}
 		if m := reAnimeBare.FindStringSubmatchIndex(s); m != nil && !isYearNum(s[m[2]:m[3]]) && !tagNumbers[atoi(s[m[2]:m[3]])] {
 			h := showHit{kind: KindAbsolute, n: ShowNumbers{Absolute: []int{atoi(s[m[2]:m[3]])}}}
@@ -442,8 +486,10 @@ func findNumbers(s string, anime, show bool) (showHit, int, int, bool) {
 	// A mini-series episode with no season, only when a show is expected
 	// and a title comes first (a file named just "E05" needs its folder).
 	if show {
-		if m := reBareEp.FindStringSubmatchIndex(s); m != nil && strings.TrimSpace(s[:m[0]]) != "" {
-			return episodeHit(1, []int{atoi(s[m[2]:m[3]])}), m[0], m[1], true
+		if eps, fix, start, end, ok := bareEpisodes(s, file); ok && strings.TrimSpace(s[:start]) != "" {
+			h := episodeHit(1, eps)
+			h.fix = fix
+			return h, start, end, true
 		}
 		if m := reOf.FindStringSubmatchIndex(s); m != nil && atoi(s[m[2]:m[3]]) <= atoi(s[m[4]:m[5]]) {
 			return episodeHit(1, []int{atoi(s[m[2]:m[3]])}), m[0], m[1], true
@@ -484,7 +530,7 @@ func findNumbers(s string, anime, show bool) (showHit, int, int, bool) {
 			return showHit{kind: KindEpisode, n: ShowNumbers{Seasons: []int{1}, Episodes: []int{n}}}, m[0], m[1], true
 		}
 	}
-	return showHit{}, 0, 0, false
+	return actNumber(s, anime && show)
 }
 
 // latinRun drops the CJK alt-titles that fansub names put before, after or
@@ -646,13 +692,13 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 		r.Year = sure(atoi(toks[k-1]))
 		toks = toks[:k-1]
 	}
-	title := strings.Join(latinRun(toks), " ")
+	title := strings.TrimRight(strings.Join(latinRun(toks), " "), " /") // "RU / EN / S01"
 	if m := reArticle.FindStringSubmatch(title); m != nil {
 		title = m[2] + " " + m[1]
 	}
 	r.Title = sure(title)
 	r.KanaTitle = kanaReading(toks)
-	if h.kind == KindEpisode {
+	if h.kind == KindEpisode || h.kind == KindDaily {
 		n.Name = episodeName(post)
 	}
 	// " - Episode Title" after the episode number is how the old apps name
@@ -663,7 +709,7 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 	}
 	tags := splitTagPairs(reSeparators.Split(strings.TrimSpace(post), -1))
 	tags = slices.DeleteFunc(tags, func(t string) bool { return t == "" || t == "-" })
-	tags = append(tags, trailing...)
+	tags = append(dropNameWords(h.kind, tags), trailing...)
 	readTags(r, tags, flags, hints)
 	r.Fix = max(r.Fix, h.fix)
 	if anime && r.Source.Conf == Unknown {

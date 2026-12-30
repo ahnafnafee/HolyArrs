@@ -28,7 +28,7 @@ In **Settings > Subtitles**, untick **Search subtitles for movies** or **Search 
 
 Open **Library > Missing subtitles**. Each row is a movie or episode that lacks a subtitle, with the reason (not looked for yet, not found yet, or nothing over the Pass mark yet) and the next try. A title removed from the Library is left out, even when its files stay on disk.
 
-- Filter by language, by movies or episodes, and by title. The page address keeps your filters, so you can bookmark a view.
+- Filter by language, by movies or episodes, and by title: type part of its name or its year and pick it from the list, or click × to show every title again. The page address keeps your filters, so you can bookmark a view.
 - **Search all** searches every row in the filtered list and shows progress.
 - **Search** on a row searches that one file.
 
@@ -82,6 +82,8 @@ Movie (2020).fr.forced.ass
 - Every saved subtitle is UTF-8. A file in an older encoding is read in the one that suits its language, such as Windows-1250 or ISO-8859-2 for Polish, GBK or Big5 for Chinese, and Windows-1251 or KOI8-R for Russian. A language without its own old encodings is read as Windows-1252.
 
 Portuguese (Brazil) has its own files, `Movie (2020).pt-BR.srt`. Older `.pt` files stay where they are, so both can sit next to the video.
+
+Kurdish (Sorani) is a language of its own. OpenSubtitles.com keeps one Kurdish for all kinds, so to get Sorani subtitles from there, want **Kurdish**. A Sorani file counts for that too.
 
 ### Cleanup
 

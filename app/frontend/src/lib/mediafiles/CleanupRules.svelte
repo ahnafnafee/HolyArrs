@@ -1,5 +1,6 @@
 <!-- Settings: clean-up rules. A rule is saved in Preview; its preview lists every title it would pick and why, and only a rule previewed in the last day can be turned on. Picked titles wait on Leaving soon before they go to Recently deleted. -->
 <script lang="ts">
+	import { firstField, formOpenings } from '#lib/ui/sheet-form.ts';
 	import { onMount } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { api, message } from '#lib/core/api.ts';
@@ -20,9 +21,11 @@
 	let draft = $state<RuleDraft>(emptyDraft());
 	let editOpen = $state(false);
 	let saving = $state(false);
+	const forms = formOpenings(() => editOpen, () => draft);
 	let preview = $state<CleanupPreview | null>(null);
 	let previewOf = $state('');
 	let previewOpen = $state(false);
+	const previews = formOpenings(() => previewOpen);
 	const kindFolders = $derived(folders.filter((f) => f.kind === draft.kind));
 
 	onMount(() => {
@@ -40,6 +43,8 @@
 	}
 
 	function openNew() {
+		forms.opened();
+		saving = false;
 		editing = null;
 		// Without watch history the Finished condition can't be unticked, so it starts off.
 		draft = { ...emptyDraft(), finished: !!list?.watch_history };
@@ -47,6 +52,8 @@
 	}
 
 	function openEdit(r: CleanupRule) {
+		forms.opened();
+		saving = false;
 		editing = r;
 		draft = draftOf(r);
 		editOpen = true;
@@ -54,16 +61,21 @@
 
 	async function save() {
 		saving = true;
+		const sent = forms.sent();
+		const id = editing?.id;
 		try {
 			if (editing) await api.put(`/library/cleanup-rules/${editing.id}`, ruleBody(draft));
 			else await api.post('/library/cleanup-rules', ruleBody(draft));
-			editOpen = false;
+			if (sent.shown()) editOpen = false;
 			toasts.push(t('mediafiles.cleanup.saved'), 'ok');
 			await load();
+			// The same one opened again before the answer: show what was saved, not what was there before.
+			const now = list?.rules.find((r) => r.id === id);
+			if (now && !saving && editing?.id === now.id && sent.reopened()) openEdit(now);
 		} catch (e) {
 			toasts.push(t('mediafiles.cleanup.saveFailed'), 'fail', { body: message(e) });
 		} finally {
-			saving = false;
+			if (sent.latest()) saving = false;
 		}
 	}
 
@@ -90,11 +102,19 @@
 		preview = null;
 		previewOf = r?.name ?? draft.name;
 		previewOpen = true;
+		previews.opened();
+		// A slow preview must not fill or close the window of a rule previewed since: its titles would show under the wrong name.
+		const sent = previews.sent();
 		try {
-			preview = r ? await api.get<CleanupPreview>(`/library/cleanup-rules/${r.id}/preview`) : await api.post<CleanupPreview>('/library/cleanup-rules/preview', ruleBody(draft));
-			if (r) await load();
+			const found = r ? await api.get<CleanupPreview>(`/library/cleanup-rules/${r.id}/preview`) : await api.post<CleanupPreview>('/library/cleanup-rules/preview', ruleBody(draft));
+			if (sent.shown()) preview = found;
+			if (r) {
+				// A preview is a read that changes the rule, so the list read just before it is out of date.
+				api.forget();
+				await load();
+			}
 		} catch (e) {
-			previewOpen = false;
+			if (sent.shown()) previewOpen = false;
 			toasts.push(t('mediafiles.cleanup.previewFailed'), 'fail', { body: message(e) });
 		}
 	}
@@ -150,57 +170,96 @@
 	{/if}
 </div>
 
-<Sheet bind:open={editOpen} title={editing ? t('mediafiles.cleanup.edit') : t('mediafiles.cleanup.add')}>
-	<form class="editor" onsubmit={(e) => { e.preventDefault(); void save(); }}>
+<Sheet bind:open={editOpen} keepTyped title={editing ? t('mediafiles.cleanup.edit') : t('mediafiles.cleanup.add')} placement="center" size="lg">
+	<form class="editor" use:firstField onsubmit={(e) => { e.preventDefault(); void save(); }}>
 		<label class="row-f">{t('mediafiles.cleanup.name')}<input class="input" bind:value={draft.name} maxlength="100" required data-testid="cleanup-name" /></label>
-		<label class="row-f">{t('mediafiles.cleanup.kind')}
-			<select class="input" bind:value={draft.kind} onchange={() => (draft.folder = null)}>
-				<option value="movie">{t('mediafiles.cleanup.movies')}</option>
-				<option value="show">{t('mediafiles.cleanup.shows')}</option>
-			</select>
-		</label>
-		<label class="row-f">{t('mediafiles.cleanup.folder')}
-			<select class="input" value={draft.folder === null ? '' : String(draft.folder)} onchange={(e) => (draft.folder = e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
-				<option value="">{t('mediafiles.cleanup.allFolders')}</option>
-				{#each kindFolders as f (f.id)}<option value={String(f.id)}>{f.label || f.path}</option>{/each}
-			</select>
-		</label>
-		<fieldset>
+		<div class="pair">
+			<label class="row-f">{t('mediafiles.cleanup.kind')}
+				<select class="input" bind:value={draft.kind} onchange={() => (draft.folder = null)}>
+					<option value="movie">{t('mediafiles.cleanup.movies')}</option>
+					<option value="show">{t('mediafiles.cleanup.shows')}</option>
+				</select>
+			</label>
+			<label class="row-f">{t('mediafiles.cleanup.folder')}
+				<select class="input" value={draft.folder === null ? '' : String(draft.folder)} onchange={(e) => (draft.folder = e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
+					<option value="">{t('mediafiles.cleanup.allFolders')}</option>
+					{#each kindFolders as f (f.id)}<option value={String(f.id)}>{f.label || f.path}</option>{/each}
+				</select>
+			</label>
+		</div>
+		<fieldset class="block" aria-describedby="cleanup-all-must">
 			<legend>{t('mediafiles.cleanup.when')}</legend>
-			<label class="cond"><input type="checkbox" bind:checked={draft.finished} disabled={!list?.watch_history} /> {t('mediafiles.cleanup.finished')}
-				<input class="input num" type="number" min="0" max="3650" inputmode="numeric" bind:value={draft.finishedDays} disabled={!draft.finished} aria-label={t('mediafiles.cleanup.days')} /> {t('mediafiles.cleanup.daysAgo')}</label>
-			{#if draft.finished && list?.people.length}
-				<div class="people">
-					<span class="xs muted">{t('mediafiles.cleanup.who')}</span>
-					{#each list.people as p (p.key)}
-						<label class="who"><input type="checkbox" checked={draft.people.includes(p.key)} onchange={(e) => (draft.people = e.currentTarget.checked ? [...draft.people, p.key] : draft.people.filter((k) => k !== p.key))} /> {p.name} <span class="xs muted">{p.server}</span></label>
-					{/each}
-					{#each draft.people.filter((k) => !list?.people.some((p) => p.key === k)) as k (k)}
-						<label class="who"><input type="checkbox" checked onchange={() => (draft.people = draft.people.filter((x) => x !== k))} /> {t('mediafiles.cleanup.goneWho')}</label>
-					{/each}
+			<p class="lead" id="cleanup-all-must">{t('mediafiles.cleanup.allMust')}</p>
+			<div class="conds">
+				<div class="cond-row">
+					<label class="cond">
+						<span class="words"><input type="checkbox" bind:checked={draft.finished} disabled={!list?.watch_history} /> <span>{t('mediafiles.cleanup.finished')}</span></span>
+						<span class="days"><input class="input num" type="number" min="0" max="3650" inputmode="numeric" bind:value={draft.finishedDays} disabled={!draft.finished} aria-label={t('mediafiles.cleanup.days')} /> <span class="unit">{t('mediafiles.cleanup.daysAgo')}</span></span>
+					</label>
+					{#if draft.finished && list?.people.length}
+						<div class="people" role="group" aria-labelledby="cleanup-who">
+							<span class="sub" id="cleanup-who">{t('mediafiles.cleanup.who')}</span>
+							<div class="chips">
+								{#each list.people as p (p.key)}
+									<label class="who"><input type="checkbox" checked={draft.people.includes(p.key)} onchange={(e) => (draft.people = e.currentTarget.checked ? [...draft.people, p.key] : draft.people.filter((k) => k !== p.key))} /> {p.name} <span class="server">{p.server}</span></label>
+								{/each}
+								{#each draft.people.filter((k) => !list?.people.some((p) => p.key === k)) as k (k)}
+									<label class="who"><input type="checkbox" checked onchange={() => (draft.people = draft.people.filter((x) => x !== k))} /> {t('mediafiles.cleanup.goneWho')}</label>
+								{/each}
+							</div>
+						</div>
+					{/if}
 				</div>
-			{/if}
-			<label class="cond">{t('mediafiles.cleanup.lastWatched')}
-				<input class="input num" type="number" min="0" max="3650" inputmode="numeric" disabled={!list?.watch_history} value={draft.lastWatched ?? ''} oninput={(e) => (draft.lastWatched = numberOrNull(e.currentTarget.value))} aria-label={t('mediafiles.cleanup.days')} /> {t('mediafiles.cleanup.daysAgo')}</label>
-			<label class="cond">{t('mediafiles.cleanup.addedUnwatched')}
-				<input class="input num" type="number" min="0" max="3650" inputmode="numeric" disabled={!list?.watch_history} value={draft.addedUnwatched ?? ''} oninput={(e) => (draft.addedUnwatched = numberOrNull(e.currentTarget.value))} aria-label={t('mediafiles.cleanup.days')} /> {t('mediafiles.cleanup.daysAgo')}</label>
-			{#if users.length}
-				<div class="people">
-					<span class="xs muted">{t('mediafiles.cleanup.askedBy')}</span>
-					{#each users as u (u.id)}
-						<label class="who"><input type="checkbox" checked={draft.askedBy.includes(u.id)} onchange={(e) => (draft.askedBy = e.currentTarget.checked ? [...draft.askedBy, u.id] : draft.askedBy.filter((k) => k !== u.id))} /> {u.name}</label>
-					{/each}
+				<div class="cond-row">
+					<label class="cond">
+						<span class="words">{t('mediafiles.cleanup.lastWatched')}</span>
+						<span class="days"><input class="input num" type="number" min="0" max="3650" inputmode="numeric" disabled={!list?.watch_history} value={draft.lastWatched ?? ''} oninput={(e) => (draft.lastWatched = numberOrNull(e.currentTarget.value))} aria-label={t('mediafiles.cleanup.days')} /> <span class="unit">{t('mediafiles.cleanup.daysAgo')}</span></span>
+					</label>
 				</div>
-			{/if}
-			<label class="cond">{t('mediafiles.cleanup.inCollection')}
-				<input class="input" bind:value={draft.collection} maxlength="100" placeholder={t('mediafiles.cleanup.collectionExample')} data-testid="cleanup-collection" /></label>
-			<p class="xs muted">{t('mediafiles.cleanup.collectionHint')}</p>
-			<p class="xs muted">{t('mediafiles.cleanup.allMust')}</p>
+				<div class="cond-row">
+					<label class="cond">
+						<span class="words">{t('mediafiles.cleanup.addedUnwatched')}</span>
+						<span class="days"><input class="input num" type="number" min="0" max="3650" inputmode="numeric" disabled={!list?.watch_history} value={draft.addedUnwatched ?? ''} oninput={(e) => (draft.addedUnwatched = numberOrNull(e.currentTarget.value))} aria-label={t('mediafiles.cleanup.days')} /> <span class="unit">{t('mediafiles.cleanup.daysAgo')}</span></span>
+					</label>
+				</div>
+				{#if users.length}
+					<div class="cond-row">
+						<div class="people" role="group" aria-labelledby="cleanup-asked">
+							<span class="words" id="cleanup-asked">{t('mediafiles.cleanup.askedBy')}</span>
+							<div class="chips">
+								{#each users as u (u.id)}
+									<label class="who"><input type="checkbox" checked={draft.askedBy.includes(u.id)} onchange={(e) => (draft.askedBy = e.currentTarget.checked ? [...draft.askedBy, u.id] : draft.askedBy.filter((k) => k !== u.id))} /> {u.name}</label>
+								{/each}
+							</div>
+						</div>
+					</div>
+				{/if}
+				<div class="cond-row">
+					<label class="row-f">
+						<span class="words">{t('mediafiles.cleanup.inCollection')}</span>
+						<input class="input" bind:value={draft.collection} maxlength="100" placeholder={t('mediafiles.cleanup.collectionExample')} data-testid="cleanup-collection" aria-describedby="cleanup-collection-hint" />
+					</label>
+					<p class="sub" id="cleanup-collection-hint">{t('mediafiles.cleanup.collectionHint')}</p>
+				</div>
+			</div>
 		</fieldset>
-		<label class="row-f">{t('mediafiles.cleanup.grace')}<input class="input num" type="number" min="0" max="365" inputmode="numeric" bind:value={draft.grace} /></label>
-		<label class="cond tick"><input type="checkbox" bind:checked={draft.neverAdd} /> {t('mediafiles.cleanup.neverAdd')}</label>
-		<label class="cond tick"><input type="checkbox" bind:checked={draft.plexLabel} /> {t('mediafiles.cleanup.serverMark')}</label>
-		<p class="xs muted">{t('mediafiles.cleanup.safety')}</p>
+		<div class="block">
+			<div class="conds">
+				<div class="cond-row">
+					<label class="cond">
+						<span class="words">{t('mediafiles.cleanup.grace')}</span>
+						<span class="days"><input class="input num" type="number" min="0" max="365" inputmode="numeric" bind:value={draft.grace} required /></span>
+					</label>
+				</div>
+				<div class="cond-row">
+					<label class="tick"><input type="checkbox" bind:checked={draft.neverAdd} /> <span>{t('mediafiles.cleanup.neverAdd')}</span></label>
+				</div>
+				<div class="cond-row">
+					<label class="tick"><input type="checkbox" bind:checked={draft.plexLabel} /> <span>{t('mediafiles.cleanup.serverMark')}</span></label>
+				</div>
+			</div>
+			<p class="sub safety">{t('mediafiles.cleanup.safety')}</p>
+		</div>
 		<div class="acts">
 			<Button variant="primary" type="submit" disabled={!draftReady(draft) || saving} busy={saving}>{t('mediafiles.cleanup.save')}</Button>
 			<Button icon="eye" disabled={!draftReady(draft)} onclick={() => showPreview(null)}>{t('mediafiles.cleanup.preview')}</Button>
@@ -208,7 +267,7 @@
 	</form>
 </Sheet>
 
-<Sheet bind:open={previewOpen} title={t('mediafiles.cleanup.previewOf', { name: previewOf })}>
+<Sheet bind:open={previewOpen} title={t('mediafiles.cleanup.previewOf', { name: previewOf })} placement="center" size="lg">
 	{#if !preview}
 		<p class="hint">{t('mediafiles.cleanup.loading')}</p>
 	{:else}
@@ -241,16 +300,42 @@
 	.name { overflow-wrap: anywhere; min-width: 0; }
 	.chip { flex: none; }
 	.acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-	.editor { display: grid; gap: var(--s-3); min-width: 0; }
-	.row-f { display: grid; gap: 4px; min-width: 0; }
-	fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-2); min-width: 0; }
-	legend { padding: 0; margin-bottom: var(--s-1); font-weight: 600; }
-	.cond { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-	.tick { flex-wrap: nowrap; }
-	.tick input { flex: none; }
-	.num { width: 6em; }
-	.people { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); padding-left: var(--s-4); min-width: 0; }
-	.who { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+	/* The rule editor reads top to bottom: what the rule is, the conditions a title must meet, then what happens to the titles it picks. */
+	.editor { display: grid; gap: var(--s-5); min-width: 0; container-type: inline-size; }
+	.row-f { display: grid; gap: 6px; min-width: 0; font-weight: 500; }
+	.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+	@container (min-width: 560px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	.block { display: grid; gap: var(--s-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+	legend { float: left; width: 100%; padding: 0; margin: 0; font: 600 15px/1.35 var(--font-ui); }
+	.lead { clear: both; margin: 0 0 var(--s-1); color: var(--text-muted); font: var(--t-footnote); }
+	/* One grouped list, a row per condition: the words lead, the number and its unit sit at the row's end so every number lines up. */
+	.conds { display: grid; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card, 12px); background: var(--surface-2); }
+	.cond-row { display: grid; gap: var(--s-2); min-width: 0; padding: 12px 14px; }
+	.cond-row + .cond-row { border-top: 1px solid var(--line); }
+	.cond { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-4); min-width: 0; }
+	.words { display: flex; align-items: flex-start; gap: 10px; min-width: 0; overflow-wrap: anywhere; font: 500 14px/1.4 var(--font-ui); }
+	.words > input { flex: none; margin-top: 2px; }
+	.days { display: inline-flex; align-items: center; gap: 8px; justify-self: end; white-space: nowrap; }
+	/* Wins over the Settings-wide number box width (up to 160px), which would push the unit past the row's end. */
+	.editor .days > input.input.num[type='number'] { width: 5.5em; max-width: none; flex: none; text-align: end; font-variant-numeric: tabular-nums; }
+	.unit { color: var(--text-muted); font: var(--t-footnote); }
+	.sub { margin: 0; color: var(--text-muted); font: var(--t-footnote); overflow-wrap: anywhere; }
+	.safety { margin-top: var(--s-1); }
+	/* Who a condition is about: small toggles under it, on the row's start edge like every other row. */
+	.people { display: grid; gap: 8px; min-width: 0; }
+	.chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+	.who { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-1); font: 500 13px/1.2 var(--font-ui); overflow-wrap: anywhere; cursor: pointer; transition: border-color var(--dur-fast, 0.15s), background var(--dur-fast, 0.15s); }
+	.who:hover { border-color: var(--line-strong); }
+	.who:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 12%, var(--surface-1)); }
+	.who:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+	.server { color: var(--text-muted); font-size: 12px; }
+	.tick { display: flex; align-items: flex-start; gap: 10px; min-width: 0; font: 500 14px/1.4 var(--font-ui); overflow-wrap: anywhere; cursor: pointer; }
+	.tick input { flex: none; margin-top: 2px; }
+	/* A narrow sheet stacks each row: the words, then the number under them. */
+	@container (max-width: 520px) {
+		.cond { grid-template-columns: minmax(0, 1fr); }
+		.days { justify-self: start; }
+	}
 	.found li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 8px 0; border-top: 1px solid var(--line); min-width: 0; }
 	.found li:first-child { border-top: 0; }
 	.what { min-width: 0; overflow-wrap: anywhere; }

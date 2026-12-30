@@ -5,6 +5,8 @@ export type CameFrom = { path: string; label: string; y?: number };
 
 const KEY = 'holyarrs:came-from';
 let before: CameFrom | null = null;
+/** The history entry being left. */
+let left: string | null = null;
 
 /** SvelteKit's index for the current history entry, or null. */
 export function historyIndex(): string | null {
@@ -28,6 +30,7 @@ export function isAuthPath(path: string): boolean {
 /** Notes the page being left; the layout calls it before each navigation. */
 export function leaving() {
 	if (typeof document === 'undefined') return;
+	left = historyIndex();
 	if (isAuthPath(location.pathname)) {
 		before = null;
 		return;
@@ -39,6 +42,8 @@ export function leaving() {
 export function arrived(type: string) {
 	const i = historyIndex();
 	if (i === null || !before || type === 'popstate' || type === 'enter') return;
+	// The entry was replaced, not opened from: it keeps the page it came from before.
+	if (i === left) return;
 	const all = read();
 	all[i] = before;
 	try {

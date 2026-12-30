@@ -3,6 +3,8 @@ package library
 import (
 	"context"
 	"database/sql"
+	"reflect"
+	"slices"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -59,4 +61,31 @@ func PushedTraits(ctx context.Context, st *database.Store) (map[int64]string, er
 		out[t.ID] = t.SourceID
 	}
 	return out, nil
+}
+
+// SetTraitSpecs gives traits the tests of a format an app sent again.
+func SetTraitSpecs(ctx context.Context, st *database.Store, keys []string, specs []mediafiles.OwnSpec, by domain.Actor) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	err := st.Write(ctx, func(tx *sql.Tx) error {
+		rows, err := database.Select[mediafiles.OwnTrait](ctx, tx, "own_traits", "source = 'import'")
+		if err != nil {
+			return err
+		}
+		for _, t := range rows {
+			if !slices.Contains(keys, mediafiles.OwnTraitKey(t.ID)) || reflect.DeepEqual(t.Specs, specs) {
+				continue
+			}
+			t.Specs = specs
+			if err := database.Update(tx, "own_traits", &t, by); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err == nil {
+		reload(ctx, st)
+	}
+	return err
 }

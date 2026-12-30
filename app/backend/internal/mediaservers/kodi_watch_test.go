@@ -257,9 +257,22 @@ func TestKodiMatchesByPath(t *testing.T) {
 	w, l, m, _, keys := kodiWorld(t, answers)
 	title := keys["movie|tmdb:65"]
 	root := filepath.Join(w.lib, "x")
-	m.PathFrom, m.PathTo = root, "smb://nas/media"
-	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
-		lf := &mediafiles.LibraryFolder{Path: root, Kind: "movie", Label: "M", Health: "ok", SameDiskAs: []int64{}, NewTitleTags: []string{}, NewTitleAudio: []string{}}
+	m.PathFrom, m.PathTo = w.lib, "smb://nas/library"
+	m.ExtraPathMappings = []domain.MediaServerPath{{PathFrom: root, PathTo: "smb://nas/media"}}
+	addKodiMovieFile(t, w, title, root, true)
+	p, err := l.kodiWatchPass(ctx, m, keys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(p.list(), func(r watchRow) bool { return r.title == title && r.kind == "movie" }) {
+		t.Fatalf("rows: %+v", p.list())
+	}
+}
+
+func addKodiMovieFile(t *testing.T, w *world, title int64, root string, main bool) {
+	t.Helper()
+	if err := w.s.Write(t.Context(), func(tx *sql.Tx) error {
+		lf := &mediafiles.LibraryFolder{Path: root, Kind: "movie", Label: filepath.Base(root), Health: "ok", SameDiskAs: []int64{}, NewTitleTags: []string{}, NewTitleAudio: []string{}}
 		if _, err := database.Insert(tx, "library_folders", lf, domain.System); err != nil {
 			return err
 		}
@@ -267,7 +280,7 @@ func TestKodiMatchesByPath(t *testing.T) {
 		if err := tx.QueryRow("SELECT id FROM pick_rules LIMIT 1").Scan(&rules); err != nil {
 			return err
 		}
-		v := &mediafiles.Version{TitleID: title, Label: "Main", PickRulesID: rules, LibraryFolderID: lf.ID, FolderName: "Film (2020)", IsMain: true, AudioLanguages: []string{}}
+		v := &mediafiles.Version{TitleID: title, Label: filepath.Base(root), PickRulesID: rules, LibraryFolderID: lf.ID, FolderName: "Film (2020)", IsMain: main, AudioLanguages: []string{}}
 		if _, err := database.Insert(tx, "versions", v, domain.System); err != nil {
 			return err
 		}
@@ -278,12 +291,44 @@ func TestKodiMatchesByPath(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	p, err := l.kodiWatchPass(ctx, m, keys)
-	if err != nil {
-		t.Fatal(err)
+}
+
+func TestKodiAmbiguousMappedPath(t *testing.T) {
+	answers := kodiAnswers()
+	answers["VideoLibrary.GetMovies"] = `{"id":1,"jsonrpc":"2.0","result":{"movies":[
+		{"movieid":9,"uniqueid":{},"file":"smb://nas/media/Film (2020)/Film.mkv"},
+		{"movieid":10,"uniqueid":{"tmdb":"66"},"file":"smb://nas/media/Film (2020)/Film.mkv"}
+	],"limits":{"total":2}}}`
+	w, l, m, _, keys := kodiWorld(t, answers)
+	first, second := keys["movie|tmdb:65"], keys["movie|tmdb:66"]
+	m.PathFrom, m.PathTo = filepath.Join(w.lib, "one"), "smb://nas/media"
+	addKodiMovieFile(t, w, first, m.PathFrom, true)
+	addCopy := func(title int64, dir string, main bool) {
+		t.Helper()
+		root := filepath.Join(w.lib, dir)
+		m.ExtraPathMappings = append(m.ExtraPathMappings, domain.MediaServerPath{PathFrom: root, PathTo: m.PathTo})
+		addKodiMovieFile(t, w, title, root, main)
 	}
-	if !slices.ContainsFunc(p.list(), func(r watchRow) bool { return r.title == title && r.kind == "movie" }) {
-		t.Fatalf("rows: %+v", p.list())
+	addCopy(first, "two", false)
+	const key = "movie|smb://nas/media/Film (2020)/Film.mkv"
+	paths, err := l.kodiPaths(t.Context(), m, keys)
+	if err != nil || paths[key] != first {
+		t.Fatalf("same title: %v, %v", paths, err)
+	}
+	addCopy(second, "three", true)
+	addCopy(first, "four", false)
+	paths, err = l.kodiPaths(t.Context(), m, keys)
+	if id, ok := paths[key]; err != nil || !ok || id != 0 {
+		t.Fatalf("ambiguous path: %v, %v", paths, err)
+	}
+	var movies []int64
+	err = l.kodiLibrary(t.Context(), m, keys, func(id int64, item kodiItem) {
+		if item.MovieID != 0 {
+			movies = append(movies, id)
+		}
+	})
+	if err != nil || !slices.Equal(movies, []int64{second}) {
+		t.Fatalf("only the known ID should match: %v, %v", movies, err)
 	}
 }
 

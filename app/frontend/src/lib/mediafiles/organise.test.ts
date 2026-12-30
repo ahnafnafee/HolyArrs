@@ -187,7 +187,7 @@ describe('waitOf', () => {
 });
 
 describe('deleted file choice', () => {
-	const fr: FileRules = { holding_days: 7, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: true, look_again_deleted_movies: false, look_again_deleted_episodes: false, id_files: 'off' };
+	const fr: FileRules = { holding_days: 7, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: true, look_again_deleted_movies: false, look_again_deleted_episodes: false, unkeep_deleted_tracks: false, look_again_deleted_tracks: true, id_files: 'off' };
 	it('reads each kind from its two switches', () => {
 		expect(deletedChoice(fr, 'movies')).toBe('leave');
 		expect(deletedChoice(fr, 'episodes')).toBe('stop');
@@ -198,5 +198,11 @@ describe('deleted file choice', () => {
 		expect([next.unkeep_deleted_episodes, next.look_again_deleted_episodes]).toEqual([false, true]);
 		expect([next.unkeep_deleted_movies, next.look_again_deleted_movies]).toEqual([false, false]);
 		expect(deletedChoice(withDeletedChoice(next, 'episodes', 'leave'), 'episodes')).toBe('leave');
+	});
+	it('keeps tracks as their own choice, looking again by default', () => {
+		expect(deletedChoice(fr, 'tracks')).toBe('look_again');
+		const next = withDeletedChoice(fr, 'tracks', 'stop');
+		expect([next.unkeep_deleted_tracks, next.look_again_deleted_tracks]).toEqual([true, false]);
+		expect(deletedChoice(next, 'episodes')).toBe('stop');
 	});
 });

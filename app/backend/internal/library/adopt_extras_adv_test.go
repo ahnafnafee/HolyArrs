@@ -24,6 +24,18 @@ func TestAdvMovieExtra(t *testing.T) {
 		"Short Circuit (1986).mkv": false, "The Interview (2014).mkv": false, "Deleted (2020).mkv": false,
 		"BDMV/STREAM/00000.m2ts": false, "VIDEO_TS/VTS_01_1.VOB": false, "CD1/heat.avi": false,
 		"Feature/heat.mkv": false,
+		// the release group "Extra", after a release's own details
+		"Heat (1995) {tmdb-949} [Remux-1080p][DTS-HD MA 5.1][AVC]-Extra.mkv": false,
+		"Heat (1995) [Bluray-1080p]-Extra.mkv":                               false,
+		"Heat (1995) [Bluray-1080p] - Extra.mkv":                             false,
+		"Heat.1995.1080p.BluRay.x264-extra.mkv":                              false,
+		"Heat.1995.DVDRip.XviD-EXTRA.avi":                                    false,
+		"Heat (1995)-extra.mkv":                                              true,
+		"Heat (1995) - Extra.mkv":                                            true,
+		"Heat (1995) 1080p-extra.mkv":                                        true,
+		"Extras/Heat.1995.1080p.BluRay.x264-Extra.mkv":                       true,
+		"Heat (1995) [Bluray-1080p]-trailer.mkv":                             true,
+		"Heat (1995) [Bluray-1080p]-other.mkv":                               true,
 		// dash-joined titles stay movies
 		"The-Other.mkv": false, "The-Interview.mkv": false, "Short-Circuit-1986.mkv": false,
 		"Trailer-Park-Boys-The-Movie.mkv": false, "Deleted.mkv": false, "The.Interview.2014.mkv": false,

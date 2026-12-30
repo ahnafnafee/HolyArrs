@@ -85,6 +85,12 @@ func webURL(raw string) string {
 
 func (b *builder) indexers(s *Snapshot) {
 	b.cover("indexers", "indexer_proxies")
+	profiles := map[int64]map[string]any{}
+	for _, p := range s.AppProfiles {
+		if id := num(anyKey(p, "id")); id > 0 {
+			profiles[id] = p
+		}
+	}
 	for i, px := range s.IndexerProxies {
 		b.not(GroupSources, b.from("indexer_proxies", i), px.Name, "HolyArrs sets one proxy address per Source; set it on the Sources that used it")
 	}
@@ -133,15 +139,24 @@ func (b *builder) indexers(s *Snapshot) {
 		if format == "newznab" || ix.Protocol == "usenet" {
 			protocol = "usenet"
 		}
-		sp := &SourcePlan{Format: format, Protocol: protocol, URL: u, Kinds: sourceKinds(s.Kind), UseFor: sourceUseFor(format, ix.Settings), On: ix.Enabled}
+		profile := profiles[num(anyKey(ix.Settings, "link.appprofileid"))]
+		sp := &SourcePlan{Format: format, Protocol: protocol, URL: u, Kinds: sourceKinds(s.Kind),
+			UseFor: sourceUseFor(format, ix.Settings, profile), Limits: sourceLimitsFor(ix.Settings), On: ix.Enabled}
 		if ix.Priority >= 1 && ix.Priority <= 50 {
 			sp.Priority = ix.Priority
 		} else {
 			sp.Priority = 25
 		}
-		if n, ok := setNum(ix.Settings, "minimumSeeders"); ok && n >= 0 && n < 10000 && protocol == "torrent" {
+		if n, ok := minSeedersFor(ix.Settings, profile); ok && n >= 0 && n < 10000 && protocol == "torrent" {
 			v := int(n)
 			sp.MinSeeders = &v
+		}
+		var seedDone map[string]bool
+		if protocol == "torrent" {
+			sp.SeedGoal, seedDone = seedGoalOf(s.Kind, s.Schema, ix.Settings)
+			if sp.SeedGoal != nil {
+				sp.seeds = []appSeedGoal{{kind: s.Kind, from: from, name: ix.Name, goal: sp.SeedGoal}}
+			}
 		}
 		for _, l := range list(anyKey(ix.Settings, "multiLanguages")) {
 			if c := subtitles.OldAppLanguageCodeByID(string(s.Kind), int64(num(l))); c != "" && !slices.Contains(sp.MultiLanguages, c) && len(sp.MultiLanguages) < 60 {
@@ -189,10 +204,15 @@ func (b *builder) indexers(s *Snapshot) {
 		sort.Strings(keys)
 		for _, k := range keys {
 			switch strings.ToLower(k) {
-			case "baseurl", "feedurl", "url", "apipath", "minimumseeders", "categories":
+			case "baseurl", "feedurl", "url", "apipath", "minimumseeders", "categories",
+				"basesettings.querylimit", "basesettings.grablimit", "basesettings.limitsunit", "torrentbasesettings.appminimumseeders":
 				continue
 			}
-			if strings.HasPrefix(k, "link.") {
+			if strings.HasPrefix(k, "link.") || seedDone[strings.ToLower(k)] {
+				continue
+			}
+			if _, cut := seedDone[strings.ToLower(k)]; cut {
+				b.not(GroupSources, from+"."+k, ix.Name+": "+k, "brought over, cut to the most HolyArrs takes")
 				continue
 			}
 			b.not(GroupSources, from+"."+k, ix.Name+": "+k, "no Source setting matches it")
@@ -201,30 +221,35 @@ func (b *builder) indexers(s *Snapshot) {
 }
 
 // sourceUseFor maps the old app's per-indexer RSS and search toggles onto
-// HolyArrs's SourceUse flags when at least one toggle is present.
-func sourceUseFor(format string, settings map[string]any) *domain.SourceUse {
-	has := false
-	for _, k := range []string{"link.enablerss", "link.enableautomaticsearch", "link.enableinteractivesearch"} {
-		if _, ok := settings[k]; ok {
-			has = true
-			break
+// HolyArrs's SourceUse flags when at least one toggle is present, falling back
+// to Prowlarr's app sync profile when the indexer itself has none.
+func sourceUseFor(format string, settings, profile map[string]any) *domain.SourceUse {
+	get := func(k string) (any, bool) {
+		v, ok := settings["link."+k]
+		return v, ok
+	}
+	if _, ok := get("enablerss"); !ok {
+		if _, ok := get("enableautomaticsearch"); !ok {
+			if _, ok := get("enableinteractivesearch"); !ok {
+				if len(profile) == 0 {
+					return nil
+				}
+				get = func(k string) (any, bool) {
+					v := anyKey(profile, k)
+					return v, v != nil
+				}
+			}
 		}
 	}
-	if !has {
+	feedVal, hasFeed := get("enablerss")
+	autoVal, hasAuto := get("enableautomaticsearch")
+	handVal, hasHand := get("enableinteractivesearch")
+	if !hasFeed && !hasAuto && !hasHand {
 		return nil
 	}
-	feed := true
-	if v, ok := settings["link.enablerss"]; ok {
-		feed = boolean(v)
-	}
-	auto := format != "rss"
-	if v, ok := settings["link.enableautomaticsearch"]; ok {
-		auto = auto && boolean(v)
-	}
-	hand := format != "rss"
-	if v, ok := settings["link.enableinteractivesearch"]; ok {
-		hand = hand && boolean(v)
-	}
+	feed := !hasFeed || boolean(feedVal)
+	auto := format != "rss" && (!hasAuto || boolean(autoVal))
+	hand := format != "rss" && (!hasHand || boolean(handVal))
 	return &domain.SourceUse{Feed: feed, AutoSearch: auto, HandSearch: hand}
 }
 
@@ -386,7 +411,7 @@ func (b *builder) addDownloader(app Kind, from, name string, d *DownloaderPlan, 
 		d.Priority = 1
 	}
 	it := Item{Key: "downloader:" + d.URL, Name: clip(name, 80), From: from, Downloader: d, Detail: d.Adapter + " at " + d.URL}
-	it.Detail += "; added paused: check it and resume it yourself"
+	it.Detail += addedPaused
 	if d.NeedsInput {
 		it.Needs = "your password"
 		switch d.Adapter {
@@ -420,7 +445,7 @@ var namingPart = map[Kind]string{Sonarr: "show_", Lidarr: "music_"}
 var patternWords = [][2]string{
 	{"S{season:00}E{episode:00}", "{episode}"}, {"s{season:00}e{episode:00}", "{episode}"},
 	{"{Movie TitleThe}", "{sort_title}"}, {"{Movie Title}", "{title}"}, {"{Movie CleanTitle}", "{title}"},
-	{"{Series TitleThe}", "{sort_title}"}, {"{Series TitleYear}", "{title} ({year})"}, {"{Series Title}", "{title}"}, {"{Series CleanTitle}", "{title}"},
+	{"{Series TitleTheYear}", "{sort_title_year}"}, {"{Series TitleThe}", "{sort_title}"}, {"{Series TitleYear}", "{title} ({year})"}, {"{Series Title}", "{title}"}, {"{Series CleanTitle}", "{title}"},
 	{"{Release Year}", "{year}"}, {"{Series Year}", "{year}"}, {"{Quality Full}", "{quality_full}"}, {"{Quality Title}", "{quality_title}"}, {"{Quality Proper}", "{proper}"},
 	{"{Edition Tags}", "{edition}"}, {"{Release Group}", "{group}"}, {"{TmdbId}", "{tmdb}"}, {"{TvdbId}", "{tvdb}"}, {"{ImdbId}", "{imdb}"},
 	{"{Original Title}", "{release}"}, {"{Episode Title}", "{episode_title}"}, {"{Episode CleanTitle}", "{episode_title}"},
@@ -478,7 +503,9 @@ func translatePattern(p string, words map[string]bool) (string, string, bool) {
 			rest = rest[i+1:]
 			continue
 		}
-		if !words[w] {
+		// A title word our naming reads under their spelling stays as written,
+		// and names files as the same word typed in Settings does.
+		if !words[w] && !(words["title"] && mediafiles.IsTitleWord(w)) {
 			return "", "uses {" + clip(w, 40) + "}, which has no HolyArrs word", false
 		}
 		rest = rest[i+j+1:]
@@ -486,7 +513,7 @@ func translatePattern(p string, words map[string]bool) (string, string, bool) {
 	return out, "", true
 }
 
-var ourWords = map[string]bool{"title": true, "sort_title": true, "year": true, "quality": true, "resolution": true, "source": true,
+var ourWords = map[string]bool{"title": true, "sort_title": true, "sort_title_year": true, "year": true, "quality": true, "resolution": true, "source": true,
 	"edition": true, "group": true, "tmdb": true, "tvdb": true, "imdb": true, "release": true, "season": true, "episode": true,
 	"episode_title": true, "air_date": true, "absolute": true, "season_padded": true,
 	"quality_full": true, "quality_title": true, "proper": true, "audio": true, "audio_channels": true, "audio_languages": true,
@@ -530,7 +557,7 @@ func (b *builder) naming(s *Snapshot) {
 	}
 	sort.Strings(keys)
 	out := map[string]string{}
-	var froms []string
+	var froms, differ []string
 	for _, k := range keys {
 		v := s.Naming[k]
 		from := b.from("naming", -1) + "." + k
@@ -579,11 +606,29 @@ func (b *builder) naming(s *Snapshot) {
 				words = musicOurWords
 			}
 			pat, why, ok := translatePattern(str(v), words)
+			// A Clean word is kept too: {title} would write another name.
+			if s.Kind != Lidarr && (!ok || strings.Contains(str(v), "CleanTitle")) {
+				kept, apart, keptWhy, keptOK := keepAsWritten(ours, str(v), words)
+				if keptOK || !ok {
+					pat, why, ok = kept, keptWhy, keptOK
+				}
+				for _, w := range apart {
+					if !slices.ContainsFunc(differ, func(have string) bool { return strings.EqualFold(have, w) }) {
+						differ = append(differ, w)
+					}
+				}
+			}
 			if !ok || pat == "" || strings.ContainsAny(pat, `/\`) {
 				if why == "" {
 					why = "it names more than one folder"
 				}
 				b.not(GroupNaming, from, k, why)
+				continue
+			}
+			// Checked on its own: one pattern Settings > Naming refuses would
+			// otherwise fail every naming setting of this app.
+			if err := checkPattern(ours, pat); err != nil {
+				b.not(GroupNaming, from, k, err.Error())
 				continue
 			}
 			out[ours] = pat
@@ -594,8 +639,12 @@ func (b *builder) naming(s *Snapshot) {
 		return
 	}
 	detail := fmt.Sprintf("%d settings: %s", len(out), strings.Join(froms, ", "))
+	why := "only settings with a HolyArrs match; nothing on disk is renamed"
+	if len(differ) > 0 {
+		why = fmt.Sprintf("only settings with a HolyArrs match; nothing on disk is renamed; these words stay empty or read differently here: %s", strings.Join(differ, ", "))
+	}
 	b.add(GroupNaming, Item{Key: fmt.Sprintf("naming:%s", s.Kind), Name: GroupLabels[GroupNaming] + " from " + string(s.Kind), From: b.from("naming", -1),
-		Detail: detail, Why: "only settings with a HolyArrs match; nothing on disk is renamed", Naming: out})
+		Detail: detail, Why: why, Naming: out})
 }
 
 // names adds the owner's names choice for an app with files as its own

@@ -8,8 +8,8 @@ main[data-discreet-signin] > .panel[data-signin-panel] {
 	background: var(--surface-1);
 	border-color: var(--line);
 	box-shadow: none;
-	backdrop-filter: none;
 	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
 }
 
 main[data-discreet-signin] .panel.light .input {

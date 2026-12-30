@@ -54,6 +54,7 @@ X-Api-Key
 X-Application-Version
 X-Content-Type-Options
 X-Emby-Token
+X-Engine-Token
 X-Fetch
 X-Forwarded-For
 X-Forwarded-Proto

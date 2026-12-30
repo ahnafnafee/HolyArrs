@@ -44,7 +44,8 @@ func matchingFolderName(s string) string {
 		title = m[1]
 	}
 	// In names such as [REC] (2007), the bracketed text is the title itself.
-	if strings.Trim(title, " -_()[]0123456789") == "" {
+	// The "²" of "[REC]² (2009)" is no title either; the "½" of "8½" is.
+	if strings.Trim(title, " -_()[]0123456789⁰¹²³⁴⁵⁶⁷⁸⁹") == "" {
 		for _, part := range folderBrackets.FindAllString(s, -1) {
 			inner := strings.Trim(part, "[]")
 			if !folderBracketYear.MatchString(part) && !folderReleaseWords.MatchString(inner) && !folderAudioWords.MatchString(inner) {
@@ -99,17 +100,19 @@ func FolderName(s string) (string, int) {
 	return LeadingArticle(title), year
 }
 
-var reTrailingArticle = regexp.MustCompile(`(?i)^(.+?)\s*,\s*(the|an|a)$`)
+var reTrailingArticle = regexp.MustCompile(`(?i)^(.+?)\s*,\s*(the|an|a)((?:\s*\([^()]+\))*)$`)
 
-// LeadingArticle turns the sorted form "Matrix, The" into "The Matrix".
+// LeadingArticle turns the sorted form "Matrix, The" into "The Matrix", and
+// "Office, The (US)" into "The Office (US)".
 func LeadingArticle(t string) string {
 	if m := reTrailingArticle.FindStringSubmatch(strings.TrimSpace(t)); m != nil {
-		return m[2] + " " + m[1]
+		return m[2] + " " + m[1] + m[3]
 	}
 	return t
 }
 
 func folderNameRaw(s string) (string, int) {
+	s, _ = releasename.CutEditionTags(s)
 	releaseEvidence := folderReleaseWords.MatchString(releaseDelimiters.Replace(s))
 	s = matchingFolderName(s)
 	if m := ReFolderYear.FindStringSubmatch(s); m != nil {

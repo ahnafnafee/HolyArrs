@@ -12,7 +12,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && svelte-check --tsconfig ../tests/tsconfig.check.json --fail-on-warnings",
 		"test": "vitest run",
 		"e2e": "playwright test",
-		"test:e2e:plugins": "playwright test --config ../tests/setups/plugins.config.ts"
+		"test:e2e:plugins": "playwright test --config ../tests/setups/plugins.config.ts",
+		"test:e2e:phone-audit": "npm run build && playwright test --config ../tests/setups/phone-audit.config.ts"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.13.0",

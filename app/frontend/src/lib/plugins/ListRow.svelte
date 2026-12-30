@@ -81,7 +81,7 @@
 		.cat, .by, .ver, .dl { display: none; }
 	}
 	/* Shared pills (Themes is the reference): New/Trending after the name, version and downloads in the footer. */
-	.pname :global(.tag) { display: inline-flex; align-items: center; height: 18px; margin-left: 6px; padding: 0 7px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; line-height: 1; vertical-align: 2px; white-space: nowrap; color: var(--text); }
+	.pname :global(.tag) { display: inline-flex; align-items: center; height: var(--tag-h); margin-left: 6px; padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); vertical-align: 2px; white-space: nowrap; color: var(--text); }
 	.pname :global(.tag.new) { background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); }
 	.pname :global(.tag.hot) { background: color-mix(in srgb, var(--wait) 18%, var(--surface-2)); }
 </style>

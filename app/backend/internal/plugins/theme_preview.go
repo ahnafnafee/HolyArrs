@@ -15,6 +15,10 @@ type previewPack struct {
 	files                map[string][]byte
 }
 
+// previewAgent names a look at a theme. The theme address counts a download
+// for Go's own User-Agent only, so a look is not counted as an install.
+const previewAgent = "HolyArrs-Preview"
+
 // maxPreviews is above the number of packs listed; each holds at most 4 MB.
 const maxPreviews = 16
 
@@ -32,7 +36,9 @@ func (t *ThemePacks) Preview(ctx context.Context, id string) (accounts.PackTheme
 		}
 	}
 	var held previewPack
-	en, packed, err := t.fetchListed(ctx, id, func(en Entry) bool {
+	from := t.fetcher()
+	from.agent = previewAgent
+	en, packed, err := t.fetchListed(ctx, from, id, func(en Entry) bool {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		p, ok := t.prev[id]

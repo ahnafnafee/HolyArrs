@@ -39,6 +39,8 @@ import (
 // handlers holds every module Handlers the router serves.
 type handlers struct {
 	s services
+	// healthDB shares one look at the database between health tools (healthz.go).
+	healthDB healthCheck
 	// configAPI serves a config file's writes (config_file.go); set by routes.
 	configAPI http.Handler
 	// media serves the media server routes (mediaservers).
@@ -165,7 +167,15 @@ func buildHandlers(s services) *handlers {
 	}
 	a.mf.AlbumNames = a.albumNames
 	a.mf.TitleView = func(ctx context.Context, t mediafiles.Title) (any, error) { return a.titleView(ctx, t) }
-	a.mf.CardArt = a.explore.Cards.Library
+	a.mf.FillTitleViews = func(r *http.Request, ts []mediafiles.Title, views []any) {
+		fill := discover.LibraryViewFiller(r, a.s.Metadata, &a.explore.Cards, ts)
+		for i := range views {
+			if v, ok := views[i].(TitleView); ok {
+				fill(&v, ts[i])
+				views[i] = v
+			}
+		}
+	}
 	a.watchOn.Metadata = s.Metadata
 	a.signin.Store, a.signin.Metadata, a.signin.ServeArtwork = s.Store, s.Metadata, library.ServeArtwork
 	a.signin.Artwork = func() *library.ArtworkCache {
@@ -230,7 +240,7 @@ func buildHandlers(s services) *handlers {
 		},
 		KindDefaultsFor: a.kindDefaultsFor, TitleID: a.titleID, StateLabels: StateLabels, Trim: func(ctx context.Context, sl map[int64][]EpisodeSlot) {
 			discover.TrimEpisodeSlots(ctx, sl)
-			discover.AddPluginFiles(ctx, a.s.Store.Read(), sl, a.pluginFolderOf())
+			discover.AddPluginFiles(ctx, a.s.Store.Read(), sl, a.pluginFoldersOf())
 		}, LibraryError: library.WriteError})
 	// newTrailers built the music handlers before the trailers and shows existed.
 	mh := a.mh()

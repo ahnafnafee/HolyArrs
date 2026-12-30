@@ -60,7 +60,7 @@
 	.lg { grid-area: lg; display: inline-flex; position: relative; width: max-content; align-self: start; }
 	.pname { grid-area: nm; margin: 0; font: var(--t-headline); font-size: 15px; font-weight: 600; letter-spacing: normal; min-width: 0; white-space: normal; overflow-wrap: anywhere; overflow: hidden; line-height: 20px; height: 40px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 	.one { grid-area: ds; margin: 0; font-size: 14px; font-weight: 400; color: var(--text-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 18px; height: 36px; overflow-wrap: anywhere; }
-	.by { grid-area: by; font-size: 12px; line-height: 18px; display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); overflow: hidden; white-space: nowrap; }
+	.by { grid-area: by; min-height: 18px; font-size: 12px; line-height: 18px; display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); overflow: hidden; white-space: nowrap; }
 	.ft { grid-area: ft; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; margin-top: auto; }
 	.st { flex: none; max-width: 60%; margin-inline-start: auto; pointer-events: auto; z-index: 1; display: inline-flex; align-items: center; gap: 8px; }
 	.st:has(:global(.open-pg)) { gap: 6px; }
@@ -85,7 +85,7 @@
 	.card:is(:hover, :has(.open:focus-visible)) { z-index: 2; }
 	.card:has(.open:focus-visible) { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 3px; }
 	/* Shared pills (Themes is the reference): New/Trending after the name, version and downloads in the footer. */
-	.pname :global(.tag), .one :global(.tag) { display: inline-flex; align-items: center; height: 18px; margin-left: 6px; padding: 0 7px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; line-height: 1; vertical-align: 2px; white-space: nowrap; color: var(--text); }
+	.pname :global(.tag), .one :global(.tag) { display: inline-flex; align-items: center; height: var(--tag-h); margin-left: 6px; padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); vertical-align: 2px; white-space: nowrap; color: var(--text); }
 	.pname :global(.tag.new), .one :global(.tag.new) { background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); }
 	.pname :global(.tag.hot), .one :global(.tag.hot) { background: color-mix(in srgb, var(--wait) 18%, var(--surface-2)); }
 	.ft :global(.chips .chip) { font-size: 11px; font-weight: 500; height: 20px; line-height: 20px; }

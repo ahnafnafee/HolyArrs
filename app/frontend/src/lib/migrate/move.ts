@@ -230,6 +230,7 @@ export function groupLabel(group: string): string | undefined {
 		never_add: t('migrate.neverAddList'),
 		turned_down: t('migrate.turnedDown'),
 		outside_lists: t('migrate.outsideLists'),
+		collections: t('migrate.movieCollections'),
 		sources: t('migrate.sources'),
 		downloaders: t('migrate.downloaders'),
 		naming: t('migrate.naming'),
@@ -242,7 +243,7 @@ export function groupLabel(group: string): string | undefined {
 	return labels[group];
 }
 
-export const groupOrder = ['folders', 'pick_rules', 'titles', 'never_add', 'outside_lists', 'sources', 'downloaders', 'turned_down', 'naming', 'subtitles', 'people', 'wishlist', 'alerts'];
+export const groupOrder = ['folders', 'pick_rules', 'titles', 'never_add', 'outside_lists', 'collections', 'sources', 'downloaders', 'turned_down', 'naming', 'subtitles', 'people', 'wishlist', 'alerts'];
 
 const words = (): Record<string, [string, string]> => ({
 	create: [t('migrate.willBeAdded'), t('migrate.added')],
@@ -653,15 +654,6 @@ export function usableHits<T extends { kind: string }>(hits: readonly T[], kinds
 /** Search hits split by the app picked: the picked kind first, every other kind folded below. */
 export function splitHits<T extends { kind: string }>(hits: readonly T[], kind: string): { mine: T[]; others: T[] } {
 	return { mine: hits.filter((h) => h.kind === kind), others: hits.filter((h) => h.kind !== kind) };
-}
-
-/** Names joined the way the language does ("A, B, and C"). */
-export function listNames(names: readonly string[], locale?: string): string {
-	try {
-		return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
-	} catch {
-		return names.join(', ');
-	}
 }
 
 // Whether a browser can open this host: an IP, localhost or a dotted name. A Docker name (radarr) only resolves inside Docker.

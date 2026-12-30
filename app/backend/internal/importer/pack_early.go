@@ -225,14 +225,14 @@ func (im *Importer) earlySlots(slots map[int64]*showSlot, ids []int64, root stri
 	return work
 }
 
-// videosComing is how many videos of an unfinished torrent are not among the
-// files this import reads, so one finished file is never taken for a download
+// videosComing is how many videos of an unfinished torrent, or switched off in
+// a finished one, are not among the files this import reads, so one finished file is never taken for a download
 // that holds a single video.
-func videosComing(d domain.Download, cands []Candidate, early bool) int {
-	if !early {
+func videosComing(d domain.Download, cands []Candidate, early bool, names ...string) int {
+	if !early && d.PackFiles != nil {
 		return 0
 	}
-	return max(videoFiles(seenCands(d))-videoFiles(cands), 0)
+	return max(videoFiles(seenCands(d), names...)-videoFiles(cands, names...), 0)
 }
 
 // sideReady tells which side files an import may take: every one of a

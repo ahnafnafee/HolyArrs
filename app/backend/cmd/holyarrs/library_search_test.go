@@ -103,8 +103,14 @@ func TestLibrarySearchHidesCopyFromViewers(t *testing.T) {
 		if err := tx.QueryRow("SELECT id FROM versions WHERE title_id = ? LIMIT 1", k.ids["Gentle Meadow"]).Scan(&vid); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`INSERT INTO files (created_at, created_by, updated_at, updated_by, slot_ids, version_id, relative_path, size, added_at, origin, placed_by, state, role)
+		res, err := tx.Exec(`INSERT INTO files (created_at, created_by, updated_at, updated_by, slot_ids, version_id, relative_path, size, added_at, origin, placed_by, state, role)
 			VALUES ('2026-01-01T00:00:00Z','{}','2026-01-01T00:00:00Z','{}','[]',?,'a.mkv',5,'2026-01-01T00:00:00Z','imported','copy','present','main')`, vid)
+		if err != nil {
+			return err
+		}
+		fid, _ := res.LastInsertId()
+		// A main file counts once a Slot points at it.
+		_, err = tx.Exec(`UPDATE slots SET file_id = ?, state = 'in_library' WHERE version_id = ?`, fid, vid)
 		return err
 	})
 	if err != nil {

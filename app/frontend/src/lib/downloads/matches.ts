@@ -37,3 +37,10 @@ export function candidateLine(c: Pick<MatchCandidate, 'kind' | 'year'>): string 
 	const k = c.kind === 'show' ? t('downloads.kind.show') : t('downloads.kind.movie');
 	return c.year ? `${k} · ${c.year}` : k;
 }
+
+/** The rows whose name holds every word typed, in any order; dots, dashes and spaces count alike. */
+export function findMatches(list: Match[], q: string): Match[] {
+	const flat = (s: string) => s.toLowerCase().replace(/[._\-\s]+/g, ' ');
+	const words = flat(q).split(' ').filter(Boolean);
+	return words.length ? list.filter((m) => words.every((w) => flat(m.name).includes(w))) : list;
+}

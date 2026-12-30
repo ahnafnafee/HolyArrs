@@ -8,13 +8,6 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
-// downloadStateTx reads a download's state inside a write.
-func downloadStateTx(tx *sql.Tx, id int64) (string, error) {
-	var cur string
-	err := tx.QueryRow("SELECT state FROM downloads WHERE id = ?", id).Scan(&cur)
-	return cur, err
-}
-
 // finishedRows lists the finished torrent downloads HolyArrs still shows,
 // by Downloader, that no removal is pending for.
 func finishedRows(ctx context.Context, db *sql.DB) map[int64][]domain.Download {

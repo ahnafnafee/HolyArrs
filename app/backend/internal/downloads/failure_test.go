@@ -15,6 +15,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
 func TestDownloaderFailureTurnsDownRemovesAndSearches(t *testing.T) {
@@ -577,5 +578,32 @@ func TestUsenetClientFailureFallsBackToKeepFiles(t *testing.T) {
 	}
 	if n := countEvents(t, w, "download_not_removed", d.ID); n != 0 {
 		t.Fatalf("%d not-removed lines", n)
+	}
+}
+
+// A person turned the Release down while it was downloading. When the download
+// then fails, their reason stays, so its name stays refused on every protocol.
+func TestFailureKeepsAPersonsTurnDown(t *testing.T) {
+	for reason, want := range map[string]string{"wrong movie": "wrong movie", "": "the download failed: marked failed"} {
+		w, m := setup(t)
+		letChange(t, m)
+		id := grabbed(t, w, m)
+		rel := *w.download(t, id).ReleaseID
+		if reason != "" {
+			sr := &sources.Searcher{Store: w.s}
+			if err := sr.TurnDown(context.Background(), rel, reason, domain.Actor{Kind: "user", ID: 1}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := m.MarkFailed(context.Background(), id, domain.System, ""); err != nil {
+			t.Fatal(err)
+		}
+		var state, got string
+		if err := w.s.Read().QueryRow("SELECT state, json_extract(verdict, '$.turned_down_reason') FROM releases WHERE id = ?", rel).Scan(&state, &got); err != nil {
+			t.Fatal(err)
+		}
+		if state != "turned_down" || got != want {
+			t.Errorf("turned down for %q, then failed: %s %q, want %q", reason, state, got, want)
+		}
 	}
 }

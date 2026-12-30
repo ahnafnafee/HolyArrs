@@ -81,6 +81,7 @@ type Handlers struct {
 	artistAsked  artistAsked
 	ahead        musicAhead
 	musicPre     musicPreload
+	visited      musicVisit
 	ctl          musicControl
 	artistVideos artistVideoCache
 	// listSeen is each region's last world-list shelves signature

@@ -166,6 +166,10 @@ func TestHandleFeed_RefetchesWhenWantedKindsChange(t *testing.T) {
 	var mu sync.Mutex
 	var cats []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("t") == "caps" {
+			_, _ = w.Write([]byte(`<caps><searching><search available="yes"/></searching></caps>`))
+			return
+		}
 		mu.Lock()
 		cats = append(cats, r.URL.Query().Get("cat"))
 		mu.Unlock()

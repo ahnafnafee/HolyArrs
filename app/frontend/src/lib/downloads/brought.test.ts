@@ -7,7 +7,7 @@ vi.mock('#lib/core/api.ts', async (orig) => ({
 	api: {
 		get: vi.fn(async (path: string) => {
 			calls.push({ m: 'get', path });
-			return { downloaders: [{ id: 7, name: 'SABnzbd', kind: 'sabnzbd', url: 'http://sab:8080', username: '', secret: '', category: 'tv', priority: 1, path_map: [], tags: [] }] };
+			return { downloaders: [{ id: 7, name: 'SABnzbd', kind: 'sabnzbd', url: 'http://sab:8080', username: '', secret: '', category: 'tv', priority: 1, path_map: [], tags: [], health: { state: 'paused' } }, { id: 8, name: 'On', health: { state: 'working' } }] };
 		}),
 		post: vi.fn(async (path: string) => {
 			calls.push({ m: 'post', path });
@@ -23,7 +23,7 @@ vi.mock('#lib/core/api.ts', async (orig) => ({
 	}
 }));
 
-import { checkBrought, hiddenWhere, saveHiddenKey } from './brought.ts';
+import { checkBrought, hiddenWhere, pausedDownloaders, resumeBrought, saveHiddenKey } from './brought.ts';
 
 describe('brought Downloaders', () => {
 	beforeEach(() => {
@@ -31,22 +31,28 @@ describe('brought Downloaders', () => {
 		testOk = true;
 	});
 
-	it('resumes one that answers and leaves one that does not', async () => {
-		expect((await checkBrought(7)).ok).toBe(true);
-		expect(calls.map((c) => c.path)).toEqual(['/downloaders/7/test', '/downloaders/7/resume']);
+	it('tests one that answers or not, and resumes neither', async () => {
+		expect(await checkBrought(7)).toMatchObject({ ok: true, paused: true });
+		expect(calls.map((c) => c.path)).toEqual(['/downloaders/7/test']);
 		calls.length = 0;
 		testOk = false;
 		expect((await checkBrought(7)).ok).toBe(false);
 		expect(calls.map((c) => c.path)).toEqual(['/downloaders/7/test']);
 	});
 
-	it('saves the pasted key on that row, keeping the rest, then tests and resumes', async () => {
+	it('saves the pasted key on that row, keeping the rest, then tests it', async () => {
 		const r = await saveHiddenKey(7, ' abc ');
 		expect(r.ok).toBe(true);
 		const put = calls.find((c) => c.m === 'put')!;
 		expect(put.path).toBe('/downloaders/7');
 		expect(put.body.secret).toBe('abc');
 		expect(put.body.category).toBe('tv');
+		expect(calls.at(-1)!.path).toBe('/downloaders/7/test');
+	});
+
+	it('lists only the paused ones, and Resume asks for that one', async () => {
+		expect(await pausedDownloaders()).toEqual([{ id: 7, name: 'SABnzbd', url: 'http://sab:8080' }]);
+		expect(await resumeBrought(7)).toBe('');
 		expect(calls.at(-1)!.path).toBe('/downloaders/7/resume');
 	});
 

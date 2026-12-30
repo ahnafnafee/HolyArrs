@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { editForm, withoutEditing } from '#lib/ui/edit-in-place.ts';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import { firstField, formOpenings } from '#lib/ui/sheet-form.ts';
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
@@ -76,6 +77,8 @@
 	}
 
 	let editing = $state<SiteView | null>(null);
+	let formOpen = $state(false); // `editing` is let go only once the sheet has closed
+	const forms = formOpenings(() => formOpen, () => form);
 	let isNew = $state(false);
 	let form = $state<SiteForm | null>(null);
 	let formError = $state('');
@@ -195,7 +198,9 @@
 	function startAdd() {
 		const k = kinds.find((x) => !x.needs_account && !x.later && !x.default_off) ?? kinds.find((x) => !x.later);
 		if (!k) return;
-		isNew = true;
+		forms.opened();
+		busy = false;
+		isNew = formOpen = true;
 		editing = { ID: 0 } as SiteView;
 		form = siteForm(k);
 		formError = '';
@@ -208,14 +213,18 @@
 	function startChange(s: SiteView) {
 		const k = kindOf(s.kind);
 		if (!k) return;
+		forms.opened();
+		busy = false;
 		isNew = false;
 		editing = s;
 		form = siteForm(k, s);
 		formError = '';
+		formOpen = true;
 	}
 
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
+		if (!formOpen) return;
 		if (!form) return;
 		if (needs.length) {
 			formError = t('settings.subtitles.needsAccount', { fields: needs.map((n) => accountWords[n].toLowerCase()).join(t('settings.subtitles.and')) });
@@ -223,18 +232,23 @@
 		}
 		busy = true;
 		formError = '';
+		const sent = forms.sent();
+		const name = form.name.trim();
 		try {
 			const body = siteBody(form);
 			const saved = isNew ? await api.post<SiteView>('/subtitle-sites', body) : await api.put<SiteView>(`/subtitle-sites/${editing!.ID}`, body);
 			toasts.push(t('settings.subtitles.siteSaved', { name: saved.name }), 'ok');
-			editing = null;
-			form = null;
+			if (sent.shown()) formOpen = false;
 			await loadSites();
+			// The same one opened again before the answer: show what was saved, not what was there before.
+			const now = sites.find((s) => s.ID === saved.ID);
+			if (now && !busy && editing?.ID === now.ID && sent.reopened()) startChange(now);
 			await test(saved);
 		} catch (err) {
-			formError = message(err);
+			if (sent.shown()) formError = message(err);
+			else toasts.push(t('ui.form.saveFailed', { name }), 'fail', { body: message(err) });
 		} finally {
-			busy = false;
+			if (sent.latest()) busy = false;
 		}
 	}
 
@@ -391,11 +405,12 @@
 				<h2 id="h-sites" class="h2">{t('settings.subtitles.sites')}</h2>
 				<p class="small muted">{t('settings.subtitles.sitesNote')}</p>
 			</div>
-			{#if !editing && sites.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.subtitles.add')}</Button>{/if}
+			{#if sites.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.subtitles.add')}</Button>{/if}
 		</div>
 
+		<Sheet bind:open={formOpen} keepTyped title={isNew || !editing ? t('settings.subtitles.add') : t('settings.subtitles.change', { name: editing.name })} placement="center" size="lg" onclose={() => ((editing = null), (form = null))}>
 		{#if editing && form}
-			<form class="card" use:editForm={isNew ? null : editing.ID} onsubmit={save} aria-labelledby="h-site-form">
+			<form class="card" use:firstField onsubmit={save} aria-labelledby="h-site-form">
 				<h3 id="h-site-form" class="h3">{isNew ? t('settings.subtitles.add') : t('settings.subtitles.change', { name: editing.name })}</h3>
 				{#if isNew}
 					<fieldset class="group">
@@ -419,7 +434,7 @@
 						<input id="st-prio" class="input narrow" type="number" min="1" max="100" bind:value={form.priority} />
 					</Field>
 				</div>
-				<Field id="st-url" label={t('settings.subtitles.address')} style="margin-top: var(--s-4)">
+				<Field id="st-url" label={t('settings.subtitles.address')}>
 					<input id="st-url" class="input mono" bind:value={form.url} autocomplete="off" spellcheck="false" placeholder={form.kind === 'plugin' ? 'plugin://whisper-subtitles' : undefined} required />
 				</Field>
 				{#if formKind?.needs_account}
@@ -473,20 +488,21 @@
 				</label>
 				{#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
 				<div class="row" style="margin-top: var(--s-5)">
+					<Button type="button" onclick={() => (formOpen = false)}>{t('settings.subtitles.cancel')}</Button>
 					<Button variant="primary" type="submit" disabled={busy || !form.name.trim() || !form.url.trim()} aria-busy={busy}>{t('settings.subtitles.save')}</Button>
-					<Button type="button" onclick={() => ((editing = null), (form = null))}>{t('settings.subtitles.cancel')}</Button>
 				</div>
 			</form>
 		{/if}
+		</Sheet>
 
-		{#if sites.length === 0 && !editing}
+		{#if sites.length === 0}
 			<EmptyState compact icon="subtitle" title={t('settings.subtitles.none')} text={t('settings.subtitles.noneText')} action={{ label: t('settings.subtitles.add'), icon: 'plus', onclick: startAdd }} />
 		{:else}
-			<ul class="list">
-				{#each withoutEditing(sites, editing?.ID, (x) => x.ID) as s (s.ID)}
+			<ul class="list item-cards">
+				{#each sites as s (s.ID)}
 					{@const k = kindOf(s.kind)}
 					{@const st = siteState(s, k, dateTime)}
-					<li class="card" data-testid="subtitle-site" data-edit-row={s.ID}>
+					<li class="card item-card" data-testid="subtitle-site">
 						<div class="head">
 							<span class="ic"><Icon name="subtitle" /></span>
 							<div class="grow">
@@ -498,14 +514,14 @@
 						<p class="small" data-testid="subtitle-site-text">{st.text}</p>
 						<p class="xs muted">
 							{k?.name ?? s.kind} · {k ? kindCovers(k) : ''} · {t('settings.subtitles.priorityN', { n: s.priority })}
-							{#if k?.needs_account} · {s.has_account ? t('settings.subtitles.accountSaved') : t('settings.subtitles.accountNotSet')}{/if}
-							{#if s.allow_local_network} · {t('settings.subtitles.mayReach')}{/if}
-							{#if s.limits.downloads_per_day} · {t('settings.subtitles.downloadsToday', { n: s.downloads_today, max: s.limits.downloads_per_day })}{/if}
+							{#if k?.needs_account}{' · '}{s.has_account ? t('settings.subtitles.accountSaved') : t('settings.subtitles.accountNotSet')}{/if}
+							{#if s.allow_local_network}{' · '}{t('settings.subtitles.mayReach')}{/if}
+							{#if s.limits.downloads_per_day}{' · '}{t('settings.subtitles.downloadsToday', { n: s.downloads_today, max: s.limits.downloads_per_day })}{/if}
 						</p>
 						{#if results[s.ID]}
 							<div class="testline" data-testid="subtitle-site-test"><TestTag ok={results[s.ID].ok} text={results[s.ID].text} app={k?.name} extra={results[s.ID].ok ? testCount(results[s.ID].text) : ''} />{#if !results[s.ID].ok}<span class="small bad-text">{results[s.ID].text}</span>{/if}</div>
 						{/if}
-						<div class="row actions">
+						<div class="row actions item-acts">
 							<Button type="button" disabled={testing === s.ID} aria-busy={testing === s.ID} onclick={() => test(s)} aria-label={t('settings.subtitles.testName', { name: s.name })}>{t('settings.subtitles.test')}</Button>
 							<!-- A saved site whose kind is no longer offered can only be tested or removed. -->
 							{#if k}
@@ -514,7 +530,7 @@
 								{:else}
 									<Button type="button" onclick={() => setPaused(s, true)} aria-label={t('settings.subtitles.pauseName', { name: s.name })}>{t('settings.subtitles.pause')}</Button>
 								{/if}
-								<Button type="button" data-edit-change onclick={() => startChange(s)} aria-label={t('settings.subtitles.changeName', { name: s.name })}>{t('settings.subtitles.changeButton')}</Button>
+								<Button type="button" onclick={() => startChange(s)} aria-label={t('settings.subtitles.changeName', { name: s.name })}>{t('settings.subtitles.changeButton')}</Button>
 							{/if}
 							<Button type="button" onclick={() => remove(s)} aria-label={t('settings.subtitles.removeName', { name: s.name })}>{t('settings.subtitles.remove')}</Button>
 						</div>
@@ -685,10 +701,10 @@
 	.sites-sec {
 		margin-top: 0;
 	}
-	/* The heading reads like every section heading: small and grey, its note beside it. */
-	.sites-head > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; padding: 0 6px; }
-	.sites-head .h2 { color: var(--text-muted); font: 600 13px/1.2 var(--font-ui); letter-spacing: 0.02em; }
-	.sites-head p { margin: 0; color: var(--text-muted); font: 400 12px/1.2 var(--font-ui); }
+	/* The sites have a heading over their cards, as Folders heads each kind's folders: the name, its note under it, on the start edge. */
+	.sites-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+	.sites-head .h2 { color: var(--text); font: 600 18px/1.3 var(--font-ui); letter-spacing: normal; }
+	.sites-head p { margin: 0; color: var(--text-muted); font: 400 13px/1.4 var(--font-ui); }
 	.sites-head {
 		display: flex;
 		justify-content: space-between;

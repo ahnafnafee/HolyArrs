@@ -96,9 +96,10 @@ func TestAdv636HardlinkTargetFinishes(t *testing.T) {
 // Cross-disk: the link fails, the copy runs; with a different existing
 // target nothing is copied or removed, and a fresh target is copied.
 func TestAdv636CrossDiskMove(t *testing.T) {
-	prev := linkFile
-	linkFile = func(string, string) error { return &os.LinkError{Op: "link", Err: syscall.Errno(18)} } // EXDEV
-	t.Cleanup(func() { linkFile = prev })
+	pl, pr := linkFile, renameFile
+	linkFile = func(string, string) error { return &os.LinkError{Op: "link", Err: syscall.Errno(18)} }     // EXDEV
+	renameFile = func(string, string) error { return &os.LinkError{Op: "rename", Err: syscall.Errno(18)} } // EXDEV
+	t.Cleanup(func() { linkFile, renameFile = pl, pr })
 	from, to, body := adv636Pair(t, 3<<20, func(b []byte) { b[len(b)/2] ^= 1 })
 	if err := moveFile(from, to); err == nil {
 		t.Fatal("cross-disk move removed source over a different target")
@@ -115,10 +116,11 @@ func TestAdv636CrossDiskMove(t *testing.T) {
 
 // Disk full / failed copy: the source stays.
 func TestAdv636CopyFailsKeepsSource(t *testing.T) {
-	pl, pc := linkFile, copyFile
+	pl, pr, pc := linkFile, renameFile, copyFile
 	linkFile = func(string, string) error { return errors.New("cross-device") }
+	renameFile = func(string, string) error { return errors.New("cross-device") }
 	copyFile = func(string, string) error { return errors.New("no space left on device") }
-	t.Cleanup(func() { linkFile, copyFile = pl, pc })
+	t.Cleanup(func() { linkFile, renameFile, copyFile = pl, pr, pc })
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "a.mkv"), filepath.Join(dir, "b", "a.mkv")
 	writeFile(t, from, "x")

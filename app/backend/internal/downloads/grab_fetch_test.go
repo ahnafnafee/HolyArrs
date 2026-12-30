@@ -263,7 +263,7 @@ func publicFileServer(t *testing.T, body []byte) {
 
 // uploadOnlySab answers as RundfunkArr does (#2164): its SABnzbd side takes uploads only, has no
 // category list, and says "Invalid mode" with a 400 to any call it lacks. It is also the indexer.
-func uploadOnlySab(t *testing.T, nzb string) (srv *httptest.Server, uploads *[]string, reads *int) {
+func uploadOnlySab(t *testing.T, nzb string, addURLStatuses ...int) (srv *httptest.Server, uploads *[]string, reads *int) {
 	uploads, reads = &[]string{}, new(int)
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/nzb" {
@@ -274,6 +274,8 @@ func uploadOnlySab(t *testing.T, nzb string) (srv *httptest.Server, uploads *[]s
 		switch mode := r.URL.Query().Get("mode"); {
 		case mode == "queue", mode == "history":
 			_, _ = w.Write([]byte(`{"queue":{"slots":[],"paused":false},"history":{"slots":[]}}`))
+		case mode == "addurl" && len(addURLStatuses) > 0 && addURLStatuses[0] != http.StatusBadRequest:
+			w.WriteHeader(addURLStatuses[0])
 		case mode == "addfile" && r.Method == http.MethodPost:
 			f, _, err := r.FormFile("name")
 			if err != nil {
@@ -296,12 +298,14 @@ func TestGrabUploadsToASabThatTakesNoAddress(t *testing.T) {
 	for _, c := range []struct {
 		name, nzb string
 		uploads   int
+		status    int
 	}{
-		{"an NZB is uploaded", `<?xml version="1.0"?><!-- dA== --><nzb><file post_id="1"/></nzb>`, 1},
-		{"a page is not", `<html>limit reached</html>`, 0},
+		{"an NZB is uploaded", `<?xml version="1.0"?><!-- dA== --><nzb><file post_id="1"/></nzb>`, 1, http.StatusBadRequest},
+		{"an NZB is uploaded after HTTP 405", `<nzb><file/></nzb>`, 1, http.StatusMethodNotAllowed},
+		{"a page is not", `<html>limit reached</html>`, 0, http.StatusBadRequest},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			srv, uploads, reads := uploadOnlySab(t, c.nzb)
+			srv, uploads, reads := uploadOnlySab(t, c.nzb, c.status)
 			w, m := setup(t)
 			err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
 				for _, q := range []string{

@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"html"
 	"log"
 	"net"
@@ -414,6 +415,15 @@ func aiErrorPage(w http.ResponseWriter, msg string) {
 // aiAuthorize checks the request and hands it to the web page where the
 // person signs in (if needed) and allows the app.
 func (a *Auth) aiAuthorize(w http.ResponseWriter, r *http.Request) {
+	// No URL base here: UnderURLBase puts it on every redirect.
+	page := aiConnectPage + "?" + r.URL.RawQuery
+	_, signedIn := a.session(w, r)
+	// An app named by an https address is looked up once the person has signed
+	// in: the allow page checks the request again.
+	if !signedIn && strings.HasPrefix(r.URL.Query().Get("client_id"), "https://") {
+		http.Redirect(w, r, "/login?next="+url.QueryEscape(page), http.StatusFound)
+		return
+	}
 	// Faults are shown here, never sent back: anyone can register any return
 	// address, so sending to it before the person allows would make this an
 	// open redirect.
@@ -421,13 +431,11 @@ func (a *Auth) aiAuthorize(w http.ResponseWriter, r *http.Request) {
 		aiErrorPage(w, msg)
 		return
 	}
-	base := webserver.URLBaseFrom(r.Context())
-	page := aiConnectPage + "?" + r.URL.RawQuery
-	if _, ok := a.session(w, r); !ok {
-		http.Redirect(w, r, base+"/login?next="+url.QueryEscape(page), http.StatusFound)
+	if !signedIn {
+		http.Redirect(w, r, "/login?next="+url.QueryEscape(page), http.StatusFound)
 		return
 	}
-	http.Redirect(w, r, base+page, http.StatusFound)
+	http.Redirect(w, r, page, http.StatusFound)
 }
 
 // aiConnectInfo tells the allow page what is asking.
@@ -487,6 +495,11 @@ func (a *Auth) aiConnectAllow(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, msg)
 		return
 	}
+	// Say so here, where the person is: at the token swap only the AI app hears it.
+	if errors.Is(a.atKeyCap(r.Context(), a.s.Read(), who.UserID), errTooManyKeys) {
+		fail(w, http.StatusConflict, "you hold as many API keys as a person may; revoke one first")
+		return
+	}
 	code := token(32)
 	if !a.codes.put(a.now(), code, aiCode{client: req.client, redirect: req.redirect, challenge: req.challenge, resource: req.resource,
 		user: who.UserID, until: a.now().Add(aiCodeFor)}) {
@@ -525,6 +538,10 @@ func (a *Auth) aiToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	k, err := a.issueAIKey(r, c)
+	if errors.Is(err, errTooManyKeys) {
+		oauthFail(w, http.StatusBadRequest, "invalid_grant", "this person holds as many API keys as a person may; revoke one in HolyArrs first")
+		return
+	}
 	if err != nil {
 		log.Printf("auth: AI sign-in key: %v", err)
 		oauthFail(w, http.StatusInternalServerError, "server_error", "something went wrong; see the log")
@@ -551,6 +568,9 @@ func (a *Auth) issueAIKey(r *http.Request, c aiCode) (string, error) {
 	scopes, _ := json.Marshal([]string{webserver.ScopeMCP})
 	var id int64
 	err = a.s.WriteCore(r.Context(), func(tx *sql.Tx) error {
+		if err := a.atKeyCap(r.Context(), tx, c.user); err != nil {
+			return err
+		}
 		var err error
 		id, err = insertKey(r.Context(), tx, now, string(actor), c.user, c.client.Name, string(scopes), "", sum(k), k[len(k)-4:])
 		return err

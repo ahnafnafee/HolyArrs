@@ -2,7 +2,6 @@
 
 import type { Ask, HealthCheck } from './types.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
-import { serverWords } from '#lib/core/i18n/server-words.ts';
 
 // A deleted person's row keeps their real name with an invisible separator and
 // their id after it. Shown names carry the person between two invisible marks,
@@ -78,12 +77,14 @@ const sentences = (): Record<HealthCheck['kind'], [error: string, warning: strin
 	save_folder: [t('core.plain.saveFolder'), t('core.plain.saveFolder')],
 	no_downloader: [t('core.plain.noDownloader'), t('core.plain.noDownloader')],
 	same_downloader: [t('core.plain.sameDownloader'), t('core.plain.sameDownloader')],
+	unconfirmed_send: [t('core.plain.unconfirmedSend'), t('core.plain.unconfirmedSend')],
 	people_check: [t('core.plain.peopleCheck'), t('core.plain.peopleCheck')],
 	plugin_import_check: [t('core.plain.pluginImportCheck'), t('core.plain.pluginImportCheck')]
 });
 
 // Signs of raw system text that people should not see as the main message.
-const technical = /([A-Za-z]:\\|(^|\s)\/[\w.-]+|GetFile\w+|CreateFile|errno|syscall|dial tcp|EACCES|ENOENT|ENOSPC|0x[0-9a-f]{4,}|\bno such file\b|\bpermission denied\b|\bi\/o timeout\b|\bconnection refused\b|\bx509\b)/i;
+// A hex code stands on its own ("0xc0000005"); a frame size ("2560x1440") is not one.
+const technical = /([A-Za-z]:\\|(^|\s)\/[\w.-]+|GetFile\w+|CreateFile|errno|syscall|dial tcp|EACCES|ENOENT|ENOSPC|\b0x[0-9a-f]{4,}|\bno such file\b|\bpermission denied\b|\bi\/o timeout\b|\bconnection refused\b|\bx509\b)/i;
 
 // Names that are empty, test accounts or raw ids are not worth showing.
 export function looksLikeId(name: string | null | undefined): boolean {
@@ -119,10 +120,14 @@ export function peopleNames(list: (string | null | undefined)[]): string {
 	return t('core.plain.nameList', { names: real.slice(0, -1).join(', '), last: real[real.length - 1] });
 }
 
+// The download is saved in a folder HolyArrs does not read (importer unreadFolderLead).
+export const unreadFolder = (r: string) => /^\s*HolyArrs doesn't read the folder this download is saved in: /i.test(r);
+
 // Splits a failure into a readable lead and the raw text kept as detail.
 export function plainReason(text: string): { text: string; detail?: string } {
 	const raw = text.trim();
-	if (!technical.test(raw)) return { text: raw };
+	// HolyArrs's own line about a folder it does not read names that folder: it is shown whole.
+	if (!technical.test(raw) || unreadFolder(raw)) return { text: raw };
 	let cut = raw.indexOf(': ');
 	while (cut > 0 && !technical.test(raw.slice(cut + 2))) cut = raw.indexOf(': ', cut + 2);
 	const head = cut > 0 ? raw.slice(0, cut).trim() : '';

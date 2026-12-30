@@ -32,7 +32,7 @@
 		/** Overall progress 0 to 100: a ring around the icon. Decorative; the name carries the words. */
 		ring?: number;
 		/** A small flag that something here needs attention. */
-		dot?: boolean;
+		dot?: boolean | 'bad';
 		kbd?: string;
 		onclick?: (e: MouseEvent) => void;
 		testid?: string;
@@ -70,7 +70,7 @@
 	</span>
 	<span class="label">{label}</span>
 	{#if kbd}<kbd class="label" aria-hidden="true">{kbd}</kbd>{/if}
-	{#if dot && !(badge > 0) && !dotButton}<span class="flag" title={t('frame.sidebar.needsAttention')} aria-hidden="true" data-testid="nav-flag"></span>{/if}
+	{#if dot && !(badge > 0) && !dotButton}<span class="flag" class:bad={dot === 'bad'} title={t('frame.sidebar.needsAttention')} aria-hidden="true" data-testid="nav-flag"></span>{/if}
 	{#if badge > 0}<b class="count" aria-hidden="true" data-testid={badgeTestid}>{badge > 99 ? '99+' : badge}</b>{/if}
 {/snippet}
 {#if href}
@@ -81,7 +81,7 @@
 {#if dotButton && dotPanel}
 	<span class="flag-pop">
 		<Popover label={t('alerts.dot.show')} portal width={320} beside={() => rowEl} bind:open={dotOpen}>
-			{#snippet trigger()}<span class="flag" data-testid="nav-flag"></span>{/snippet}
+			{#snippet trigger()}<span class="flag" class:bad={dot === 'bad'} data-testid="nav-flag"></span>{/snippet}
 			{#snippet children(close)}{@render dotPanel(close)}{/snippet}
 		</Popover>
 	</span>
@@ -105,11 +105,12 @@
 	.current .ic { color: var(--text); }
 	.label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; transition: opacity var(--label-dur, var(--dur-fast)) var(--ease-out) var(--label-delay, 0ms); }
 	kbd.label { flex: none; color: var(--text-muted); font: var(--t-footnote); }
-	.count { min-width: 22px; box-shadow: inset 0 0 0 1px var(--line); height: 20px; padding: 0 7px; display: grid; place-items: center; flex: none; border-radius: var(--r-pill); background: var(--surface-3); color: var(--text); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; transition: opacity var(--dur-fast) var(--ease-out); }
-	.flag { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--fail); }
+	.count { box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; flex: none; background: var(--surface-3); color: var(--text);  transition: opacity var(--dur-fast) var(--ease-out); min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); font-variant-numeric: tabular-nums; }
+	.flag { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--wait); }
+	.flag.bad { background: var(--fail); }
 	:global(.ui-sidebar.collapsed) .ui-sbi .flag { position: absolute; top: 6px; inset-inline-end: 8px; }
 	:global(.ui-sidebar.collapsed) .ui-sbi .label { opacity: 0; text-overflow: clip; }
-	:global(.ui-sidebar.collapsed) .ui-sbi .count { position: absolute; top: 1px; inset-inline: auto 1px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; background: var(--accent-fill); color: var(--text-on-red); }
+	:global(.ui-sidebar.collapsed) .ui-sbi .count { position: absolute; top: 1px; inset-inline: auto 1px; }
 	/* The dot as a button: a 44px target over the end of the row, outside the link. */
 	.flag-pop { position: absolute; z-index: 2; inset-inline-end: -4px; top: 50%; translate: 0 -50%; }
 	.flag-pop :global(.trigger) { width: 35px; height: 44px; justify-content: center; border-radius: calc(9px * var(--radius-scale, 1)); }

@@ -143,7 +143,7 @@ func (l *Launcher) refuse(f folder, cur Installed) string {
 // revert points the launcher back at the previous version (or the image),
 // restores the database copy when one was made, and skips bad from now on.
 func (l *Launcher) revert(f folder, bad, why string) {
-	f.addSkip(bad)
+	_ = f.addSkip(bad)
 	_ = os.RemoveAll(f.path(bad))
 	to, toVersion := "the image's "+l.ImageVersion, l.ImageVersion
 	var prev Installed
@@ -154,16 +154,22 @@ func (l *Launcher) revert(f folder, bad, why string) {
 		f.remove(currentFile)
 	}
 	f.remove(previousFile)
+	var g Installed
+	chosen := f.read(goBackFile, &g) && g.Version == bad
 	// The copy is only put back when it was made for the version being
-	// left; an older one stays for going back further.
-	if copyFor(f) == bad {
+	// left; an older one stays for going back further. When that version did
+	// work on the data, the older one asks before it puts a backup back; the
+	// copy then stays, as a second way back, until the next one replaces it.
+	switch {
+	case copyFor(f) != bad:
+	case !chosen && workedSince(l.ConfigDir, f):
+		log.Printf("updates: %s had worked on the data, so it is not put back without asking", bad)
+	default:
 		if err := RestoreCopy(l.ConfigDir); err != nil {
 			log.Printf("updates: could not put the database copy back: %v", err)
 		}
 	}
 	f.remove(pendingFile)
-	var g Installed
-	chosen := f.read(goBackFile, &g) && g.Version == bad
 	f.remove(goBackFile)
 	if chosen {
 		why = "the owner chose to go back"
@@ -173,6 +179,27 @@ func (l *Launcher) revert(f folder, bad, why string) {
 	log.Printf("updates: went back from %s", msg)
 	f.setStatus(func(s *LaunchStatus) {
 		s.Rollback, s.RollbackAt, s.Chosen, s.Left, s.To = msg, &now, chosen, bad, toVersion
+	})
+}
+
+// workedSince says the data was worked on since the database copy was made, and a backup from after the copy is there to ask about.
+func workedSince(configDir string, f folder) bool {
+	then, err := database.WorkMark(filepath.Join(f.path(dbCopyFolder), database.MainFile))
+	if err != nil {
+		return false
+	}
+	now, err := database.WorkMark(filepath.Join(configDir, database.MainFile))
+	if err != nil || now == then {
+		return false
+	}
+	made, err := os.Stat(filepath.Join(f.path(dbCopyFolder), copyForFile))
+	if err != nil {
+		return false
+	}
+	kept, _ := filepath.Glob(filepath.Join(configDir, "backups", "*pre-update-*"))
+	return slices.ContainsFunc(kept, func(p string) bool {
+		fi, err := os.Stat(p)
+		return err == nil && !fi.ModTime().Before(made.ModTime())
 	})
 }
 

@@ -14,12 +14,14 @@ import (
 // TitleFile is one file the old app holds for a title and the quality it
 // recorded for it ("WEBDL-1080p"). The old app read the quality from the
 // release it downloaded, which the file name often no longer says; it also
-// keeps that release's name (SceneName) and group.
+// keeps that release's name (SceneName), group and indexer flags.
 type TitleFile struct {
 	Name      string `json:"name"` // the file's base name
 	Quality   string `json:"quality"`
 	SceneName string `json:"scene_name,omitempty"`
 	Group     string `json:"release_group,omitempty"`
+	// Flags are the release's indexer flags (mediafiles.IndexerFlags).
+	Flags []string `json:"source_flags,omitempty"`
 	// Path is a movie file's path in its folder, with forward slashes,
 	// when it lies in a subfolder there ("Disc1/Feature.mkv"): Radarr
 	// scans those too. "" when it is directly in the folder.
@@ -40,12 +42,13 @@ func (r arrReader) fileQualitiesAPI(ctx context.Context, c *apiClient, out *arrR
 		var rows []map[string]any
 		out.eachTitle(func(m map[string]any) {
 			if f := mapOf(m["moviefile"]); f != nil {
-				rows = append(rows, fileRow(m["id"], f, qualityName(f["quality"], nil), nil))
+				rows = append(rows, r.fileRow(m["id"], f, qualityName(f["quality"], nil), nil))
 			}
 		})
 		out.sets["filequalities"] = rows
 	case Sonarr:
 		var rows, off []map[string]any
+		var numbering numberingKeeper
 		skipped := 0
 		var ids []int64
 		out.eachTitle(func(m map[string]any) { ids = append(ids, num(m["id"])) })
@@ -61,22 +64,31 @@ func (r arrReader) fileQualitiesAPI(ctx context.Context, c *apiClient, out *arrR
 			}
 			// The episode list is read once here: a show whose seasons differ
 			// places a file only where its episode's day and name agree.
-			epRows, _ := c.getList(ctx, r.apiBase()+"/episode", q, keepEpisode)
-			eps := make([]any, len(epRows))
-			for i, e := range epRows {
-				eps[i] = e
+			epRows, epErr := c.getList(ctx, r.apiBase()+"/episode", q, keepEpisodeRow)
+			var eps []any
+			for _, e := range epRows {
+				if keepEpisode(e) != nil {
+					eps = append(eps, e)
+				}
+			}
+			if epErr == nil { // half a list would clear the numbers an earlier move kept
+				numbering.add(numberingRows(epRows, id))
 			}
 			byFile := oldEpisodesByFile(eps)
 			off = append(off, episodesOffRows(eps, id)...)
 			for _, f := range got {
-				rows = append(rows, fileRow(id, f, qualityName(f["quality"], nil), byFile[num(f["id"])]))
+				rows = append(rows, r.fileRow(id, f, qualityName(f["quality"], nil), byFile[num(f["id"])]))
 			}
 		}
 		if skipped > 0 {
 			out.notes = append(out.notes, "file qualities of "+strconv.Itoa(skipped)+" series could not be read; skipped")
 		}
+		if n := numbering.note(); n != "" {
+			out.notes = append(out.notes, n)
+		}
 		out.sets["filequalities"] = rows
 		out.sets["episodesoff"] = off
+		out.sets["episodenumbers"] = numbering.rows
 	}
 }
 
@@ -96,6 +108,12 @@ func (r arrReader) fileQualitiesBackup(ctx context.Context, t table, out *arrRow
 			}
 			byFile = oldEpisodesByFile(list)
 			out.sets["episodesoff"] = episodesOffRows(list, 0)
+			var numbering numberingKeeper
+			numbering.addBySeries(eps)
+			out.sets["episodenumbers"] = numbering.rows
+			if n := numbering.note(); n != "" {
+				out.notes = append(out.notes, n)
+			}
 		}
 	}
 	if name == "" || !t.exists(ctx, name) {
@@ -112,16 +130,16 @@ func (r arrReader) fileQualitiesBackup(ctx context.Context, t table, out *arrRow
 	}
 	var outRows []map[string]any
 	for _, m := range rows {
-		outRows = append(outRows, fileRow(m[link], m, qualityName(m["quality"], defs), byFile[num(m["id"])]))
+		outRows = append(outRows, r.fileRow(m[link], m, qualityName(m["quality"], defs), byFile[num(m["id"])]))
 	}
 	out.sets["filequalities"] = outRows
 }
 
 // fileRow is one file's row for filesByTitle, from the API's file entry or
 // a backup's row (lower-case keys): the same fields in both.
-func fileRow(titleID any, f map[string]any, quality string, eps []OldEpisode) map[string]any {
+func (r arrReader) fileRow(titleID any, f map[string]any, quality string, eps []OldEpisode) map[string]any {
 	return map[string]any{"titleid": titleID, "relativepath": f["relativepath"], "quality": quality, "episodes": eps,
-		"scenename": f["scenename"], "releasegroup": f["releasegroup"]}
+		"scenename": f["scenename"], "releasegroup": f["releasegroup"], "flags": library.OldAppFlags(string(r.kind), num(f["indexerflags"]))}
 }
 
 // qualityName reads a recorded quality: the API's {"quality":{"name":...}}
@@ -163,11 +181,12 @@ func filesByTitle(rows []map[string]any) map[int64][]TitleFile {
 		q, p := str(m["quality"]), str(m["relativepath"])
 		eps, _ := m["episodes"].([]OldEpisode)
 		scene, group := clip(str(m["scenename"]), maxSceneName), clip(str(m["releasegroup"]), maxGroup)
-		if q == "" && len(eps) == 0 && scene == "" && group == "" || p == "" {
+		flags, _ := m["flags"].([]string)
+		if q == "" && len(eps) == 0 && scene == "" && group == "" && len(flags) == 0 || p == "" {
 			continue
 		}
 		base := path.Base(strings.ReplaceAll(p, `\`, "/"))
-		out[num(m["titleid"])] = append(out[num(m["titleid"])], TitleFile{Name: base, Quality: q, SceneName: scene, Group: group, Episodes: eps})
+		out[num(m["titleid"])] = append(out[num(m["titleid"])], TitleFile{Name: base, Quality: q, SceneName: scene, Group: group, Flags: flags, Episodes: eps})
 	}
 	return out
 }
@@ -250,7 +269,7 @@ const (
 type OldRelease = library.OldRelease
 
 // fileReleases is the release the old app recorded for each file (its
-// scene name and group), by the file's base name (nil when there are none).
+// scene name, group and indexer flags), by the file's base name (nil when there are none).
 // A base name that two files share gets none: which file it is is unknown.
 func fileReleases(files []TitleFile) map[string]OldRelease {
 	var out map[string]OldRelease
@@ -259,13 +278,13 @@ func fileReleases(files []TitleFile) map[string]OldRelease {
 		seen[f.Name]++
 	}
 	for _, f := range files {
-		if f.SceneName == "" && f.Group == "" || seen[f.Name] > 1 {
+		if f.SceneName == "" && f.Group == "" && len(f.Flags) == 0 || seen[f.Name] > 1 {
 			continue
 		}
 		if out == nil {
 			out = map[string]OldRelease{}
 		}
-		out[f.Name] = OldRelease{Name: f.SceneName, Group: f.Group}
+		out[f.Name] = OldRelease{Name: f.SceneName, Group: f.Group, Flags: f.Flags}
 	}
 	return out
 }

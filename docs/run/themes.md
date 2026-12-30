@@ -48,4 +48,4 @@ Select **Remove** on the theme. HolyArrs goes back to the look it had before. If
 
 ## Custom CSS
 
-The owner or an admin can add extra styles in **Settings > Look & Language > Custom CSS**. They apply to every page and person, sign-in included, and are off by default. An update may change pages and break them.
+The owner or an admin can add extra styles in **Settings > Look & Language > Custom CSS**. They apply to every page and person, sign-in included, and are off by default. An update may change pages and break them. If your styles hide what you need, start HolyArrs in safe mode, which leaves them off, and switch Custom CSS off.

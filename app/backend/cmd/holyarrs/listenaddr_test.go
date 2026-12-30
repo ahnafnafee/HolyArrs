@@ -4,12 +4,15 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // clearAddrEnv empties the listen-address variables for one test.
@@ -127,6 +130,7 @@ func TestHealthBase(t *testing.T) {
 		"[::]:8080":        "http://127.0.0.1:8080",
 		"192.168.1.5:8080": "http://192.168.1.5:8080",
 		"[::1]:8080":       "http://[::1]:8080",
+		"[fe80::1%eth0]:8": "http://[fe80::1%25eth0]:8",
 	} {
 		if got := healthBase(in); got != want {
 			t.Errorf("healthBase(%q) = %q, want %q", in, got, want)
@@ -158,4 +162,44 @@ func serveHealth(t *testing.T, ln net.Listener) *atomic.Int32 {
 	go func() { _ = srv.Serve(ln) }()
 	t.Cleanup(func() { _ = srv.Close() })
 	return n
+}
+
+// A new version asks its own address whether it runs. HolyArrs's shared web
+// client can't do that: it refuses the address of every host and may go
+// through the app proxy.
+func TestAnswersItsOwnAddress(t *testing.T) {
+	tr := http.DefaultTransport.(*http.Transport)
+	wasProxy, wasDial := tr.Proxy, tr.DialContext
+	t.Cleanup(func() {
+		tr.Proxy, tr.DialContext = wasProxy, wasDial
+		outbound.SetProxy(nil)
+	})
+	outbound.UseForDefaultTransport()
+	dead, err := outbound.ParseProxy(outbound.ProxySettings{Type: "http", Host: "127.0.0.1", Port: "1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, proxy := range map[string]*outbound.Proxy{"no proxy": nil, "app proxy": dead} {
+		outbound.SetProxy(proxy)
+		for _, listen := range []string{":0", "0.0.0.0:0", "127.0.0.1:0"} {
+			ln, err := net.Listen("tcp", listen)
+			if err != nil {
+				t.Fatal(err)
+			}
+			served := serveHealth(t, ln)
+			if !answers(ln.Addr().String()) || served.Load() != 1 {
+				t.Errorf("%s, listening on %q (%s): no answer, %d served", name, listen, ln.Addr(), served.Load())
+			}
+		}
+	}
+	if answers("127.0.0.1:1") {
+		t.Error("an address nobody listens on answered")
+	}
+	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "database not answering", http.StatusServiceUnavailable)
+	}))
+	defer broken.Close()
+	if answers(broken.Listener.Addr().String()) {
+		t.Error("an app that can't read its data counts as answering")
+	}
 }

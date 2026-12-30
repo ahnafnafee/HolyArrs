@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -39,6 +40,26 @@ func lookJobs(t *testing.T, s *database.Store) int {
 	return n
 }
 
+// settleStartRescan waits for the rescan of a start. It asks for a look too,
+// and an Event that comes while that look waits needs no second one.
+func settleStartRescan(t *testing.T, s *database.Store) {
+	t.Helper()
+	for end := time.Now().Add(30 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		var done, live int
+		if err := s.Read().QueryRow(`SELECT count(*) FILTER (WHERE kind = ? AND state = 'done'),
+			count(*) FILTER (WHERE state IN ('queued', 'running')) FROM jobs WHERE kind IN (?, ?)`,
+			library.KindRescan, library.KindRescan, subtitles.KindLook).Scan(&done, &live); err != nil {
+			t.Fatal(err)
+		}
+		if done > 0 && live == 0 {
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatalf("the rescan of the start did not settle: %d done, %d live", done, live)
+		}
+	}
+}
+
 func TestStartup_SubtitleEventsQueueSearch(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -58,6 +79,7 @@ func TestStartup_SubtitleEventsQueueSearch(t *testing.T) {
 					t.Errorf("job kind %s has no Handler", k)
 				}
 			}
+			settleStartRescan(t, s)
 			ctx := context.Background()
 			if err := pc.Set(ctx, parts.Subtitles, c.partOn, domain.System); err != nil {
 				t.Fatal(err)

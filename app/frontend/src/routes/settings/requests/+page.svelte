@@ -469,4 +469,11 @@
 		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 		gap: var(--s-3);
 	}
+	/* Each person's two switches sit side by side at the end of their line. */
+	.approve-row .kinds { flex-direction: row; flex-wrap: wrap; column-gap: var(--s-4); margin: 0; }
+	/* Anime: on a wide card one kind's boxes pair up, its heading over both. */
+	@container settings (min-width: 700px) {
+		.q-group:has(> :global(.field) + :global(.field)) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 0; }
+		.q-group > :not(:global(.field)) { grid-column: 1 / -1; }
+	}
 </style>

@@ -89,7 +89,12 @@ type OutsideListResult struct {
 }
 
 // entry is one movie or show on a list, with the ids the list gave.
-type entry struct{ tmdb, imdb, tvdb, name string }
+type entry struct {
+	tmdb, imdb, tvdb, name string
+
+	read  string // for a Simkl list: the key of the read it came with
+	tries int    // for a Simkl list: how many syncs failed to add it
+}
 
 // Register adds the list Job handler to the queue.
 func (s *OutsideLists) Register(q *jobs.Queue) { q.Handle(OutsideListSync, s.handle) }
@@ -136,7 +141,8 @@ func (s *OutsideLists) Sync(ctx context.Context, id int64, by domain.Actor) (Out
 			return res, err
 		}
 	}
-	var es []entry
+	var es, notAdded []entry
+	var marks map[string]string
 	switch l.Kind {
 	case ListTMDB:
 		es, err = s.fetchTMDB(ctx, l.Ref, l.TitleKind)
@@ -145,7 +151,7 @@ func (s *OutsideLists) Sync(ctx context.Context, id int64, by domain.Actor) (Out
 	case ListMDBList:
 		es, err = s.fetchMDBList(ctx, l.Ref, l.TitleKind)
 	case ListSimkl:
-		es, err = s.fetchSimkl(ctx, l)
+		es, marks, err = s.fetchSimkl(ctx, l)
 		if errors.Is(err, errSimklUnchanged) {
 			return res, s.keepUnchanged(ctx, l, start)
 		}
@@ -189,10 +195,14 @@ func (s *OutsideLists) Sync(ctx context.Context, id int64, by domain.Actor) (Out
 			res.Skipped++
 		default:
 			res.Failed++
+			notAdded = append(notAdded, e)
 			if firstFail == "" {
 				firstFail = fmt.Sprintf("%s: %v", e.name, err)
 			}
 		}
+	}
+	if err := s.keepSimkl(ctx, l, marks, notAdded); err != nil && firstFail == "" {
+		firstFail = err.Error()
 	}
 	s.record(ctx, l, res, firstFail, by, start)
 	return res, nil

@@ -13,6 +13,13 @@ describe('title details', () => {
 		expect(fromMetadata('movie', '1', { rating: 'R' }).ratings).toBeUndefined();
 	});
 
+	it('keeps the tagline and counts regular seasons with episodes', () => {
+		const d = fromMetadata('show', '1', { name: 'S', tagline: ' Hi ', seasons: [{ number: 0, episode_count: 3 }, { number: 1, episode_count: 10 }, { number: 2, episode_count: 0 }, { number: 3, episode_count: 8 }] });
+		expect(d.tagline).toBe('Hi');
+		expect(d.seasonCount).toBe(2);
+		expect(fromMetadata('show', '1', { name: 'S' }).seasonCount).toBeUndefined();
+	});
+
 	it('builds the detail path', () => {
 		expect(detailPath('movie', '438631')).toBe('/title/movie/438631');
 	});

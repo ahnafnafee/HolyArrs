@@ -231,9 +231,14 @@ func TestFormats_KindsAndSkips(t *testing.T) {
 	if tr := h.trait(h.formatTrait("radarr", all)); len(tr.Specs) != 0 || !tr.OldApp() {
 		t.Fatalf("empty: %+v", tr)
 	}
+	st, out = h.do("radarr", "POST", "customformat", formatBody(0, "Internal", false, spec("Internal", "IndexerFlagSpecification", false, true, "value", 32)))
+	internal := int64(decodeObj(t, st, out, 201)["id"].(float64))
+	if tr := h.trait(h.formatTrait("radarr", internal)); len(tr.Specs) != 1 || tr.Specs[0].Kind != "indexer_flag" || tr.Specs[0].Value != "internal" {
+		t.Fatalf("indexer flag: %+v", tr)
+	}
 	// A format turned unreadable drops its trait.
 	st, _ = h.do("radarr", "PUT", fmt.Sprintf("customformat/%d", fr), formatBody(fr, "Not French", false,
-		spec("x", "IndexerFlagSpecification", false, false, "value", 1)))
+		spec("x", "IndexerFlagSpecification", false, false, "value", 64)))
 	if st != 202 || h.formatTrait("radarr", fr) != 0 {
 		t.Fatalf("now skipped: %d", st)
 	}
@@ -433,5 +438,60 @@ func TestRules_NeedSettingsPermission(t *testing.T) {
 		if st, _ := h.do("radarr", "GET", p, ""); st != 200 {
 			t.Errorf("list %s: %d", p, st)
 		}
+	}
+}
+
+// TestFormats_PatternLimits: a pushed format takes a release group pattern
+// of up to 2000 bytes, beside title tests; over a limit it is kept with no
+// trait and says the pattern's length and the limit. Pushing it again
+// reads it again.
+func TestFormats_PatternLimits(t *testing.T) {
+	h := newHookRig(t)
+	body := func(id int64, name string, group, title int) string {
+		return formatBody(id, name, false,
+			spec("tier", "ReleaseGroupSpecification", false, true, "value", strings.Repeat("g", group)),
+			spec("title", "ReleaseTitleSpecification", false, false, "value", strings.Repeat("t", title)))
+	}
+	for _, side := range []string{"radarr", "sonarr"} {
+		for i, c := range []struct {
+			group, title int
+			skip         string
+		}{
+			{1000, 1000, ""},
+			{1001, 4, ""},
+			{2000, 4, ""},
+			{2001, 4, "it tests a 2001-byte release group pattern (the limit is 2000), which HolyArrs cannot test"},
+			{4, 1001, "it tests a 1001-byte release title pattern (the limit is 1000), which HolyArrs cannot test"},
+			{4, 2000, "it tests a 2000-byte release title pattern (the limit is 1000), which HolyArrs cannot test"},
+			{4, 2001, "it tests a 2001-byte release title pattern (the limit is 1000), which HolyArrs cannot test"},
+		} {
+			name := fmt.Sprintf("Tier %d", i)
+			st, out := h.do(side, "POST", "customformat", body(0, name, c.group, c.title))
+			id := int64(decodeObj(t, st, out, 201)["id"].(float64))
+			check := func(when string) int64 {
+				t.Helper()
+				f, err := formatRow(context.Background(), h.st.Read(), side, id)
+				if err != nil || f.Skipped != c.skip || (f.TraitID != 0) != (c.skip == "") {
+					t.Fatalf("%s %d/%d %s: trait %d, skipped %q %v", side, c.group, c.title, when, f.TraitID, f.Skipped, err)
+				}
+				return f.TraitID
+			}
+			first := check("first push")
+			if st, out := h.do(side, "PUT", fmt.Sprintf("customformat/%d", id), body(id, name, c.group, c.title)); st != 202 {
+				t.Fatalf("second push: %d %s", st, out)
+			}
+			if again := check("second push"); again != first {
+				t.Fatalf("%s %d/%d: the trait changed from %d to %d", side, c.group, c.title, first, again)
+			}
+		}
+	}
+	// A format an earlier HolyArrs left out gets its trait on the next push.
+	st, out := h.do("radarr", "POST", "customformat", body(0, "Later", 2001, 4))
+	id := int64(decodeObj(t, st, out, 201)["id"].(float64))
+	if st, out := h.do("radarr", "PUT", fmt.Sprintf("customformat/%d", id), body(id, "Later", 1107, 4)); st != 202 {
+		t.Fatalf("put: %d %s", st, out)
+	}
+	if tr := h.trait(h.formatTrait("radarr", id)); len(tr.Specs) != 2 || len(tr.Specs[0].Value) != 1107 {
+		t.Fatalf("trait: %+v", tr)
 	}
 }

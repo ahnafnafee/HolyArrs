@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -18,13 +19,39 @@ type Leftover struct {
 	DroppedSeason int
 }
 
+// FillsListed is the SQL that says a Slot of a listed item points at a File;
+// file is the files table's name in the query. Only the Slot's own link
+// counts: the slot_ids kept on a File can name Slots another file fills.
+func FillsListed(file string) string {
+	return `EXISTS (SELECT 1 FROM slots fs JOIN items fi ON fi.id = fs.item_id WHERE fs.file_id = ` + file + `.id AND fi.dropped_at IS NULL)`
+}
+
+// FileFillsListed says a Slot of a listed item points at the File, so it is
+// no leftover whatever its origin says.
+func FileFillsListed(ctx context.Context, q database.Querier, fileID int64) (bool, error) {
+	var fills bool
+	err := q.QueryRowContext(ctx, `SELECT `+FillsListed("files")+` FROM files WHERE id = ?`, fileID).Scan(&fills)
+	return fills, err
+}
+
+// AdoptFilledNotesTx makes the found notes of a Library folder (of one title,
+// or titleID 0 for all) that fill a listed item adopted Files holding the Slots
+// that point at them, so they can be renamed and deleted like any other copy.
+func AdoptFilledNotesTx(ctx context.Context, tx *sql.Tx, libraryFolderID, titleID int64, now time.Time, by database.Actor) error {
+	_, err := tx.ExecContext(ctx, `UPDATE files SET origin = 'adopted', leftover_reason = NULL, leftover_dismissed = 0,
+		slot_ids = (SELECT json_group_array(id) FROM slots WHERE file_id = files.id), updated_at = ?, updated_by = ?
+		WHERE origin = 'found' AND state = 'present' AND role = 'main'
+		AND version_id IN (SELECT id FROM versions WHERE library_folder_id = ? AND (? = 0 OR title_id = ?)) AND `+FillsListed("files"),
+		database.FormatTime(now), actorJSON(by), libraryFolderID, titleID, titleID)
+	return err
+}
+
 // TitleLeftovers lists a title's leftovers, by path.
 func TitleLeftovers(ctx context.Context, q database.Lister, titleID int64) ([]Leftover, error) {
 	fs, err := database.Select[File](ctx, q, "files", `state = 'present' AND role = 'main'
 		AND version_id IN (SELECT id FROM versions WHERE title_id = ?)
-		AND (origin = 'found' OR (EXISTS (SELECT 1 FROM slots s WHERE s.file_id = files.id)
-			AND NOT EXISTS (SELECT 1 FROM slots s JOIN items i ON i.id = s.item_id WHERE s.file_id = files.id AND i.dropped_at IS NULL)))
-		ORDER BY relative_path`, titleID)
+		AND (origin = 'found' OR EXISTS (SELECT 1 FROM slots s WHERE s.file_id = files.id))
+		AND NOT `+FillsListed("files")+` ORDER BY relative_path`, titleID)
 	if err != nil {
 		return nil, err
 	}
@@ -250,6 +277,44 @@ func FoundNotes(ctx context.Context, q *sql.DB, versionID int64) ([]FoundNote, e
 			return nil, err
 		}
 		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
+// LeftoverShow is a show Version with a leftover file, and the show's episode
+// order to read the file's name in.
+type LeftoverShow struct {
+	VersionID, TitleID int64
+	Order              string
+}
+
+// ShowsWithLeftovers lists the kept, active show Versions outside look-only
+// folders that have a leftover file and a Slot with no file in one of
+// states: the only ones whose episodes a leftover can hold back from a
+// search. A titleID or folder other than 0
+// narrows it to that Title or Library folder.
+func ShowsWithLeftovers(ctx context.Context, q database.Lister, states []string, titleID, folder int64) ([]LeftoverShow, error) {
+	args := []any{titleID, titleID, folder, folder}
+	for _, st := range states {
+		args = append(args, st)
+	}
+	rows, err := q.QueryContext(ctx, `SELECT v.id, v.title_id, COALESCE(t.episode_order, 'aired') FROM versions v JOIN titles t ON t.id = v.title_id
+		WHERE t.kind = 'show' AND t.keep_up_to_date = 1 AND t.state = 'active' AND NOT `+LookOnlySQL+`
+		AND (? = 0 OR t.id = ?) AND (? = 0 OR v.library_folder_id = ?)
+		AND EXISTS (SELECT 1 FROM slots s WHERE s.version_id = v.id AND s.file_id IS NULL AND s.state IN (`+strings.TrimSuffix(strings.Repeat("?, ", len(states)), ", ")+`))
+		AND EXISTS (SELECT 1 FROM files f WHERE f.version_id = v.id AND `+LeftoverFilesSQL+` AND json_array_length(f.slot_ids) = 0)
+		ORDER BY v.id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []LeftoverShow
+	for rows.Next() {
+		var l LeftoverShow
+		if err := rows.Scan(&l.VersionID, &l.TitleID, &l.Order); err != nil {
+			return nil, err
+		}
+		out = append(out, l)
 	}
 	return out, rows.Err()
 }

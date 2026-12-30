@@ -104,7 +104,7 @@ The program, licence, third-party notices, guides, a source manifest and the pac
 | Topic | Detail |
 |---|---|
 | Config path | Default `/config`. Always pass `-config`, on a local disk. |
-| Memory target | 384 MiB without `GOMEMLIMIT`. Set it to about 80 percent of the memory you give. A target, not a hard limit. |
+| Memory target | Without `GOMEMLIMIT`, on Linux an eighth of memory, between 384 MiB and 1 GiB. Elsewhere 384 MiB. Set it to about 80 percent of the memory you give. A target, not a hard limit. |
 | Low-memory mode | On Linux, on by itself at about 2.5 GiB or less; the target drops to a quarter of memory, between 192 and 384 MiB. `HOLYARRS_LOW_MEMORY=1` or `0` decides. |
 | Node | Not needed to run. |
 | Hardlinks | Keep downloads and Library folders on one filesystem. |

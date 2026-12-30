@@ -38,7 +38,7 @@
 	import { partOff } from './parts.svelte.ts';
 	import { buildEntries, buildEntryIndexes, cell, cellTitle, colPx, drawRange, grow, heightAction, holdFocus, isProgressCol, lineTops, placeKeeper, posterCols, posterRowGuess, posterRowKey, posterExtra, posterFacts, requestedBy, RowHeights, rowCell, scoreText, shrink, tone, type Entry } from './library-view.ts';
 	import { needsAttention, barOf, flipFrom, posterNote, posterYear } from './poster.ts';
-	import { columnSort, columnsFor, fitColumns, progressOf, sortName, sortsFor, tableMinWidth, type Column } from './table.ts';
+	import { columnSort, columnsFor, fitColumns, rowTitleFloor, progressOf, sortName, sortsFor, tableMinWidth, type Column } from './table.ts';
 	import { artName, slotKind } from './title-page.ts';
 	import { boxWidth } from '#lib/ui/box-width.ts';
 	import { t as tr } from '#lib/core/i18n/i18n.svelte.ts';
@@ -71,17 +71,17 @@
 	const actsW = $derived(12 + (touchActs ? 48 : 0));
 	const factCols = $derived(chosenCols.filter((c) => c.id !== 'status'));
 	const rowStatus = $derived(kind === 'all' || chosenCols.some((c) => c.id === 'status'));
-	const rowW = (c: Column) => colPx(c);
 	// All mixes kinds, so its rows show the status, and the score only while sorted by it.
 	const rowPool = $derived(kind === 'all' ? [columnsFor('movie')[0], ...factCols.filter((c) => c.id === 'score' && sort.key === 'score')] : chosenCols);
-	const rowFit = $derived.by(() => {
-		const room = listWidth - 10 - 52 - 120 - 26 - actsW - 12 * 3 - (selecting ? 28 + 12 : 0);
-		const fit = fitColumns(rowPool, room, rowW);
-		return fit.cut.length ? fitColumns(rowPool, room - 28 - 12, rowW) : fit;
-	});
-	const rowCols = $derived(rowFit.shown);
+	const sortedCol = $derived(rowPool.find((c) => columnSort[c.id] === sort.key)?.id);
+	const fitRows = (title: number) => {
+		const fit = (mark: number) => fitColumns(rowPool, listWidth - 10 - 52 - title - 26 - actsW - 12 * 3 - (selecting ? 28 + 12 : 0) - mark, colPx, 12, sortedCol);
+		return fit(0).cut.length ? fit(28 + 12) : fit(0);
+	};
+	const rowTitle = $derived(rowStatus ? rowTitleFloor((w) => fitRows(w).shown.some((c) => c.id === 'status')) : 190);
+	const rowFit = $derived(fitRows(rowTitle)), rowCols = $derived(rowFit.shown);
 	const rowCut = $derived(rowFit.cut.length);
-	const factsTpl = $derived([...rowCols.map((c) => `${rowW(c)}px`), ...(rowCut ? ['28px'] : [])].join(' ') || '0px');
+	const factsTpl = $derived([...rowCols.map((c) => `${colPx(c)}px`), ...(rowCut ? ['28px'] : [])].join(' ') || '0px');
 	$effect(() => {
 		const ids = phone || kind === 'all' ? [] : (view === 'rows' ? rowFit.cut : view === 'table' ? chosenCols.slice(shownCols.length) : []).map((c) => c.id);
 		if (ids.join() !== cutIds.join()) cutIds = ids;
@@ -111,7 +111,7 @@
 	};
 
 	// Posters are laid out in whole rows, so they are drawn a row at a time near the screen, like the other views' rows.
-	let vw = $state(1280);
+	let vw = $state(typeof window === 'undefined' ? 1280 : window.innerWidth);
 	const narrow = $derived(vw < 640);
 	const gapX = $derived(narrow ? 12 : 18);
 	const gapY = $derived(narrow ? 18 : 26);
@@ -385,7 +385,7 @@
 			</ul>
 			</div>
 		{:else}
-			<div class="rows {view}" class:v-rows={view === 'rows'} class:has-select={selecting} style="--acts-w: {actsW}px; --cols: {gridCols}; --table-min: {tableMin}px; --banner-w: {bannerW}px; --row-pad: {20 + touchActs + (view === 'table' && !phone && hiddenCols > 0 ? 16 : 0)}px" bind:this={listEl}>
+			<div class="rows {view}" class:v-rows={view === 'rows'} class:has-select={selecting} style="--row-title: {rowTitle}px; --acts-w: {actsW}px; --cols: {gridCols}; --table-min: {tableMin}px; --banner-w: {bannerW}px; --row-pad: {20 + touchActs + (view === 'table' && !phone && hiddenCols > 0 ? 16 : 0)}px" bind:this={listEl}>
 				{#if view === 'rows' && !phone}
 					<div class="lh" role="presentation" style="--facts: {factsTpl}">
 						{#if selecting}<span></span>{/if}
@@ -503,10 +503,10 @@
 											<span class="name">
 												<a href={openLink(t)} tabindex="-1" dir="auto">{t.name}</a>
 												<span class="sub">
-													{#if kind === 'all'}{kindLabel(t.kind)}{#if t.year} · {t.year}{/if}{#if sort.key === 'score' && !phone && scoreText(t)} · ★ {scoreText(t)}{/if}{/if}
+													{#if kind === 'all'}{kindLabel(t.kind)}{#if t.year}{' · '}{t.year}{/if}{#if sort.key === 'score' && !phone && scoreText(t)}{' · '}★ {scoreText(t)}{/if}{/if}
 													{#if ls && (kind === 'all' || phone || (chosenCols.some((c) => c.id === 'status') && !shownCols.some((c) => c.id === 'status')))}<span class="ls {ls.tone}" class:half={ls.half} title={ls.detail ?? ls.label} data-testid="library-status" data-state={ls.key}><i class="dot" aria-hidden="true"></i>{ls.label}</span>{/if}
 												</span>
-												{#if phone}<span class="facts"><PersonText text={factCols.slice(0, 3).map((c) => (isProgressCol(c) ? `${p.have}/${p.all ?? p.total}` : cell(t, c, seriesOf(t)))).filter(Boolean).join(' · ')} /></span>{/if}
+												{#if phone}<span class="facts"><PersonText text={factCols.slice(0, 3).map((c) => (isProgressCol(c) ? ((p.all ?? p.total) ? `${p.have}/${p.all ?? p.total}` : '') : cell(t, c, seriesOf(t)))).filter(Boolean).join(' · ')} /></span>{/if}
 											</span>
 											{#if kind !== 'all'}
 												{#each shownCols as c (c.id)}
@@ -550,7 +550,7 @@
 												{#if t.kind !== 'movie'}
 													<span class="ov-prog">
 														<span class="meter {tone(t)}" aria-hidden="true"><i style="width: {p.total ? (p.have / p.total) * 100 : 0}%"></i></span>
-														{#if p.total}<span class="ov-count" aria-hidden="true">{p.have}/{p.total}</span>{/if}
+														{#if p.all ?? p.total}<span class="ov-count" aria-hidden="true">{p.have}/{p.all ?? p.total}</span>{/if}
 													</span>
 												{/if}
 												<span class="sr-only">{progressText(t)}</span>
@@ -607,12 +607,12 @@
 	.with-rail { min-width: 0; }
 	.with-rail.has-rail { display: grid; grid-template-columns: minmax(0, 1fr) 26px; gap: 12px; align-items: start; }
 	/* Rows: a ledger. 54 px a title, a small poster, the name and year, the kept bell, the status with its colour dot, three facts, the actions. */
-	.lh, .lr { display: grid; grid-template-columns: 52px minmax(120px, 1fr) 26px var(--facts, 150px) var(--acts-w, 12px); align-items: center; gap: 0 12px; }
-	.rows.has-select .lh, .rows.has-select .lr { grid-template-columns: 28px 52px minmax(120px, 1fr) 26px var(--facts, 150px) var(--acts-w, 12px); }
+	.lh, .lr { display: grid; grid-template-columns: 52px minmax(var(--row-title, 190px), 1fr) 26px var(--facts, 150px) var(--acts-w, 12px); align-items: center; gap: 0 12px; }
+	.rows.has-select .lh, .rows.has-select .lr { grid-template-columns: 28px 52px minmax(var(--row-title, 190px), 1fr) 26px var(--facts, 150px) var(--acts-w, 12px); }
 	.lk { display: flex; }
 	.lsel { display: grid; place-items: center; padding-inline-start: 10px; }
 	.lr { position: relative; }
-	.lh { position: relative; height: 40px; padding-inline-end: 10px; background: color-mix(in srgb, var(--text) 3%, transparent); border-bottom: 1px solid var(--line); }
+	.lh { position: relative; min-height: 40px; padding-inline-end: 10px; background: color-mix(in srgb, var(--text) 3%, transparent); border-bottom: 1px solid var(--line); }
 	.lr { height: var(--row-h, 54px); padding-inline-end: 10px; }
 	.rows.v-rows .entry::before { left: 0; right: 0; }
 	.lp { position: relative; display: block; width: 32px; margin-inline-start: 10px; border-radius: calc(5px * var(--radius-scale, 1)); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
@@ -650,8 +650,8 @@
 	/* The virtual list moves its own rows (a top spacer); the browser's scroll anchoring must not also correct for them, or the two chase each other. */
 	.body { overflow-anchor: none; }
 	.row.head { position: relative; min-height: 40px; background: color-mix(in srgb, var(--text) 3%, transparent); border-bottom: 1px solid var(--line); }
-	/* Sentence case, like Downloads' column headings: one voice on the page. */
-	.h { color: color-mix(in srgb, var(--text) 78%, transparent); font: 600 12px/1 var(--font-ui); text-align: left; white-space: nowrap; }
+	/* Sentence case, like Downloads' column headings. A long translated heading wraps inside its column and hyphenates a too-long word. */
+	.h { color: color-mix(in srgb, var(--text) 78%, transparent); font: 600 12px/1.1 var(--font-ui); text-align: left; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
 	.h.more { position: absolute; right: 6px; top: 50%; translate: 0 -50%; padding: 3px 5px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--text) 8%, transparent); letter-spacing: 0; cursor: help; }
 	/* In Rows the mark has its own 28 px track at the end of the facts. */
 	.lh .h.more { position: static; translate: none; justify-self: start; }

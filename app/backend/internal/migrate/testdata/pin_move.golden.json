@@ -24,7 +24,11 @@
     "leave_folders": [
       "s"
     ],
-    "names": "s"
+    "names": "s",
+    "limited": true,
+    "grant": [
+      "s"
+    ]
   },
   "state": "s",
   "job_id": 7,

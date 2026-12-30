@@ -181,6 +181,9 @@ type Subdl struct {
 	TurnSaid string
 	// RefuseTokens makes every download refuse its token, even a fresh one.
 	RefuseTokens bool
+	// AccountLinks makes every link longer than its number, as subdl's are, and
+	// a download need the account.
+	AccountLinks bool
 }
 
 func (s *Subdl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -199,6 +202,10 @@ func (s *Subdl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		s.search(w, r)
 	case strings.HasPrefix(r.URL.Path, "/subtitle/"):
+		if s.AccountLinks && r.URL.Query().Get("api_key") != s.Key {
+			writeJSON(w, http.StatusForbidden, map[string]any{"status": false, "error": "Invalid API key"})
+			return
+		}
 		if s.Quota <= 0 {
 			writeJSON(w, http.StatusTooManyRequests, map[string]any{"status": false, "error": "daily download limit reached"})
 			return
@@ -232,6 +239,10 @@ func (s *Subdl) search(w http.ResponseWriter, r *http.Request) {
 		kind = "episode"
 	}
 	subs := []any{}
+	account := ""
+	if s.AccountLinks {
+		account = "?api_key=" + s.Key
+	}
 	var title string
 	var year int
 	for _, x := range s.Subs {
@@ -246,7 +257,7 @@ func (s *Subdl) search(w http.ResponseWriter, r *http.Request) {
 		}
 		title, year = x.Title, x.Year
 		subs = append(subs, map[string]any{"release_name": x.Release, "name": "SUBDL::" + x.Release + ".zip", "lang": "english",
-			"language": strings.ToUpper(x.Language), "author": x.Uploader, "url": "/subtitle/" + x.ID + ".zip", "season": x.Season,
+			"language": strings.ToUpper(x.Language), "author": x.Uploader, "url": "/subtitle/" + x.ID + ".zip" + account, "season": x.Season,
 			"episode": x.Episode, "hi": x.HearingImpaired, "full_season": false})
 	}
 	if len(subs) == 0 {

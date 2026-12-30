@@ -3,11 +3,14 @@ package sources
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // search is Search that also says whether the Source was asked by an id,
@@ -24,19 +27,35 @@ import (
 // title, unless every release carries an id and none is the asked one: then
 // the site plainly ignored the id, and its answer is dropped and counted.
 func (c *Client) search(ctx context.Context, q Query) ([]Item, bool, error) {
+	// The last try is an extra search: it leaves the Source's limit alone. A
+	// built-in site searches by words as it is; only the running number is new to
+	// it, or another year when it is sent one.
+	if q.byName && !c.hasRoom() {
+		return nil, false, errNotAsked
+	}
 	if c.cfg.Format == "site" {
+		if q.byName && (q.TV && q.running == 0 || !q.TV && !siteAsksYear(c.cfg.Site)) {
+			return nil, false, errNotAsked
+		}
 		items, err := c.siteSearch(ctx, q, c.cfg.Observe)
 		return items, false, err
 	}
 	c.mu.Lock()
 	caps := c.caps
+	if !c.wordsUntil.IsZero() && time.Now().After(c.wordsUntil) {
+		caps = nil
+	}
 	c.mu.Unlock()
 	if caps == nil {
-		got, err := c.Caps(ctx)
+		got, err := c.searchCaps(ctx)
 		if err != nil {
 			return nil, false, err
 		}
 		caps = &got
+	}
+	// A Source with no show search was already asked for the number in words.
+	if q.byName && q.TV && q.running == 0 && !(caps.TVSearch && caps.Search) {
+		return nil, false, errNotAsked
 	}
 	v, ids, err := searchValues(q, *caps, true)
 	if err != nil {
@@ -241,4 +260,45 @@ func (d *dropTally) total() (int, []string) {
 	}
 	sort.Strings(names)
 	return n, names
+}
+
+// withSubCategories adds to each parent category asked (2000, 5000: a whole
+// thousand) the sub-categories the Source lists under it. Some sites match
+// categories exactly, so asking only for Movies misses a release filed under
+// Movies/SD; the older apps send the whole range for the same reason.
+// Sub-categories a person chose stay as chosen.
+func withSubCategories(asked, offered []int) []int {
+	out := slices.Clone(asked)
+	for _, p := range asked {
+		if p <= 0 || p%1000 != 0 || p >= 100000 {
+			continue
+		}
+		for _, c := range offered {
+			if c > p && c < p+1000 && !slices.Contains(out, c) {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+// wordsFor is how long a named site is searched by words before it is asked
+// again what it can do, so one bad answer doesn't last until a restart.
+const wordsFor = time.Hour
+
+// searchCaps is what a search may ask for. A named site that answers but tells
+// no usable list of what it can do is searched by words, which every Torznab
+// and Newznab site takes. A refused key or a site that is down stays an error.
+func (c *Client) searchCaps(ctx context.Context) (Caps, error) {
+	caps, err := c.Caps(ctx)
+	var se *Error
+	if !c.cfg.Named || err != nil && !(errors.As(err, &se) && se.Kind == KindBroken) ||
+		err == nil && (caps.Search || caps.MovieSearch || caps.TVSearch || caps.MusicSearch) {
+		return caps, err
+	}
+	caps = Caps{Search: true, Params: map[string][]string{"search": {"q"}}}
+	c.mu.Lock()
+	c.caps, c.wordsUntil = &caps, time.Now().Add(wordsFor)
+	c.mu.Unlock()
+	return caps, nil
 }

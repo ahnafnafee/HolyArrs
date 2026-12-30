@@ -2,6 +2,7 @@ package translate
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -286,5 +287,64 @@ func TestOpenAI_KeyRepeatedInAnswerIsHidden(t *testing.T) {
 	_, err := c.Translate(context.Background(), job(2).Batch)
 	if err == nil || KindOf(err) != KindRefused || strings.Contains(err.Error(), key) || !strings.Contains(err.Error(), "no model nope") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// A server that rejects temperature with 400 is retried without it, and later
+// calls on the same client omit temperature from the start.
+func TestOpenAI_RetriesWithoutTemperatureWhenRefused(t *testing.T) {
+	var calls int
+	var sawTemp []bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		_, hasTemp := body["temperature"]
+		sawTemp = append(sawTemp, hasTemp)
+		w.Header().Set("Content-Type", "application/json")
+		if hasTemp {
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprint(w, `{"error":{"message":"`+"`temperature` is deprecated for this model."+`"}}`)
+			return
+		}
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"lines\":[{\"n\":1,\"text\":\"PT: line 1\"}]}"},"finish_reason":"stop"}]}`)
+	}))
+	t.Cleanup(srv.Close)
+
+	c := &OpenAI{URL: srv.URL + "/v1", Model: "lab-no-temp"}
+	lines, err := c.Translate(context.Background(), job(1).Batch)
+	if err != nil || len(lines) != 1 || lines[0].Text != "PT: line 1" {
+		t.Fatalf("first call: lines=%+v err=%v", lines, err)
+	}
+	if calls != 2 || len(sawTemp) != 2 || !sawTemp[0] || sawTemp[1] {
+		t.Fatalf("first call: calls=%d sawTemp=%v", calls, sawTemp)
+	}
+
+	lines, err = c.Translate(context.Background(), job(1).Batch)
+	if err != nil || len(lines) != 1 || lines[0].Text != "PT: line 1" {
+		t.Fatalf("second call: lines=%+v err=%v", lines, err)
+	}
+	if calls != 3 || sawTemp[2] {
+		t.Fatalf("second call should omit temperature immediately: calls=%d sawTemp=%v", calls, sawTemp)
+	}
+}
+
+// An unrelated 400 error is not retried.
+func TestOpenAI_Unrelated400IsNotRetried(t *testing.T) {
+	var calls int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"error":{"message":"unknown model"}}`)
+	}))
+	t.Cleanup(srv.Close)
+
+	c := &OpenAI{URL: srv.URL + "/v1", Model: "nope"}
+	_, err := c.Translate(context.Background(), job(1).Batch)
+	if err == nil || KindOf(err) != KindRefused || calls != 1 {
+		t.Fatalf("calls=%d err=%v", calls, err)
 	}
 }

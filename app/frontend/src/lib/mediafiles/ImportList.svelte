@@ -6,7 +6,7 @@
 	import ImportFolderFiles from './ImportFolderFiles.svelte';
 	import { importKey } from './adopt-parts.ts';
 	import { canAdopt, fileName, score, sureName, type AdoptCandidate } from './organise.ts';
-	import { bannerTitle, folderParts, matchOptions, placeText, needsLook, pickedOf, statusLabel, type ImportView, type Named } from './import-view.ts';
+	import { bannerTitle, folderParts, matchOptions, placeText, needsLook, pickOwned, pickedOf, statusLabel, type ImportView, type Named } from './import-view.ts';
 	import { bytes } from '../core/format.ts';
 	import { to } from '../core/paths.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -82,6 +82,7 @@
 	}
 
 	function pillText(f: AdoptCandidate): string {
+		if (pickOwned(f, sel[f.folder], named)) return statusLabel('in_library', kind);
 		const label = statusLabel(f.status, kind);
 		return f.match && (f.status === 'matched' || (f.status === 'unsure' && !sureName(f))) ? `${label} · ${score(f.match.score)}` : label;
 	}
@@ -96,7 +97,7 @@
 {/snippet}
 
 {#snippet pill(f: AdoptCandidate)}
-	<span class="pill {f.status === 'matched' || f.status === 'version' ? 'ok' : needsLook(f) ? 'un' : 'off'}" title={serverWords(f.why) || undefined}>{pillText(f)}</span>
+	<span class="pill {f.status === 'matched' || f.status === 'version' || pickOwned(f, sel[f.folder], named) ? 'ok' : needsLook(f) ? 'un' : 'off'}" title={serverWords(f.why) || undefined}>{pillText(f)}</span>
 {/snippet}
 
 {#snippet titleLine(f: AdoptCandidate, big = false)}
@@ -120,7 +121,7 @@
 		{#if near[f.folder]}
 			<select class="pk" class:un={needsLook(f) && !ticked[f.folder]} value={sel[f.folder] ?? ''} title={now} aria-label={t('library.import.matchFor', { folder: f.folder })} onchange={(e) => choose(f, e.currentTarget)} data-testid="import-pick">
 				{#if !sel[f.folder]}<option value="" disabled>{t('library.import.nonePicked', { word: w })}</option>{/if}
-				{#each opts as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+				{#each opts as o (o.value)}<option value={o.value} disabled={o.off}>{o.label}</option>{/each}
 				<option value={LOOK}>{t('library.import.notThis')}</option>
 			</select>
 		{:else}
@@ -254,7 +255,7 @@
 
 	/* Rows: the Library's ledger, 54px a folder. */
 	.v-rows .row { display: grid; grid-template-columns: 28px 36px minmax(140px, 1.1fr) minmax(120px, 1fr) 128px minmax(200px, 260px); gap: 0 12px; align-items: center; padding-inline: 14px 12px; }
-	.v-rows .item { min-height: 54px; padding-block: 8px; box-sizing: border-box; }
+	.v-rows .item { min-height: 54px; padding-block: 8px; box-sizing: border-box; content-visibility: auto; contain-intrinsic-size: auto 48px; }
 	.v-rows .more { grid-column: 3 / -1; }
 	.v-rows .c-sub, .il:not(.v-rows) .c-sub { display: none; }
 	@container (max-width: 820px) {
@@ -265,7 +266,7 @@
 
 	/* Banners: the title's wide art set into the sheet, as in the Library. */
 	.v-banners .row { display: grid; grid-template-columns: 28px var(--bw) minmax(160px, 1fr) 128px minmax(200px, 250px); gap: 0 16px; align-items: center; padding-inline: 14px 16px; }
-	.v-banners .item { min-height: calc(var(--bw) / var(--bratio) + 16px); padding-block: 8px; box-sizing: border-box; }
+	.v-banners .item { min-height: calc(var(--bw) / var(--bratio) + 16px); padding-block: 8px; box-sizing: border-box; content-visibility: auto; contain-intrinsic-size: auto max(89px, calc(var(--bw) / var(--bratio))); }
 	.v-banners .item + .item::before { inset-inline-start: calc(var(--bw) + 58px); inset-inline-end: 16px; }
 	.c-st2 { display: none; }
 	.ban { display: block; min-width: 0; --banner-r: calc(12px * var(--radius-scale, 1)); border-radius: var(--r-card); box-shadow: 0 1px 2px rgb(20 24 40 / 12%), 0 10px 18px -12px rgb(20 24 40 / 50%); aspect-ratio: var(--bratio); background: var(--surface-2); overflow: hidden; }
@@ -310,7 +311,7 @@
 	}
 
 	/* Phone: each view stacks, and the picker gets the full width under the folder. */
-	.phone.v-rows .item { grid-template-columns: 22px 36px minmax(0, 1fr); grid-template-areas: 't p x' '. . s' '. . k' '. . m'; gap: 6px 10px; padding: 9px 12px; }
+	.phone.v-rows .item { grid-template-columns: 22px 36px minmax(0, 1fr); grid-template-areas: 't p x' '. . s' '. . k' '. . m'; gap: 6px 10px; padding: 9px 12px; contain-intrinsic-height: auto 128px; }
 	.phone.v-rows .item > .tk { grid-area: t; }
 	.phone.v-rows .item > .thumb { grid-area: p; }
 	.phone.v-rows .item > .tx { grid-area: x; }
@@ -322,7 +323,7 @@
 	.phone .pk { height: 40px; }
 	.phone.v-rows .tl b { white-space: normal; overflow-wrap: break-word; }
 	.phone .item + .item::before { inset-inline: 12px; }
-	.phone.v-banners .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: 'b b b' 't x s' '. k k'; gap: 8px 10px; padding: 0 12px 12px; min-height: 0; }
+	.phone.v-banners .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: 'b b b' 't x s' '. k k'; gap: 8px 10px; padding: 0 12px 12px; min-height: 0; contain-intrinsic-height: auto calc(100cqw / var(--bratio) + 130px); }
 	.phone.v-banners .item > .tk { grid-area: t; align-self: center; }
 	.phone.v-banners .item > .ban { grid-area: b; margin-inline: -12px; border-radius: 0; box-shadow: none; --banner-r: 0; }
 	.phone.v-banners .item > .tx { grid-area: x; }

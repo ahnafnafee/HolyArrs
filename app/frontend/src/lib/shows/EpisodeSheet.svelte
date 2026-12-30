@@ -6,7 +6,7 @@
 	import { availableEpisodeSlot } from '#lib/core/episodes.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
-	import { fileDetails, qualityBadges, saveHref } from '#lib/mediafiles/index.ts';
+	import { fileDetails, fileGone, fileHere, qualityBadges, saveClick, saveHref } from '#lib/mediafiles/index.ts';
 	import { SubtitlePanel, SubtitleChips, subtitleChips } from '#lib/subtitles/index.ts';
 	import type { TitleSubtitles } from '#lib/subtitles/index.ts';
 	import { HistoryLine as CompactRow, isRoutine, groupDownloads, FilePoints } from '#lib/downloads/index.ts';
@@ -31,7 +31,7 @@
 		keep_up_to_date?: boolean;
 		outside_order?: boolean;
 		dropped?: boolean;
-		slots: { id: number; version_id?: number; state: string; state_label: string; reason?: string; file_id?: number; other_folder?: boolean; file?: Record<string, any> | null; good_enough?: boolean; points?: number; good_enough_points?: number }[];
+		slots: { id: number; version_id?: number; state: string; state_label: string; reason?: string; file_id?: number; other_folder?: boolean; file_missing?: boolean; file?: Record<string, any> | null; good_enough?: boolean; points?: number; good_enough_points?: number }[];
 	};
 
 	let {
@@ -79,11 +79,14 @@
 	const slot = $derived(availableEpisodeSlot(ep?.slots ?? []));
 	const file = $derived(slot?.file ?? null);
 	// Shown only to someone who may save files; the server checks again.
-	const save = $derived(saveHref(titleId, file?.ID as number | undefined));
+	const save = $derived(fileHere(slot) ? saveHref(titleId, file?.ID as number | undefined) : '');
 	// Collapses the many slot states into the four the sheet styles.
+	const gone = $derived(fileGone(slot));
+	const held = $derived(['have', 'imported', 'in_library', 'kept'].includes(slot?.state ?? ''));
 	const tone = $derived.by(() => {
+		if (gone) return 'missing';
 		const st = slot?.state ?? '';
-		return ['have', 'imported', 'in_library', 'kept'].includes(st) ? 'have' : ['downloading', 'importing', 'searching'].includes(st) ? 'downloading' : st === 'failed' ? 'failed' : 'missing';
+		return held ? 'have' : ['downloading', 'importing', 'searching'].includes(st) ? 'downloading' : st === 'failed' ? 'failed' : 'missing';
 	});
 	const fileFacts = $derived.by(() => {
 		if (!file) return null;
@@ -104,20 +107,25 @@
 		};
 	});
 
-	// Reloads history and the synopsis each time the sheet opens on an episode.
+	// Starts clean each time the sheet opens on an episode. Kept apart from the reads below: a live update runs those again, and must not close or empty what is on screen.
+	$effect(() => {
+		if (!open || !ep) return;
+		keep = ep.keep_up_to_date !== false;
+		story = '';
+		events = [];
+		subs = null;
+		subsMore = false;
+	});
 	$effect(() => {
 		const e = ep;
 		if (!open || !e) return;
-		keep = e.keep_up_to_date !== false;
-		story = '';
-		events = [];
 		void api.get<{ events?: typeof events }>(`/events?episode=${e.id}&limit=20`).then((r) => (events = r.events ?? []), () => {});
 		if (tmdb && e.season != null)
 			void api
 				.get<{ episodes?: { number: number; overview?: string }[] }>(`/metadata/show/${encodeURIComponent(tmdb)}/seasons/${e.season}`)
 				.then((r) => (story = r.episodes?.find((x) => x.number === e.episode)?.overview ?? ''), () => {});
 	});
-	$effect(() => { if (open && ep && manage) { subs = null; subsMore = false; void loadSubs(); } });
+	$effect(() => { if (open && ep && manage) void loadSubs(); });
 
 	async function loadSubs() {
 		const id = ep?.id;
@@ -200,8 +208,8 @@
 
 			{#if tone !== 'have'}
 				<section class="es-status {tone}">
-					<span class="es-st-wrap"><span class="es-st"><span class="es-dot" aria-hidden="true"></span>{serverWords(slot?.state_label) ?? t('shows.sheet.missing')}</span>{#if manage && chosenWhy(slot)}<small class="es-why" data-testid="episode-chosen-why">{serverWords(chosenWhy(slot))}</small>{/if}</span>
-					{#if manage && slot && !slot.other_folder && tone !== 'downloading'}<button type="button" class="es-btn primary" disabled={busy === 'look'} onclick={look}><Icon name="search" size={15} />{t('shows.sheet.lookForIt')}</button>{/if}
+					<span class="es-st-wrap"><span class="es-st"><span class="es-dot" aria-hidden="true"></span>{gone ? t('mediafiles.state.missingFile') : (serverWords(slot?.state_label) ?? t('shows.sheet.missing'))}</span>{#if manage && chosenWhy(slot)}<small class="es-why" data-testid="episode-chosen-why">{serverWords(chosenWhy(slot))}</small>{/if}</span>
+					{#if manage && slot && !slot.other_folder && !(gone && file?.Protected) && tone !== 'downloading'}<button type="button" class="es-btn primary" disabled={busy === 'look'} onclick={look}><Icon name="search" size={15} />{t('shows.sheet.lookForIt')}</button>{/if}
 				</section>
 			{/if}
 
@@ -215,7 +223,7 @@
 					{/if}
 					{#if manage && slot}<FilePoints {titleId} slotId={slot.id} />{/if}
 					<p class="es-name" title={fileFacts.name}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span>{fileFacts.name}</span></p>
-					{#if save}<p><a class="es-btn" href={save} download data-testid="episode-save"><Icon name="download" size={15} />{t('shows.sheet.saveToDevice')}</a></p>{/if}
+					{#if save}<p><a class="es-btn" href={save} download onclick={saveClick} data-testid="episode-save"><Icon name="download" size={15} />{t('shows.sheet.saveToDevice')}</a></p>{/if}
 				</article>
 			{/if}
 
@@ -253,7 +261,7 @@
 
 <style>
 	.es { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-	.es-chip { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: rgb(0 0 0 / 45%); color: #fff; font: 600 12.5px/1 var(--font-ui); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+	.es-chip { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 7px; background: rgb(0 0 0 / 45%); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.es-chip .es-dot { background: var(--ok); }
 	.es-subs :global(.card) { padding: 0; background: none; box-shadow: none; border: 0; }
 	.es-subs { position: relative; display: grid; gap: 16px; padding-top: 34px; }
@@ -296,8 +304,7 @@
 	.es-file p { margin: 0; }
 	.es-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 	.es-badges b { margin-right: 4px; font: 700 15px/1.2 var(--font-ui); }
-	.es-badge, .es-lang { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); color: var(--text-muted); font: 700 11px/1 var(--font-ui); letter-spacing: .03em; }
-	.es-lang { border-radius: calc(99px * var(--radius-scale, 1)); }
+	.es-badge, .es-lang { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); color: var(--text-muted); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.es-q { font: 600 14px/1 var(--font-ui); }
 	.es-meta { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.es-details { margin: 0; font: 500 12.5px/1.4 var(--font-ui); }

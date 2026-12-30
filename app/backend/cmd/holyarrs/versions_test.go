@@ -73,7 +73,6 @@ func TestVersionsAPI(t *testing.T) {
 		t.Fatalf("edit %s", b)
 	}
 	lbDo(t, "PUT", base+"/999", `{"label":"y"}`, 404)
-	lbDo(t, "DELETE", base+"/"+lbItoa(tv.Versions[0].ID), "", 409) // the main one stays
 	lbDo(t, "DELETE", base+"/"+lbItoa(v.ID), "", 204)
 	lbDo(t, "DELETE", base+"/"+lbItoa(v.ID), "", 404)
 	var got TitleView
@@ -81,4 +80,7 @@ func TestVersionsAPI(t *testing.T) {
 	if len(got.Versions) != 2 || len(got.Slots) != 2 {
 		t.Fatalf("after remove %+v", got)
 	}
+	// The only Version left stays.
+	lbDo(t, "DELETE", base+"/"+lbItoa(tv.Versions[1].ID), "", 204)
+	lbDo(t, "DELETE", base+"/"+lbItoa(tv.Versions[0].ID), "", 409)
 }

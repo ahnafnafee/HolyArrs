@@ -58,8 +58,8 @@
 							<span class="sx-ri" class:w={known && d.same} aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c2.5 2.3 2.5 13.7 0 16M12 4c-2.5 2.3-2.5 13.7 0 16" /></svg></span>
 							<div class="sx-tx">
 								<b>{t('health.ip.title')}</b>
-								<small>HolyArrs {ownText} &middot; {d.name} {known ? d.ips.join(', ') : 'not reported yet'}{#if known} ({d.same ? 'same' : 'different'}){/if}</small>
-								{#if known}<small class:am={d.same}>{d.same ? t('health.ip.same') : 'Downloads go through a different address than HolyArrs. Your VPN looks on.'}</small>{:else}<small>Shows once the Downloader reaches trackers or peers.</small>{/if}
+								<small>HolyArrs {ownText} &middot; {d.name} {known ? d.ips.join(', ') : t('health.ip.notReported')}{#if known}{' ('}{d.same ? t('health.ip.sameWord') : t('health.ip.differentWord')}){/if}</small>
+								{#if known}<small class:am={d.same}>{d.same ? t('health.ip.same') : t('health.ip.vpnOn')}</small>{:else}<small>{t('health.ip.showsOnce')}</small>{/if}
 							</div>
 						</div>
 					{:else}
@@ -69,7 +69,7 @@
 						</div>
 					{/each}
 				{/if}
-				<div class="sx-row">
+				<div class="sx-row wrap">
 					<label class="sx-tx" for="ip-setting"><b>{t('health.ip.setting')}</b></label>
 					<span class="sx-ac"><select id="ip-setting" class="sel" value={view.setting} disabled={busy} onchange={(e) => save(e.currentTarget.value)}>
 						<option value="show">{t('health.ip.show')}</option>
@@ -84,6 +84,7 @@
 {/if}
 
 <style>
+	label.sx-tx { flex-basis: auto; }
 	.sel { height: 34px; max-width: 100%; padding: 0 10px; border: 0; border-radius: calc(10px * var(--radius-scale, 1)); background: var(--surface-3); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
 	.sel:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .sel { height: 40px; } }

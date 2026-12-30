@@ -24,7 +24,7 @@
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { artGone, lightOnDark } from './art-check.ts';
-	import { arrivedHead, attention, setupBlocker, tilesSettled, welcomeRows, downloadMoved, downloadingNow, fallbackRows, homeDownloadsURL, homeStrip, n, upCard, type HomeAnswer, type HomeCard, type HomeRow } from './home.ts';
+	import { arrivedHead, arrivedTitle, attention, setupBlocker, tilesSettled, welcomeRows, downloadMoved, downloadingNow, fallbackRows, homeDownloadsURL, homeStrip, n, upCard, type HomeAnswer, type HomeCard, type HomeRow } from './home.ts';
 	import { localDay } from './home-line.ts';
 	import { MetadataNotice, checkMetadata, detailPath, remember } from '#lib/metadata/index.ts';
 	import { headPath, newPath, ymd, type HeadAnswer, type NewAnswer } from '#lib/discover/index.ts';
@@ -394,7 +394,7 @@
 			{#if overview.showSystem && overview.showOverview && loaded && !(failed && !home)}
 				<SegmentedControl options={[{ value: 'home', label: t('home.home'), icon: 'home' }, { value: 'system', label: t('home.system'), icon: 'gauge' }]} bind:value={overview.board} label={t('home.showOnHome')} testid="home-switch" announce={(l) => t('home.showing', { name: l })} />
 			{/if}
-			<p class="note" class:pending={!settled} class:hold={overview.showSystem && overview.showOverview}>
+			<p class="note" class:pending={!settled && overview.shown === 'system'} class:hold={overview.showSystem && overview.showOverview}>
 				{#if failed && !home}{:else if overview.shown === 'system'}{#if disk.sysNote}<span class="dot {attentionView.worst}" aria-hidden="true"></span>{disk.sysNote}{/if}{/if}
 			</p>
 			<div class="acts">
@@ -443,16 +443,17 @@
 			{#if cls !== 'big'}
 				{@render picSlide(p, cls, tall)}
 			{:else}
-				{@const cards = [p.c, ...overview.recentArrived.filter((c) => c.title_id !== p.c.title_id && (c.backdrop || c.poster) && !overview.badPic.has(c.title_id))].slice(0, 5)}
-				{@const at = slideAt % cards.length}
-				<div class="slides big" role="group" aria-roledescription="carousel" onpointerdown={(e) => (swipeFrom = e.clientX)} onpointerup={(e) => swipeEnd(e, cards.length)}>
+				{@const arrivals = overview.recentArrived.filter((c) => c.title_id !== p.c.title_id && (c.backdrop || c.poster) && !overview.badPic.has(c.title_id)).slice(0, 4)}
+				{@const slides = [p, ...arrivals.map((c) => ({ c, label: arrivedTitle(c.at ? Date.parse(c.at) : undefined, now.getTime()) }))]}
+				{@const at = slideAt % slides.length}
+				<div class="slides big" role="group" aria-roledescription={t('home.carousel')} onpointerdown={(e) => (swipeFrom = e.clientX)} onpointerup={(e) => swipeEnd(e, slides.length)}>
 					<div class="track" style:--dir={slideDir}>
-						{#each cards as c, i (c.title_id)}<div class="slide" class:on={i === at} class:in={i === at && slideFrom >= 0} class:out={i === slideFrom && i !== at} inert={i !== at}>{@render picSlide({ c, label: p.label }, 'big', false)}</div>{/each}
+						{#each slides as slide, i (slide.c.title_id)}<div class="slide" class:on={i === at} class:in={i === at && slideFrom >= 0} class:out={i === slideFrom && i !== at} inert={i !== at}>{@render picSlide(slide, 'big', false)}</div>{/each}
 					</div>
-					{#if cards.length > 1}
-						<button type="button" class="ar pv" aria-label="Previous" onclick={() => step(-1, cards.length)}><Icon name="chevronLeft" size={20} /></button>
-						<button type="button" class="ar nx" aria-label="Next" onclick={() => step(1, cards.length)}><Icon name="chevronRight" size={20} /></button>
-						<div class="bars">{#each cards as c, i (c.title_id)}<button type="button" class:on={i === at} aria-label={c.name} aria-current={i === at || undefined} onclick={() => show(i, i > at ? 1 : -1)}><i onanimationend={() => step(1, cards.length)}></i></button>{/each}</div>
+					{#if slides.length > 1}
+						<button type="button" class="ar pv" aria-label={t('music.previous')} onclick={() => step(-1, slides.length)}><Icon name="chevronLeft" size={20} /></button>
+						<button type="button" class="ar nx" aria-label={t('music.next')} onclick={() => step(1, slides.length)}><Icon name="chevronRight" size={20} /></button>
+						<div class="bars">{#each slides as { c }, i (c.title_id)}<button type="button" class:on={i === at} aria-label={c.name} aria-current={i === at || undefined} onclick={() => show(i, i > at ? 1 : -1)}><i onanimationend={() => step(1, slides.length)}></i></button>{/each}</div>
 					{/if}
 				</div>
 			{/if}
@@ -687,7 +688,7 @@
 	.up-in { font: 600 12px / 1.3 var(--font-ui); color: var(--accent-text); font-variant-numeric: tabular-nums; }
 	.up-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.up-name b { min-width: 0; font: 600 14px / 1.35 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.up-tag { flex: none; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--radius-scale, 1)); font: 500 12px / 1.45 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.up-tag { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line-strong); color: var(--text-muted);  height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); font-variant-numeric: tabular-nums; }
 	.up-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font: var(--t-footnote); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.boxed { display: block; --gutter: 18px; padding: 18px var(--gutter) 4px; border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	/* The same card width and gap as Coming up: the row inside the box, less its padding. */

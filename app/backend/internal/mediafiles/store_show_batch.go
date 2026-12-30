@@ -15,6 +15,7 @@ type ShowSeasonRow struct {
 	TitleID      int64
 	Number       int
 	Name         string
+	OtherNames   []SeasonWord
 	KeepUpToDate bool
 	Dropped      bool
 }
@@ -27,6 +28,7 @@ type ShowEpisodeRow struct {
 	KeepUpToDate bool
 	SlotState    string
 	HasFile      bool
+	FileGone     bool
 	LastReason   string
 }
 
@@ -39,7 +41,7 @@ func ShowSeasonRows(ctx context.Context, db database.Lister, titleIDs []int64) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := db.QueryContext(ctx, `SELECT id, title_id, number, name, keep_up_to_date, dropped_at
+	rows, err := db.QueryContext(ctx, `SELECT id, title_id, number, name, other_names, keep_up_to_date, dropped_at
 		FROM parts WHERE kind = 'season' AND title_id IN (SELECT value FROM json_each(?)) ORDER BY title_id, number`, string(idsJSON))
 	if err != nil {
 		return nil, err
@@ -50,13 +52,15 @@ func ShowSeasonRows(ctx context.Context, db database.Lister, titleIDs []int64) (
 		var r ShowSeasonRow
 		var num sql.NullInt64
 		var dropped sql.NullString
-		if err := rows.Scan(&r.ID, &r.TitleID, &num, &r.Name, &r.KeepUpToDate, &dropped); err != nil {
+		var others string
+		if err := rows.Scan(&r.ID, &r.TitleID, &num, &r.Name, &others, &r.KeepUpToDate, &dropped); err != nil {
 			return nil, err
 		}
 		if num.Valid {
 			r.Number = int(num.Int64)
 		}
 		r.Dropped = dropped.Valid
+		_ = json.Unmarshal([]byte(others), &r.OtherNames)
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -70,11 +74,13 @@ const showEpisodeRowsSQL = `WITH main_versions AS MATERIALIZED (
 	FROM titles t WHERE t.id IN (SELECT value FROM json_each(?))
 )
 SELECT i.part_id, i.air_date, COALESCE(i.air_day, ''), i.keep_up_to_date,
-	COALESCE(s.state, ''), s.file_id IS NOT NULL, COALESCE(s.last_reason, '')
+	COALESCE(s.state, ''), COALESCE(f.state = 'present', 0), COALESCE(s.last_reason, ''),
+	COALESCE(f.state = 'missing', 0)
 FROM main_versions m
 JOIN parts p ON p.title_id = m.title_id AND p.kind = 'season'
 JOIN items i ON i.part_id = p.id
-LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = m.version_id`
+LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = m.version_id
+LEFT JOIN files f ON f.id = s.file_id`
 
 // ShowEpisodeRows reads episodes and their main-version slot states for the given show title IDs in one query.
 func ShowEpisodeRows(ctx context.Context, db database.Lister, titleIDs []int64) ([]ShowEpisodeRow, error) {
@@ -93,7 +99,7 @@ func ShowEpisodeRows(ctx context.Context, db database.Lister, titleIDs []int64) 
 	var out []ShowEpisodeRow
 	for rows.Next() {
 		var r ShowEpisodeRow
-		if err := rows.Scan(&r.PartID, &r.AirDate, &r.AirDay, &r.KeepUpToDate, &r.SlotState, &r.HasFile, &r.LastReason); err != nil {
+		if err := rows.Scan(&r.PartID, &r.AirDate, &r.AirDay, &r.KeepUpToDate, &r.SlotState, &r.HasFile, &r.LastReason, &r.FileGone); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

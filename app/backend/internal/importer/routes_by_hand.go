@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -18,6 +19,9 @@ type Deps struct {
 	// PluginFolders are the folders the owner granted a plugin; a plugin may
 	// scan, browse and import only inside them. Nil grants none.
 	PluginFolders func(plugin string) []string
+	// OnImported runs for a download once files placed by hand leave nothing
+	// of it waiting; nil for none.
+	OnImported func(ctx context.Context, downloadID int64)
 }
 
 // Handlers serve Import files by hand: scan a folder for
@@ -38,7 +42,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 }
 
 func (h *Handlers) byHandImporter() *Importer {
-	return &Importer{Store: h.Store, SavePath: h.SavePath, Live: h.Live}
+	return &Importer{Store: h.Store, SavePath: h.SavePath, Live: h.Live, OnImported: h.OnImported}
 }
 
 func (h *Handlers) scanByHand(w http.ResponseWriter, r *http.Request) {

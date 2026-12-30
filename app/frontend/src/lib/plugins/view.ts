@@ -22,11 +22,11 @@ export function pluginState(p: Plugin): PluginState {
 }
 
 /** Whether Start is offered for an off plugin: the owner stopped it, it exited on its own (a retry, for example
- * after its settings are corrected), or the owner allowed it to run without the missing lock. */
+ * after its settings are corrected), an older version refused its limits, or the owner allowed it to run without the missing lock. */
 export function canStart(p: Plugin, ov: PluginOverview | null): boolean {
 	const reason = p.disabled_reason;
 	return !reason || reason === 'stopped by the owner' || reason === 'signed out by the owner'
-		|| reason === 'stopped on its own' || reason.startsWith('stopped on its own (')
+		|| reason === 'stopped on its own' || reason.startsWith('stopped on its own (') || reason.startsWith('plugin resources refused')
 		|| (!!ov?.allow_no_file_lock && reason.includes('(Landlock)'))
 		|| (!!ov?.allow_no_net_lock && reason.includes('(seccomp user-notify)'));
 }
@@ -72,6 +72,7 @@ export function noLockNotice(reason: PluginOverview['file_lock_reason']): string
 export function netLockNotice(reason: PluginOverview['net_lock_reason']): string {
 	if (reason === 'blocked') return t('plugins.netLockBlocked');
 	if (reason === 'turned_off') return t('plugins.netLockTurnedOff');
+	if (reason === 'check_failed') return t('plugins.netLockCheckFailed');
 	return t('plugins.netLockOldKernel');
 }
 
@@ -449,6 +450,16 @@ export function devPicture(login: string): string {
 	// The project itself always shows its own logo.
 	if (login.trim().toLowerCase() === 'holyarrs') return toOwn('/brand/mark-color.svg');
 	return isLogin(login) ? toOwn(`/api/v1/plugin-images/images/avatars/${login}-64.webp`) : '';
+}
+
+/** Somebody else's contact as shown: '' when it leads to HolyArrs (our address, our site or our GitHub page). */
+export function theirContact(contact = ''): string {
+	return /(@|\/\/)([^/]*\.)?holyarrs\.com\.?([/:?#]|$)|\/\/(www\.)?github\.com\/holyarrs([/?#]|$)/i.test(contact) ? '' : contact;
+}
+
+/** Which modes a theme has, for its sun and moon mark; undefined when its file is not known. */
+export function themeModes(f?: { light?: unknown; dark?: unknown }): 'both' | 'dark' | 'light' | undefined {
+	return f?.light && f.dark ? 'both' : f?.light ? 'light' : f?.dark ? 'dark' : undefined;
 }
 
 /** A required folder has no path yet: the server refuses to start it, so Start waits too. */

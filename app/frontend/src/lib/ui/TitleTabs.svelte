@@ -75,8 +75,8 @@
 	button.on { border-bottom-color: var(--text); }
 	button:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	.count { color: var(--text-muted); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-	/* Amber, not red: something needs a look, nothing is broken for good. */
-	.alert { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--wait) 18%, transparent); color: var(--wait-text); font: 700 11px/1 var(--font-ui); white-space: nowrap; }
+	/* Failed downloads and imports: the red History uses for them. */
+	.alert { display: inline-flex; align-items: center; background: color-mix(in srgb, var(--fail) 18%, transparent); color: var(--fail-text); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	@media (pointer: coarse) { button { height: 44px; } }
 	/* Phones: the row stays under the top bar while the page scrolls. */
 	@media (max-width: 767px) {

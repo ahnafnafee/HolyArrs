@@ -68,6 +68,35 @@ func TestPackOldRewritesPlainRowsAndKeepsThemReadable(t *testing.T) {
 	}
 }
 
+// An answer saved again between the pass reading it and writing it back stays:
+// the trigger saves wiki|b anew while wiki|a is written.
+func TestPackOldKeepsAnswerSavedMeanwhile(t *testing.T) {
+	c, s := usageCache(t)
+	ctx, now := context.Background(), time.Now()
+	fetched, expires := database.FormatTime(now.Add(-time.Hour)), database.FormatTime(now.Add(time.Hour))
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		for _, k := range []string{"wiki|a", "wiki|b"} {
+			if _, err := tx.Exec("INSERT INTO lookup_cache (key, body, fetched_at, expires_at) VALUES (?, ?, ?, ?)", k, big(1500), fetched, expires); err != nil {
+				return err
+			}
+		}
+		_, err := tx.Exec(`CREATE TRIGGER save_meanwhile AFTER UPDATE ON lookup_cache WHEN new.key = 'wiki|a' BEGIN
+			UPDATE lookup_cache SET body = CAST('new' AS BLOB), fetched_at = '` + database.FormatTime(now) + `' WHERE key = 'wiki|b'; END`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := c.PackOld(ctx, 10); err != nil || n != 1 {
+		t.Fatalf("PackOld = %d, %v; want only wiki|a packed", n, err)
+	}
+	if got, ok, err := c.Get(ctx, "wiki|a", now); err != nil || !ok || !bytes.Equal(got, big(1500)) {
+		t.Fatalf("wiki|a no longer reads back: ok=%v err=%v", ok, err)
+	}
+	if got, ok, err := c.Get(ctx, "wiki|b", now); err != nil || !ok || string(got) != "new" {
+		t.Fatalf("the newer answer was overwritten: ok=%v err=%v, %d bytes", ok, err, len(got))
+	}
+}
+
 func TestUsageClearAndCap(t *testing.T) {
 	c, _ := usageCache(t)
 	ctx := context.Background()
@@ -117,4 +146,44 @@ func mustUsage(t *testing.T, c LookupCache) []CacheUse {
 		t.Fatal(err)
 	}
 	return u
+}
+
+// Grouping the table itself copies every kept answer into the sort (#2397).
+func TestUsageWorksOutSizesBeforeGrouping(t *testing.T) {
+	c, s := usageCache(t)
+	ctx, now := context.Background(), time.Now()
+	for _, k := range []string{"details|1", "details|2|x", "wiki|é", "|none", "plain", "other|1"} {
+		if err := c.Put(ctx, k, []byte("12345"), now, now.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := map[string]CacheUse{
+		"details": {"details", 2, 30}, "wiki": {"wiki", 1, 11}, "": {"", 1, 10}, "other": {"other", 2, 22},
+	}
+	got := mustUsage(t, c)
+	if len(got) != len(want) {
+		t.Fatalf("usage = %+v", got)
+	}
+	for _, u := range got {
+		if u != want[u.Kind] {
+			t.Errorf("%q = %+v, want %+v", u.Kind, u, want[u.Kind])
+		}
+	}
+	rows, err := s.Read().QueryContext(ctx, "EXPLAIN QUERY PLAN "+lookupCacheUsageSQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan string
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+			t.Fatal(err)
+		}
+		plan += detail + "\n"
+	}
+	if err := rows.Err(); err != nil || !strings.Contains(plan, "MATERIALIZE") {
+		t.Fatalf("sizes are not worked out first (%v):\n%s", err, plan)
+	}
 }

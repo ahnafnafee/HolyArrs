@@ -147,16 +147,18 @@ func TestMoveSameNameFolderWithOnlyTrailerStaysWanted(t *testing.T) {
 	wantedWithAttention(t, l)
 }
 
-// failOnce fails the first lookup of one movie, as a lookup timing out.
+// failOnce fails the first two lookups of one movie, as a lookup timing
+// out: the move asks once to tell a removed movie from a failing server,
+// and the adoption asks again.
 type failOnce struct {
 	metadata.Provider
 	id     string
-	failed bool
+	failed int
 }
 
 func (f *failOnce) Movie(ctx context.Context, id string) (metadata.Movie, error) {
-	if id == f.id && !f.failed {
-		f.failed = true
+	if id == f.id && f.failed < 2 {
+		f.failed++
 		return metadata.Movie{}, errors.New("lookup timed out")
 	}
 	return f.Provider.Movie(ctx, id)

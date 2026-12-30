@@ -51,7 +51,13 @@ type Handlers struct {
 	// answers 503.
 	Notify func(ctx context.Context, plugin, subject, text string) error
 
+	// Viewer remembers who opens a page with r, and answers for each file the
+	// page loads who they are now; false once they are no longer signed in. nil
+	// opens no page.
+	Viewer func(r *http.Request) func() (webserver.Caller, bool)
+
 	pageToks *streams
+	large    chan struct{} // one place for each large answer being read
 	// Access is who the owner let open a page besides themselves.
 	Access func(plugin, page string) (who string, kids bool)
 	// Pinned is the pages the owner put in the sidebar, by plugin id and page
@@ -62,14 +68,23 @@ type Handlers struct {
 	notified notifyLimit
 }
 
+// PathPrefix starts every route a plugin calls. The app-wide body limit skips
+// them, so each one checks the plugin first and then sets its own limit.
+const PathPrefix = "/api/v1/plugin-hooks/"
+
 const (
 	pollWait  = 25 * time.Second
 	answerMax = 20 << 20
+	// Reading an answer takes several times its size in memory, so only
+	// largeAtOnce answers over largeFrom are read at the same time.
+	largeFrom   = 256 << 10
+	largeAtOnce = 4
 )
 
 // Routes registers the hook routes.
 func (h *Handlers) Routes(m *http.ServeMux) {
 	h.pageToks = newStreams()
+	h.large = make(chan struct{}, largeAtOnce)
 	// Plugin side: called with a plugin token only.
 	m.HandleFunc("GET /api/v1/plugin-hooks/downloader", h.next(Downloader))
 	m.HandleFunc("POST /api/v1/plugin-hooks/downloader", h.answer(Downloader))
@@ -180,7 +195,14 @@ func (h *Handlers) answer(hook string) http.HandlerFunc {
 			Job string `json:"job"`
 			Answer
 		}
-		if err := json.NewDecoder(io.LimitReader(r.Body, answerMax)).Decode(&in); err != nil || in.Job == "" {
+		body := &turnReader{r: http.MaxBytesReader(w, r.Body, answerMax), free: largeFrom, turns: h.large, ctx: r.Context()}
+		defer body.done()
+		err := json.NewDecoder(body).Decode(&in)
+		if big := (*http.MaxBytesError)(nil); errors.As(err, &big) {
+			webserver.Fail(w, http.StatusRequestEntityTooLarge, "the answer is too large")
+			return
+		}
+		if err != nil || in.Job == "" {
 			webserver.Fail(w, http.StatusBadRequest, `send {"job": "...", "data": ...} or {"job": "...", "error": "..."}`)
 			return
 		}
@@ -189,6 +211,42 @@ func (h *Handlers) answer(hook string) http.HandlerFunc {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// turnReader reads the first free bytes at once and waits for its turn before
+// it reads more, so small answers never wait for large ones.
+type turnReader struct {
+	r     io.Reader
+	free  int
+	turns chan struct{}
+	ctx   context.Context
+	mine  bool
+}
+
+func (t *turnReader) Read(p []byte) (int, error) {
+	if t.mine {
+		return t.r.Read(p)
+	}
+	if t.free > 0 {
+		n, err := t.r.Read(p[:min(len(p), t.free)])
+		t.free -= n
+		return n, err
+	}
+	select {
+	case t.turns <- struct{}{}:
+		t.mine = true
+		return t.r.Read(p)
+	case <-t.ctx.Done():
+		return 0, t.ctx.Err()
+	}
+}
+
+// done gives the turn to the next large answer.
+func (t *turnReader) done() {
+	if t.mine {
+		t.mine = false
+		<-t.turns
 	}
 }
 
@@ -287,8 +345,12 @@ func (h *Handlers) stream(w http.ResponseWriter, r *http.Request) {
 // short-lived and names one file by id; every request checks again that the
 // plugin still holds media.stream and the file is still in its folders.
 func (h *Handlers) streamFile(w http.ResponseWriter, r *http.Request) {
-	pl, ref, ok := h.Reg.streams.open(r.PathValue("token"))
-	fid, _ := strconv.ParseInt(ref, 10, 64)
+	at, ok := h.Reg.streams.open(r.PathValue("token"))
+	pl := at.plugin
+	fid, _ := strconv.ParseInt(at.ref, 10, 64)
+	if who, _ := webserver.From(r.Context()); at.person != 0 && at.person != who.UserID {
+		ok = false
+	}
 	if !ok || fid <= 0 || h.StreamFile == nil || !h.Reg.granted(pl, "media.stream") || !mediaFetch(r) || !streamViewer(r) {
 		webserver.Fail(w, http.StatusNotFound, "this link has ended")
 		return

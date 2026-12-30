@@ -1,6 +1,7 @@
 package mediafiles
 
 import (
+	"slices"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -189,17 +190,59 @@ type Part struct {
 	UserRemoved    bool     `db:"user_removed"`
 	UserIncluded   bool     `db:"user_included"` // a person asked for it, past the album kinds and statuses
 	Disambiguation *string  `db:"disambiguation"`
+	// OtherNames are the names a person says Releases give this season.
+	OtherNames []SeasonWord `db:"other_names,json"`
+}
+
+// EpisodeAlias is what another provider numbers one episode here. When it
+// lists the episode as several parts, Episode is the first part's number and
+// Through the last one's: only all of them together are the episode, as half
+// of it is not. The zero value is no alias.
+type EpisodeAlias struct {
+	Season  int `json:"season"`
+	Episode int `json:"episode"`
+	Through int `json:"through,omitempty"`
+}
+
+func (a EpisodeAlias) last() int { return max(a.Episode, a.Through) }
+
+// Has says the number is the alias, or one of its parts.
+func (a EpisodeAlias) Has(season, episode int) bool {
+	return a.Episode > 0 && a.Season == season && episode >= a.Episode && episode <= a.last()
+}
+
+// heldBy says a release that names these episodes of a season names all of
+// the alias.
+func (a EpisodeAlias) heldBy(season int, episodes []int) bool {
+	if a.Episode <= 0 || a.Season != season {
+		return false
+	}
+	for n := a.Episode; n <= a.last(); n++ {
+		if !slices.Contains(episodes, n) {
+			return false
+		}
+	}
+	return true
 }
 
 // Numbers locates an Item inside its Title.
 type Numbers struct {
-	Season     *int `json:"season,omitempty"`
-	Episode    *int `json:"episode,omitempty"`
-	Absolute   *int `json:"absolute,omitempty"`
-	AltSeason  *int `json:"alt_season,omitempty"`
-	AltEpisode *int `json:"alt_episode,omitempty"`
-	Disc       *int `json:"disc,omitempty"`
-	Track      *int `json:"track,omitempty"`
+	Season     *int          `json:"season,omitempty"`
+	Episode    *int          `json:"episode,omitempty"`
+	Absolute   *int          `json:"absolute,omitempty"`
+	AltSeason  *int          `json:"alt_season,omitempty"`
+	AltEpisode *int          `json:"alt_episode,omitempty"`
+	Alias      *EpisodeAlias `json:"alias,omitempty"`
+	Disc       *int          `json:"disc,omitempty"`
+	Track      *int          `json:"track,omitempty"`
+}
+
+// OtherNumber is the Alias, or its zero value when there is none.
+func (n Numbers) OtherNumber() EpisodeAlias {
+	if n.Alias == nil {
+		return EpisodeAlias{}
+	}
+	return *n.Alias
 }
 
 // Item is the smallest wanted unit. A movie is its own single Item.
@@ -302,12 +345,15 @@ type PlanStep struct {
 	// (a path pair with "Place a link" on).
 	Symlink        bool     `json:"symlink,omitempty"`
 	ReplacesFileID *int64   `json:"replaces_file_id,omitempty"`
+	ReplacesMore   []int64  `json:"replaces_more,omitempty"` // other files it replaces (two single episodes by one of both)
 	Confidence     float64  `json:"confidence"`
 	Why            []string `json:"why"`
 	// Unmatched marks a video the show has no episode for (a pack with more
 	// episodes than the show lists): the download stays until a person
 	// decides, as nothing else holds it (#2571).
 	Unmatched bool `json:"unmatched,omitempty"`
+	// Unread marks a music file whose track HolyArrs could not tell.
+	Unread bool `json:"unread,omitempty"`
 }
 
 // PlaceResult is the outcome for one file of an Import.

@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,7 +15,7 @@ import (
 
 // a SABnzbd or qBittorrent read with a typed key arrives at the typed
 // address with that key, may reach the local network when that address is
-// local, and is not paused; one with no kept key stays paused.
+// local, and stays paused; one with no kept key has none.
 func TestImportedDownloaderCarriesTypedKey(t *testing.T) {
 	l := newMoveLab(t)
 	ctx := context.Background()
@@ -37,6 +38,15 @@ func TestImportedDownloaderCarriesTypedKey(t *testing.T) {
 		{Key: "downloader:qbit", Name: "qBittorrent", Downloader: &DownloaderPlan{Adapter: "qbittorrent", URL: "http://10.0.0.5:8090", Username: "admin"}},
 		{Key: "downloader:other", Name: "Other SAB", Downloader: &DownloaderPlan{Adapter: "sabnzbd", URL: "http://192.168.1.21:8080"}},
 	}
+	// The preview says what the import will do: paused, and the kept secret.
+	r.dry = true
+	for i, want := range []string{"keeps the key you typed", "keeps the password you typed", ""} {
+		got, why := r.one(GroupDownloaders, items[i])
+		if got != ResCreate || !strings.Contains(why, "paused until you check and resume it") || !strings.Contains(why, want) || (want == "" && strings.Contains(why, "you typed")) {
+			t.Fatalf("preview %s: %s %q", items[i].Name, got, why)
+		}
+	}
+	r.dry = false
 	for _, it := range items {
 		if got, why := r.one(GroupDownloaders, it); got != ResCreated {
 			t.Fatalf("%s %s: %s", it.Name, got, why)
@@ -62,7 +72,7 @@ func TestImportedDownloaderCarriesTypedKey(t *testing.T) {
 		if got, _ := v.Get(ctx, *ref); got != want {
 			t.Fatalf("%s holds another key", name)
 		}
-		if state == "disabled" || local != on {
+		if state != "disabled" || local != on {
 			t.Fatalf("%s: state %s local %v", name, state, local)
 		}
 	}

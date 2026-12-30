@@ -73,7 +73,7 @@ func (a *Aria2) SetSpeedLimit(ctx context.Context, down, up int64) error {
 	if err != nil {
 		return err
 	}
-	dirs, err := a.ourDirs(ctx)
+	dirs, err := a.ourDirs(ctx, "")
 	if err != nil {
 		return err
 	}
@@ -147,7 +147,7 @@ func (a *Aria2) Status(ctx context.Context) (ClientStatus, error) {
 	if err != nil {
 		return ClientStatus{}, err
 	}
-	dirs, err := a.ourDirs(ctx)
+	dirs, err := a.ourDirs(ctx, "")
 	if err != nil {
 		return ClientStatus{}, err
 	}
@@ -173,7 +173,7 @@ func (a *Aria2) everyOwn(ctx context.Context, method, fine string, want func(a2S
 	if err != nil {
 		return err
 	}
-	dirs, err := a.ourDirs(ctx)
+	dirs, err := a.ourDirs(ctx, "")
 	if err != nil {
 		return err
 	}
@@ -209,7 +209,7 @@ func (a *Aria2) ownJob(ctx context.Context, id string) (a2Status, []a2Status, er
 	}
 	var dirs []string
 	if a.Category != "" {
-		if dirs, err = a.ourDirs(ctx); err != nil {
+		if dirs, err = a.ourDirs(ctx, s.InfoHash); err != nil {
 			return a2Status{}, nil, err
 		}
 		if !owns(s, dirs) {
@@ -277,7 +277,7 @@ func (a *Aria2) deleteTarget(ctx context.Context, s a2Status, rows []a2Status, d
 		}
 	}
 	return safeDeleteTarget(deleteAsk{client: "aria2", content: c, name: name, others: others, pathMap: a.PathMap,
-		saveRoot: a.SaveRoot, cats: append([]string{a.Category}, a.Others...)}, keep)
+		saveRoot: a.SaveRoot, cats: oursFor(ctx, a.SentWith, s.InfoHash, a.Category, a.Others)}, keep)
 }
 
 // adopted says why a job's files may have been on disk before aria2 took it,

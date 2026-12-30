@@ -137,7 +137,7 @@ test('the tabs fit on a phone in every language, right to left too', async () =>
 		const buttons = [...el.querySelectorAll('button')];
 		const bad: string[] = [];
 		for (const [l, ws] of Object.entries(words)) {
-			document.documentElement.dir = ['ar', 'fa', 'he'].includes(l) ? 'rtl' : 'ltr';
+			document.documentElement.dir = ['ar', 'fa', 'he', 'ur', 'ps', 'ckb', 'sd'].includes(l) ? 'rtl' : 'ltr';
 			buttons.forEach((b, i) => (b.textContent = `${ws[i]} (12)`));
 			buttons.forEach((b) => { if (b.scrollWidth > b.clientWidth + 1) bad.push(`${l}: ${b.textContent}`); });
 		}
@@ -145,4 +145,24 @@ test('the tabs fit on a phone in every language, right to left too', async () =>
 		return bad;
 	}, words);
 	expect(wide).toEqual([]);
+});
+
+test('on this page the editor sits in the middle of the screen, on a phone and on a desktop', async () => {
+	for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+		await page.setViewportSize(size);
+		const sheet = await openEditor();
+		// Centred beside the page's scrollbar lane: equal margins on both sides and on the top and bottom, inside the window.
+		const box = (await sheet.boundingBox())!;
+		expect(box.x).toBeGreaterThanOrEqual(0);
+		expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+		expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+		const m = await sheet.evaluate((el) => { const cs = getComputedStyle(el); return [cs.marginLeft, cs.marginRight, cs.marginTop, cs.marginBottom].map(parseFloat); });
+		expect(Math.abs(m[0] - m[1])).toBeLessThanOrEqual(1);
+		expect(Math.abs(m[2] - m[3])).toBeLessThanOrEqual(1);
+		expect(m[0]).toBeGreaterThan(0);
+		await expect(sheet.getByTestId('storage-save')).toBeAttached();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('dialog[open]')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Add a group' })).toBeFocused();
+	}
 });

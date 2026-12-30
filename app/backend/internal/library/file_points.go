@@ -76,6 +76,5 @@ func ScoreSlotFile(f mediafiles.File, v mediafiles.Version, t mediafiles.Title, 
 	if f.ReleaseName != nil && *f.ReleaseName != "" {
 		name = *f.ReleaseName
 	}
-	audio := mediafiles.FileLanguages(f.MediaInfo, v.AudioLanguages)
-	return mediafiles.ScoreOwnedFile(f, name, audio, t, rules)
+	return mediafiles.ScoreOwnedFile(f, name, v, t, rules)
 }

@@ -49,6 +49,23 @@ type Parts struct {
 // partsBusy keeps one fetch per ask at a time.
 var partsBusy sync.Map
 
+// albumTurn lets two albums' songs be fetched at once, whatever ask they are
+// for. Many asks made together would otherwise use up the few requests a
+// second the app sends to the metadata server, and the Library's own reads
+// would time out in line.
+var albumTurn = make(chan struct{}, 2)
+
+// albumPressings reads one edition of an album when its turn comes.
+func (s *Service) albumPressings(ctx context.Context, mbid string) ([]metadata.Pressing, error) {
+	select {
+	case albumTurn <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-albumTurn }()
+	return s.Library.Artists.Pressings(metadata.OneEdition(ctx), mbid)
+}
+
 // storePartsLater fetches and stores an open ask's lists in the
 // background, once (lists already stored are not fetched again).
 func (s *Service) storePartsLater(id int64) {
@@ -80,11 +97,15 @@ func (s *Service) BackfillParts(ctx context.Context) {
 		return
 	}
 	for _, a := range as {
-		var n int
-		_ = s.Store.Read().QueryRowContext(ctx, backfillPartsSQL, "show:"+a.Ref+":", "show:"+a.Ref+":\xff").Scan(&n)
-		if a.Kind == "show" && n > 0 || a.Kind == "artist" && s.partStored(ctx, "askalbums:"+strconv.FormatInt(a.ID, 10)) {
-			continue // stored before
+		if a.Kind == "show" {
+			var n int
+			_ = s.Store.Read().QueryRowContext(ctx, backfillPartsSQL, "show:"+a.Ref+":", "show:"+a.Ref+":\xff").Scan(&n)
+			if n > 0 {
+				continue // stored before
+			}
 		}
+		// An artist's albums are always looked at: some may lack their songs,
+		// and those stored before are not fetched again.
 		if err := s.StoreParts(ctx, a.ID); err != nil {
 			log.Printf("asks: backfill lists of ask %d: %v", a.ID, err)
 		}
@@ -170,9 +191,10 @@ func (s *Service) StoreParts(ctx context.Context, id int64) error {
 			if s.partStored(ctx, albumKey(mbid)) {
 				continue
 			}
-			ps, err := s.Library.Artists.Pressings(ctx, mbid)
-			if err != nil {
-				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			ps, err := s.albumPressings(ctx, mbid)
+			// An album with more editions comes back marked cut, songs and all.
+			if err != nil && !(errors.Is(err, metadata.ErrListCut) && len(ps) > 0) {
+				if ctx.Err() != nil {
 					return err
 				}
 				log.Printf("asks: songs of album %s: %v", mbid, err)

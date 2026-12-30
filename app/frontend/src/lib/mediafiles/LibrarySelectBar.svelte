@@ -62,7 +62,7 @@
 </script>
 
 {#if selecting}
-	<div class="select-bar" role="toolbar" aria-label={t('mediafiles.select.selected')} data-testid="select-bar" in:dropIn out:dropOut>
+	<div class="select-bar" data-unsaved role="toolbar" aria-label={t('mediafiles.select.selected')} data-testid="select-bar" in:dropIn out:dropOut>
 		<span class="count" aria-live="polite">{t('mediafiles.select.count', { n: pickedCount })}</span>
 		{#if !phone}<Button variant="plain" size="md" onclick={pickAll}>{allPicked ? t('mediafiles.select.none') : t('mediafiles.select.all', { n: shownCount })}</Button>{/if}
 		<span class="bar-gap"></span>

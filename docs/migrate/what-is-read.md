@@ -43,11 +43,11 @@ Reads from a backup save no key.
 
 | App | What is read |
 | --- | --- |
-| Radarr, Sonarr, Lidarr | Every movie, show (with seasons) or artist: ids, folder, watch flag, quality profile, tags, date added. Also Library folders, tags, quality profiles, custom formats, release word rules, wait rules, naming, indexers, download clients, lists, notifications, metadata writers, exclusions, language profiles (Sonarr v3), metadata profiles (Lidarr) and Radarr's availability delay. |
+| Radarr, Sonarr, Lidarr | Every movie, show (with seasons) or artist: ids, folder, watch flag, quality profile, tags, date added. Also Library folders, tags, quality profiles, custom formats, release word rules, wait rules, naming, indexers, download clients, lists, notifications, metadata writers, exclusions, language profiles (Sonarr v3), metadata profiles (Lidarr), and Radarr's monitored collections and availability delay. |
 | Prowlarr | Indexers, app links, sync profiles, indexer proxies, download clients, notifications. |
 | Bazarr | Enabled languages, language profiles, enabled subtitle sites, default profiles. |
 | qBittorrent, SABnzbd | Address, port, user name, download folders, categories and (SABnzbd) usenet servers. |
-| Seerr, Overseerr | People (name, email, role, permissions, request limits), default limits, and every waiting or approved request: who asked, when, for what. Finished and turned-down requests are only counted. Avatars are not read. |
+| Seerr, Overseerr | People (name, email, role, permissions, request limits), default limits, and every waiting, approved or finished request: who asked, when, for what. Failed and turned-down requests are only counted. Avatars are not read. |
 
 Reading more than is imported is on purpose: everything read but not imported shows on the **not imported** list with its reason.
 
@@ -69,7 +69,7 @@ When the owner reads an app with a typed key, HolyArrs keeps that address and ke
 
 ## Who may read
 
-The owner and admins, signed in with their password. The local network sign-in skip does not count. An API key needs the **admin** scope.
+The owner and admins, signed in with their password. The local network sign-in skip does not count. An API key needs the **admin** scope (**Everything you may do** when you make it).
 
 ## If it does not work
 

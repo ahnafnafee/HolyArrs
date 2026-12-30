@@ -42,7 +42,7 @@
 	.ui-actmenu :global(.ui-pop > .trigger) {
 		position: relative; width: auto; height: 44px; min-width: 44px; padding: 0 16px 0 16px; gap: 8px; justify-content: center;
 		border-radius: var(--r-btn); border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); color: #fff;
-		backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
+		-webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
 		font: 600 15px/1 var(--font-ui); white-space: nowrap;
 		transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), scale var(--dur) var(--ease-spring);
 	}

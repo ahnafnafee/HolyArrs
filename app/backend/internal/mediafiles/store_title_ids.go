@@ -14,20 +14,23 @@ type TitleIDs struct {
 	Kind string
 	TMDB string
 	TVDB string
+	MBID string // an artist's MusicBrainz id
 }
 
 const (
 	liveTitleIDsSQL = `SELECT id, kind, COALESCE(CAST(json_extract(source_ids, '$.tmdb') AS TEXT), ''),
-		COALESCE(CAST(json_extract(source_ids, '$.tvdb') AS TEXT), '')
-		FROM titles WHERE kind IN ('movie', 'show') AND state != 'removed'`
+		COALESCE(CAST(json_extract(source_ids, '$.tvdb') AS TEXT), ''), COALESCE(json_extract(source_ids, '$.musicbrainz'), '')
+		FROM titles WHERE state != 'removed'`
 	removedTitleIDsSQL = "SELECT id FROM titles WHERE state = 'removed'"
 )
 
 // LiveTitleIDs lists the movies and shows still in the Library, by id. A
-// titleID above zero keeps only that title.
+// titleID above zero keeps only that title, an artist too.
 func LiveTitleIDs(ctx context.Context, q database.Lister, titleID int64) ([]TitleIDs, error) {
 	query, args := liveTitleIDsSQL, []any{}
-	if titleID > 0 {
+	if titleID <= 0 {
+		query += " AND kind IN ('movie', 'show')"
+	} else {
 		query, args = query+" AND id = ?", append(args, titleID)
 	}
 	rows, err := q.QueryContext(ctx, query+" ORDER BY id", args...)
@@ -38,7 +41,7 @@ func LiveTitleIDs(ctx context.Context, q database.Lister, titleID int64) ([]Titl
 	var out []TitleIDs
 	for rows.Next() {
 		var t TitleIDs
-		if err := rows.Scan(&t.ID, &t.Kind, &t.TMDB, &t.TVDB); err != nil {
+		if err := rows.Scan(&t.ID, &t.Kind, &t.TMDB, &t.TVDB, &t.MBID); err != nil {
 			return nil, err
 		}
 		out = append(out, t)

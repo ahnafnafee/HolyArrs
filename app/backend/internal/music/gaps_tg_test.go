@@ -20,9 +20,9 @@ func (c *countSource) MusicPackages(_ context.Context, since int64, _ int) (meta
 }
 func (c *countSource) WantMusicPackage(context.Context, string) error { return nil }
 
-// startMusicSync does nothing with Music off, fills the default hooks with
-// Music on, keeps a preset Pictures hook, and is safe without Packages.
-func TestStartMusicSyncSetsHooksOnlyWhenMusicOn(t *testing.T) {
+// startMusicSync asks the source nothing while Music is off, fills the default
+// hooks, keeps hooks that are already set, and takes a server without Packages.
+func TestStartMusicSyncAsksNothingWhileMusicIsOff(t *testing.T) {
 	st := openStore(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -33,17 +33,12 @@ func TestStartMusicSyncSetsHooksOnlyWhenMusicOn(t *testing.T) {
 	a.PartIsOn = func(parts.Part) bool { return false }
 	a.startMusicSync(ctx)
 	time.Sleep(50 * time.Millisecond)
-	if p.Pictures != nil || p.OnSynced != nil {
-		t.Fatal("Music off: hooks were set")
-	}
 	if n := src.n.Load(); n != 0 {
 		t.Fatalf("Music off: source asked %d times", n)
 	}
-
-	a.PartIsOn = func(parts.Part) bool { return true }
-	a.startMusicSync(ctx)
+	// The hooks are there already, so Music can be switched on without a restart.
 	if p.Pictures == nil || p.OnSynced == nil {
-		t.Fatal("Music on: default hooks not set")
+		t.Fatal("default hooks not set")
 	}
 
 	var preset atomic.Bool

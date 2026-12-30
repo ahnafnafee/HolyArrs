@@ -28,10 +28,12 @@ var slotMoves = map[SlotState][]SlotState{
 	SlotNone: {SlotNotOutYet, SlotWanted},
 	// not_out_yet -> searching: a single-Item hand search may skip the gate
 	// (with a warning); bulk searches never do.
-	SlotNotOutYet: {SlotWanted, SlotSearching},
+	// wanted, not_out_yet -> needs_a_decision: the files taken over for the
+	// movie are parts of it, not one file.
+	SlotNotOutYet: {SlotWanted, SlotSearching, SlotNeedsADecision},
 	// wanted -> not_out_yet: new dates or a gate change put the gate in the
 	// future again (M1; not drawn in model.md section 4 yet).
-	SlotWanted: {SlotSearching, SlotNotOutYet},
+	SlotWanted: {SlotSearching, SlotNotOutYet, SlotNeedsADecision},
 	// searching -> better_wanted / not_out_yet: nothing passed, so the Slot
 	// goes back to where the search started (it had a File, or the gate
 	// was skipped by hand).
@@ -39,13 +41,15 @@ var slotMoves = map[SlotState][]SlotState{
 	// nothing else that passes (stage 4.0.3).
 	// searching -> in_library: a hand search for a copy whose file is gone
 	// from disk found nothing, so the Slot goes back to where it was.
-	SlotSearching: {SlotChosen, SlotHeld, SlotWanted, SlotBetterWanted, SlotNotOutYet, SlotNeedsADecision, SlotInLibrary},
+	// searching, chosen -> stalled: nothing else was sent, and the stalled
+	// download the search started from is still in the Downloader.
+	SlotSearching: {SlotChosen, SlotHeld, SlotWanted, SlotBetterWanted, SlotNotOutYet, SlotNeedsADecision, SlotInLibrary, SlotStalled},
 	// held -> searching: a hand search or hand choice; held -> wanted or
 	// better_wanted: the Held Release was removed by hand.
 	SlotHeld: {SlotChosen, SlotSearching, SlotWanted, SlotBetterWanted},
 	// An abandoned send with an unknown outcome needs a person's decision;
 	// returning it to wanted would let automation choose it again.
-	SlotChosen:      {SlotDownloading, SlotWanted, SlotNeedsADecision},
+	SlotChosen:      {SlotDownloading, SlotWanted, SlotNeedsADecision, SlotStalled},
 	SlotDownloading: {SlotStalled, SlotFailed, SlotImporting},
 	// stalled -> failed: marked failed by hand, or acted on after the
 	// act-after time (stage 4.0.4).
@@ -55,7 +59,9 @@ var slotMoves = map[SlotState][]SlotState{
 	SlotFailed: {SlotSearching, SlotNeedsADecision, SlotWanted, SlotBetterWanted},
 	// importing -> wanted / better_wanted: a pack did not hold this episode
 	// (stage 4.2.1), so it looks again.
-	SlotImporting: {SlotNeedsADecision, SlotRejected, SlotInLibrary, SlotWanted, SlotBetterWanted},
+	// importing -> failed: an import asked for again found only programs in
+	// the download's archives.
+	SlotImporting: {SlotFailed, SlotNeedsADecision, SlotRejected, SlotInLibrary, SlotWanted, SlotBetterWanted},
 	// needs_a_decision -> searching / chosen / better_wanted: a person
 	// searches again, chooses a Release by hand or stops looking with a
 	// copy in place (stage 4.1.2). needs_a_decision -> in_library: the

@@ -131,7 +131,8 @@ func (r *Registry) Pages() []PluginPage {
 	}
 	r.mu.Unlock()
 	out = slices.DeleteFunc(out, func(p PluginPage) bool { return !r.granted(p.Plugin, "pages.add") })
-	sort.Slice(out, func(i, j int) bool { return out[i].Plugin+out[i].ID < out[j].Plugin+out[j].ID })
+	// Pages of one plugin keep the order the plugin registered them in, so the first one is its main page.
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Plugin < out[j].Plugin })
 	return out
 }
 

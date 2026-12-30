@@ -60,6 +60,9 @@ type DownloadRow struct {
 	// is off, or it is listed read only): pause, queue and torrent controls are off,
 	// Mark failed and Remove (HolyArrs' own records) still work.
 	ClientLocked bool `json:"client_locked,omitempty"`
+	// HideOnly says Remove only takes this ended job off the Downloads
+	// screen: its Downloader is read-only and keeps it (#2547).
+	HideOnly bool `json:"hide_only,omitempty"`
 	// DownloaderGone says the row's Downloader was removed and no other one
 	// holds it: Remove clears HolyArrs' own record only.
 	DownloaderGone bool `json:"downloader_gone,omitempty"`
@@ -491,12 +494,14 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		// and no import is placing its files.
 		row.CanAct = (row.Active || ended && !ReadOnlyFor(n) && row.Phase != "importing" || d.State == "failed") && manage
 		row.ClientLocked = ReadOnlyFor(n)
+		row.HideOnly = manage && row.ClientLocked && (ended && row.Phase != "importing" || d.State == "failed")
 		if n.ID == 0 || n.Removed {
 			// Its Downloader was removed: only HolyArrs' own record can change,
 			// and a finished one can still be removed.
 			row.DownloaderGone = row.Active || ended || d.State == "failed"
 			row.CanAct = manage && row.DownloaderGone
 			row.ClientLocked = true
+			row.HideOnly = false
 		}
 		row.CanImport = manage && ended && row.Phase == "waiting_to_import" && !pendingFiles
 		row.Replaced = own.replaced
@@ -597,6 +602,9 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 	rows = append(rows, page...)
 	out := map[string]any{"downloads": rows, "totals": total, "clients": health, "outside_total": len(outside), "next_cursor": next,
 		"outside_rest": outsideRest(outside, cursor, len(page)), "own_rest": ownRest(ctx, db, older, names, inClient, latest)}
+	if manage && spaceFeature() {
+		out["space_waits"] = a.Manager().spaceWaits(ctx)
+	}
 	if a.syncOn() {
 		// Someone is watching: the reader reads faster (no write, no call).
 		a.DLSync.Watched()

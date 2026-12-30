@@ -54,6 +54,17 @@ export async function stopDelete(titleId: number, v: VersionView, onchange: () =
 	if (nothing) await stop(titleId, v, onchange);
 }
 
+// Main goes only when the server names the Version that takes over.
+export function canRemove(v: Pick<VersionView, 'hands_main_to'> & { main: boolean }): boolean {
+	return !v.main || !!v.hands_main_to;
+}
+
+// Adds to the remove question which Version becomes main, when the main one goes.
+export function removeQuestion(question: string, v: VersionView, versions: VersionView[]): string {
+	const next = v.main ? versions.find((o) => o.id === v.hands_main_to) : undefined;
+	return next ? `${question} ${t('movies.versions.becomesMain', { next: next.label })}` : question;
+}
+
 // Removes a copy. While its deleted files wait in Recently deleted the server asks first, since they can't come back after.
 export async function removeCopy(titleId: number, v: VersionView): Promise<boolean> {
 	const path = `/titles/${titleId}/versions/${v.id}`;

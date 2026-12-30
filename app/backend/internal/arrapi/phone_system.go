@@ -50,9 +50,10 @@ func (h *handler) downloadOnSide(ctx context.Context, id int64) (bool, error) {
 
 // removeChoice reads the old apps' remove options. removeFromClient
 // defaults to true, as in Sonarr and Radarr: the download and its files
-// leave the Downloader. removeFromClient=false keeps the files;
-// blocklist turns the Release down; then it searches again unless
-// skipRedownload. changeCategory is not offered, so it is ignored.
+// leave the Downloader. removeFromClient=false leaves it there, still
+// seeding, and HolyArrs lets go of it; blocklist turns the Release down;
+// then it searches again unless skipRedownload. changeCategory is not
+// offered, so it is ignored.
 func removeChoice(r *http.Request) downloads.RemoveChoice {
 	on := func(name string, def bool) bool {
 		switch strings.ToLower(query(r, name)) {
@@ -64,6 +65,9 @@ func removeChoice(r *http.Request) downloads.RemoveChoice {
 		return def
 	}
 	c := downloads.RemoveChoice{DeleteFiles: on("removeFromClient", true), TurnDown: on("blocklist", false)}
+	if !c.DeleteFiles {
+		c.InClient = downloads.InClientLeave
+	}
 	c.SearchAgain = c.TurnDown && !on("skipRedownload", false)
 	return c
 }
@@ -138,7 +142,7 @@ func (h *handler) removeDownloads(w http.ResponseWriter, r *http.Request, ids []
 	for _, id := range ids {
 		_, err := h.Downloads().RemoveSaid(ctx, id, c, actor(r), who)
 		switch {
-		case errors.Is(err, downloads.ErrNotActive), errors.Is(err, downloads.ErrImporting), errors.Is(err, downloads.ErrDownloaderReadOnly):
+		case errors.Is(err, downloads.ErrNotActive), errors.Is(err, downloads.ErrImporting), errors.Is(err, downloads.ErrCutOff), errors.Is(err, downloads.ErrDownloaderReadOnly):
 			message(w, http.StatusConflict, err.Error())
 			return
 		case err != nil:

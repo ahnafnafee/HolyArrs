@@ -63,6 +63,8 @@ type TMDB struct {
 	mu         sync.Mutex
 	last       time.Time
 	lastAhead  time.Time
+	pages      turns // requests waiting for a slot (wait)
+	ahead      turns // the same for fetch-ahead
 	cache      map[string]cached
 	refreshing map[string]bool
 	hold       serviceHold
@@ -70,6 +72,11 @@ type TMDB struct {
 	batchOffUntil time.Time
 	// texts are titles' texts per app language, by "kind|id" (title_text.go).
 	texts map[string]map[string]TitleText
+	// again are titles whose old texts are read again (title_text_again.go).
+	again      map[[2]string]bool // waiting
+	againDone  map[[2]string]bool // asked already, texts still old: gone, or failing
+	againOn    bool
+	againAfter time.Time
 }
 
 type cached struct {
@@ -123,34 +130,38 @@ func (t *TMDB) base() string {
 }
 
 // wait spaces requests by Gap, and fetch-ahead requests by AheadGap too.
+// People who wait take turns.
 func (t *TMDB) wait(ctx context.Context) error {
 	gap := t.Gap
 	if gap <= 0 {
 		gap = 50 * time.Millisecond
 	}
-	t.mu.Lock()
-	next := t.last.Add(gap)
-	if now := time.Now(); next.Before(now) {
-		next = now
+	if !IsAhead(ctx) {
+		return t.pages.wait(ctx, func() (d time.Duration) {
+			t.mu.Lock()
+			defer t.mu.Unlock()
+			t.last, d = slot(t.last, gap)
+			return d
+		})
 	}
-	if IsAhead(ctx) {
-		ag := t.AheadGap
-		if ag <= 0 {
-			ag = 250 * time.Millisecond
+	ag := t.AheadGap
+	if ag <= 0 {
+		ag = 250 * time.Millisecond
+	}
+	return t.ahead.wait(ctx, func() time.Duration {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		a, d := slot(t.lastAhead, max(ag, gap))
+		if d > 0 {
+			return d
 		}
-		if a := t.lastAhead.Add(max(ag, gap)); a.After(next) {
-			next = a
+		l, d := slot(t.last, gap)
+		if d > 0 {
+			return d
 		}
-		t.lastAhead = next
-	}
-	t.last = next
-	t.mu.Unlock()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Until(next)):
-		return nil
-	}
+		t.lastAhead, t.last = a, l
+		return 0
+	})
 }
 
 // kept reads u's answer from memory, else from Disk when disk is set.
@@ -456,7 +467,7 @@ func stripURL(err error) error {
 // Search finds movies by name, and by year when year is not 0.
 func (t *TMDB) Search(ctx context.Context, query string, year int) ([]Movie, error) {
 	rd := MovieSearchRead(query, year)
-	b, err := t.get(ctx, rd.Path, rd.Query)
+	b, err := t.get(ctx, rd.Path, searchQuery(ctx, rd.Query))
 	if err != nil {
 		return nil, err
 	}
@@ -484,7 +495,8 @@ func (t *TMDB) Movie(ctx context.Context, id string) (Movie, error) {
 		if !strings.HasPrefix(v, "tt") || strings.ContainsAny(v, "/?#") {
 			return Movie{}, ErrNotFound
 		}
-		b, err := t.get(ctx, "/find/"+url.PathEscape(v), url.Values{"external_source": {"imdb_id"}})
+		rd := IMDbFindRead(v)
+		b, err := t.get(ctx, rd.Path, rd.Query)
 		if err != nil {
 			return Movie{}, err
 		}

@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"path"
 	"strconv"
 	"strings"
 
@@ -17,16 +18,39 @@ type prefetcher interface {
 // scanWindow is how many folders' lookups one batch carries.
 const scanWindow = 40
 
+// tagRead is the first lookup movieByTag makes for tags.
+func tagRead(tags []string) (metadata.TMDBRead, bool) {
+	if len(tags) == 0 {
+		return metadata.TMDBRead{}, false
+	}
+	source, id, _ := strings.Cut(tags[0], ":")
+	if source == "imdb" {
+		return metadata.IMDbFindRead(id), true
+	}
+	n, err := strconv.ParseInt(id, 10, 64)
+	return metadata.MovieDetailRead(n), err == nil && n > 0
+}
+
 // folderRead is the first lookup matchFolder makes for a folder.
 func folderRead(folder string) metadata.TMDBRead {
 	folder = matchingLookup(folder)
-	if m := reTMDBTag.FindStringSubmatch(folder); m != nil && strings.EqualFold(m[1], "tmdb") {
-		if n, err := strconv.ParseInt(m[2], 10, 64); err == nil && n > 0 {
-			return metadata.MovieDetailRead(n)
-		}
+	if r, ok := tagRead(idTags(folder, false)); ok {
+		return r
 	}
 	name, year := FolderName(strings.TrimSpace(reTMDBTag.ReplaceAllString(folder, "")))
 	return metadata.MovieSearchRead(name, year)
+}
+
+// movieRead is the first lookup matchMovieFolder makes for the folder rel.
+func movieRead(root, rel string) metadata.TMDBRead {
+	if reTMDBTag.MatchString(path.Base(rel)) {
+		return folderRead(rel)
+	}
+	v, _ := mainCandidateVideo(root, rel, nil, false)
+	if r, ok := tagRead(fileTags(rel, v.Path)); ok {
+		return r
+	}
+	return folderRead(rel)
 }
 
 // scanAhead fetches the lookups of a scan's folders one window ahead of
@@ -46,8 +70,9 @@ func (a *scanAhead) close() {
 	}
 }
 
-// startAhead starts fetching folders' lookups; nil when md cannot batch.
-func startAhead(ctx context.Context, md metadata.Provider, folders []string) *scanAhead {
+// startAhead starts fetching folders' lookups; nil when md cannot batch. With
+// the Library folder's root, the id tag on a folder's File counts too.
+func startAhead(ctx context.Context, md metadata.Provider, folders []string, root ...string) *scanAhead {
 	p, ok := md.(prefetcher)
 	if !ok || len(folders) == 0 {
 		return nil
@@ -75,7 +100,11 @@ func startAhead(ctx context.Context, md metadata.Provider, folders []string) *sc
 				end := min(len(folders), (w+1)*scanWindow)
 				reads := make([]metadata.TMDBRead, 0, end-w*scanWindow)
 				for _, f := range folders[w*scanWindow : end] {
-					reads = append(reads, folderRead(f))
+					if len(root) > 0 {
+						reads = append(reads, movieRead(root[0], f))
+					} else {
+						reads = append(reads, folderRead(f))
+					}
 				}
 				p.Prefetch(ctx, reads)
 			}

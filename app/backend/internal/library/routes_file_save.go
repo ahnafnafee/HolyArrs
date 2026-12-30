@@ -17,6 +17,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -58,7 +59,7 @@ func saveType(name string) string {
 
 // saveName is the file name the browser is told to use: the last part of
 // the Library path without control characters, which could break the
-// header. Non-ASCII goes as filename* (mime.FormatMediaType does that).
+// header.
 func saveName(rel string) string {
 	name := strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || r == '/' || r == '\\' {
@@ -72,13 +73,19 @@ func saveName(rel string) string {
 	return name
 }
 
+// saveDisposition is the Content-Disposition that offers name as the saved
+// file's name. Non-ASCII goes as filename* (mime.FormatMediaType does that).
+func saveDisposition(name string) string {
+	return mime.FormatMediaType("attachment", map[string]string{"filename": name})
+}
+
 // errNotSaveable is any reason a file is not there to save; the answer is
 // the same 404 for all of them, so nothing about it leaks.
 var errNotSaveable = errors.New("not saveable")
 
 // save sends one present main file of a title the person may see. A Kid, a
 // side file, a file of another title, one not on disk, a folder or a link
-// out of the Library folder all answer 404.
+// the Library does not follow all answer 404.
 func (h *FileSaveHandlers) save(w http.ResponseWriter, r *http.Request) {
 	if c, ok := webserver.From(r.Context()); ok && (c.MaxRating != "" || c.Via == "plugin") {
 		webserver.Fail(w, http.StatusNotFound, "not found")
@@ -103,7 +110,7 @@ func (h *FileSaveHandlers) save(w http.ResponseWriter, r *http.Request) {
 	name := saveName(rel)
 	hd := w.Header()
 	hd.Set("Content-Type", saveType(name))
-	hd.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	hd.Set("Content-Disposition", saveDisposition(name))
 	hd.Set("X-Content-Type-Options", "nosniff")
 	hd.Set("Cache-Control", "private, no-store")
 	// The tag follows the file's size and time, so a resume (If-Range) of a
@@ -122,9 +129,9 @@ func fromStart(rng string) bool {
 }
 
 // open finds the file through the Library's own rows only (the request
-// names ids, never a path) and opens it inside its Library folder, so a
-// ".." or a link that leads out of the folder can't be followed. It must be
-// a present main file of a Version of that title, and a regular file.
+// names ids, never a path) and opens it inside its Library folder, or where
+// a link the Library follows leads. It must be a present main file of a
+// Version of that title, and a regular file.
 func (h *FileSaveHandlers) open(ctx context.Context, titleID, fileID int64) (*os.File, os.FileInfo, string, error) {
 	db := h.Store.Read()
 	var t mediafiles.Title
@@ -157,8 +164,9 @@ func (h *FileSaveHandlers) open(ctx context.Context, titleID, fileID int64) (*os
 }
 
 // openInside opens rel under root through os.Root, which refuses absolute
-// paths, ".." and links that lead out of root. It is checked to be a
-// regular file before it is opened (a pipe would block the open) and again
+// paths, ".." and links that lead out of root. What it refuses may still be a
+// linked file the Library counts as its own (openLinked). It is checked to be
+// a regular file before it is opened (a pipe would block the open) and again
 // after, in case it was swapped in between.
 func openInside(root, rel string) (*os.File, os.FileInfo, error) {
 	if root == "" {
@@ -171,13 +179,40 @@ func openInside(root, rel string) (*os.File, os.FileInfo, error) {
 	defer dir.Close()
 	name := filepath.FromSlash(rel)
 	before, err := dir.Stat(name)
-	if err != nil || !before.Mode().IsRegular() {
+	if err != nil {
+		return openLinked(root, rel)
+	}
+	if !before.Mode().IsRegular() {
 		return nil, nil, errNotSaveable
 	}
 	f, err := dir.Open(name)
 	if err != nil {
 		return nil, nil, err
 	}
+	return sameRegular(f, before)
+}
+
+// openLinked opens a file that sits behind a link, by the rule the Library
+// reads its files with (libraryFile). Never HolyArrs's own data, which a
+// share may show a second time.
+func openLinked(root, rel string) (*os.File, os.FileInfo, error) {
+	full, before := libraryFile(root, rel)
+	if before == nil {
+		return nil, nil, errNotSaveable
+	}
+	real, err := filepath.EvalSymlinks(full)
+	if err != nil || importer.OwnData(real) {
+		return nil, nil, errNotSaveable
+	}
+	f, err := os.Open(real)
+	if err != nil {
+		return nil, nil, err
+	}
+	return sameRegular(f, before)
+}
+
+// sameRegular hands f on when it is the regular file that was checked.
+func sameRegular(f *os.File, before os.FileInfo) (*os.File, os.FileInfo, error) {
 	st, err := f.Stat()
 	if err != nil || !st.Mode().IsRegular() || !os.SameFile(before, st) {
 		_ = f.Close()

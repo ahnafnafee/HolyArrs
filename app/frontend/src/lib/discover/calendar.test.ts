@@ -1,4 +1,4 @@
-import { dayMarks, addDays, rangeChunks, titlesFromAddress, itemDot, oneMovieDate, movieFacts, followsOk, followerNames, withFollow, startFollows, readFollows, saveFollows, type MovieFacts, byDay, monthGrid, monthRange, shiftMonth, ymd, weekStart, readView, saveView, startView, viewFromAddress, entryArt, bannerArt, startMovieDate, saveMovieDate, movieDay, canSearch, searchBody, missingToSearch, type BannerEntry } from './calendar.ts';
+import { dayMarks, addDays, rangeChunks, titlesFromAddress, itemDot, oneMovieDate, movieFacts, movieFactsFromEntries, followsOk, followerNames, withFollow, startFollows, readFollows, saveFollows, type MovieFacts, byDay, monthGrid, monthRange, shiftMonth, ymd, weekStart, readView, saveView, startView, viewFromAddress, entryArt, bannerArt, startMovieDate, saveMovieDate, movieDay, canSearch, searchBody, missingToSearch, type BannerEntry } from './calendar.ts';
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry } from '../core/types.ts';
 
@@ -162,6 +162,21 @@ describe('one date per movie', () => {
 		expect(out[0].state).toBe('in_library');
 		expect(itemDot(out[0], '2026-11-10')).toBe('have');
 		expect(movieFacts({ cinema_date: '2026-11-01T00:00:00Z', slots: [{ state: 'in_library' } as never] })).toMatchObject({ cinema: '2026-11-01', have: true });
+	});
+	it('builds movieFacts from calendar entries and marks versions in the Library', () => {
+		const entries: CalendarEntry[] = [
+			{ ...mv(1, 'cinema', '2026-11-01'), cinema_date: '2026-11-01T00:00:00Z', digital_date: '2027-01-10T00:00:00Z', state: 'missing' },
+			{ ...mv(2, 'cinema', '2026-11-05'), cinema_date: '2026-11-05T00:00:00Z', physical_date: '2026-12-20T00:00:00Z', versions: [{ label: '4K', state: 'better_wanted' }] },
+			{ ...mv(2, 'physical', '2026-12-20'), cinema_date: '2026-11-05T00:00:00Z', physical_date: '2026-12-20T00:00:00Z', versions: [{ label: '4K', state: 'better_wanted' }] },
+			{ title_id: 9, name: 'Show', kind: 'episode', date: '2026-11-02', air_day: '2026-11-02', state: 'in_library' }
+		];
+		const facts = movieFactsFromEntries(entries);
+		expect(facts.has(9)).toBe(false);
+		expect(facts.get(1)).toEqual({ cinema: '2026-11-01', digital: '2027-01-10', physical: undefined, have: false });
+		expect(facts.get(2)).toEqual({ cinema: '2026-11-05', digital: undefined, physical: '2026-12-20', have: true });
+		const shown = oneMovieDate(entries, facts);
+		expect(shown.map((x) => [x.title_id, x.kind])).toEqual([[2, 'physical'], [9, 'episode']]);
+		expect(shown[0].state).toBe('in_library');
 	});
 	it('shows only the picked date, leaving off a movie without it', () => {
 		const list = [mv(1, 'cinema', '2026-11-01'), mv(1, 'digital', '2026-12-01'), mv(1, 'physical', '2026-12-20'), mv(2, 'cinema', '2026-11-05')];

@@ -3,9 +3,12 @@ package downloads
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -60,7 +63,7 @@ type DownloaderView struct {
 	// says HOLYARRS_READONLY_DOWNLOADERS keeps it read only whatever the switch.
 	Writable       bool `json:"writable"`
 	WritableLocked bool `json:"writable_locked"`
-	// ClearFinished: a Usenet job and its files leave the client once imported.
+	// ClearFinished: a Usenet or plugin job and its files leave the client once imported.
 	ClearFinished bool `json:"clear_finished"`
 	// AfterSeeding: a torrent leaves the client once imported and seeded.
 	AfterSeeding SeedingChoice `json:"after_seeding"`
@@ -78,6 +81,8 @@ type DownloaderView struct {
 	Health    HealthView `json:"health"`
 	CheckedAt *time.Time `json:"checked_at,omitempty"`
 	Active    int        `json:"active_downloads"`
+	// Plugin: the plugin that serves it in place of the built-in code.
+	Plugin string `json:"plugin,omitempty"`
 }
 
 func downloaderView(d domain.Downloader, active int) DownloaderView {
@@ -85,7 +90,7 @@ func downloaderView(d domain.Downloader, active int) DownloaderView {
 		CategoryMovies: d.CategoryMovies, CategoryShows: d.CategoryShows, CategoryMusic: d.CategoryMusic,
 		Priority: d.Priority, PathMap: d.PathMap, AllowLocal: d.AllowLocal, Health: HealthOf(d, time.Now()), CheckedAt: d.CheckedAt, Active: active,
 		Writable: d.Writable, WritableLocked: ReadOnlyByEnv(d), ClearFinished: d.ClearFinished, Tags: d.Tags,
-		AfterSeeding: seedingView(d), CategoryAfterImport: d.CategoryAfterImport, OwnOnly: d.OwnOnly, AfterImportPerType: d.AfterImportPerType, CategoryAfterImportMovies: d.CategoryAfterImportMovies, CategoryAfterImportShows: d.CategoryAfterImportShows, CategoryAfterImportMusic: d.CategoryAfterImportMusic, CategoryAfterReplace: d.CategoryAfterReplace}
+		AfterSeeding: seedingView(d), CategoryAfterImport: d.CategoryAfterImport, OwnOnly: d.OwnOnly, AfterImportPerType: d.AfterImportPerType, CategoryAfterImportMovies: d.CategoryAfterImportMovies, CategoryAfterImportShows: d.CategoryAfterImportShows, CategoryAfterImportMusic: d.CategoryAfterImportMusic, CategoryAfterReplace: d.CategoryAfterReplace, Plugin: d.Plugin}
 	if v.Tags == nil {
 		v.Tags = []string{}
 	}
@@ -137,6 +142,7 @@ func (a *Web) listDownloaders(w http.ResponseWriter, r *http.Request) {
 	stalled, _, _ := a.Manager().StalledDownloaders(ctx, time.Now()) // no answer leaves the health as it is
 	out := []DownloaderView{}
 	for _, d := range dls {
+		d.CheckedAt = a.Manager().lastChecked(d)
 		v := downloaderView(d, counts[d.ID])
 		v.Health = StalledHealth(v.Health, stalled[d.ID])
 		out = append(out, v)
@@ -144,7 +150,7 @@ func (a *Web) listDownloaders(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"downloaders": out})
 }
 
-const downloaderHelp = `send name, kind (qbittorrent, transmission, deluge, rtorrent, aria2, sabnzbd or nzbget), url, and if needed secret (an API key or password; qBittorrent takes its API key with no username, or a username and password; aria2 takes its RPC secret and no username), category, priority (1 to 50), path_map [{theirs, ours}], allow_local_network, writable, clear_finished`
+const downloaderHelp = `send name, kind (qbittorrent, transmission, deluge, rtorrent, aria2, sabnzbd, nzbget, or a HolyArrs Built-in kind holyarrs-torrent, holyarrs-usenet, holyarrs-soulseek, holyarrs-direct), url, and if needed secret (an API key, password or HolyArrs engine token; qBittorrent takes its API key with no username, or a username and password; aria2 takes its RPC secret and no username), category, priority (1 to 50), path_map [{theirs, ours}], allow_local_network, writable, clear_finished`
 
 func downloaderError(w http.ResponseWriter, err error) {
 	switch {
@@ -154,7 +160,7 @@ func downloaderError(w http.ResponseWriter, err error) {
 		webserver.Fail(w, http.StatusConflict, ErrAttemptStopped.Error())
 	case errors.Is(err, ErrPendingAttempt):
 		webserver.Fail(w, http.StatusConflict, ErrPendingAttempt.Error())
-	case errors.Is(err, ErrNameUsed), errors.Is(err, ErrKeyAgain), errors.Is(err, ErrTypeKey), errors.Is(err, ErrBusy):
+	case errors.Is(err, ErrNameUsed), errors.Is(err, ErrKeyAgain), errors.Is(err, ErrTypeKey), errors.Is(err, ErrPluginKey), errors.Is(err, ErrBusy):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrNoVault):
 		webserver.Fail(w, http.StatusServiceUnavailable, err.Error())
@@ -162,7 +168,7 @@ func downloaderError(w http.ResponseWriter, err error) {
 		webserver.Fail(w, http.StatusNotFound, "no such Downloader")
 	case errors.Is(err, ErrName), errors.Is(err, ErrAdapter), errors.Is(err, ErrURL), errors.Is(err, ErrCategory), errors.Is(err, ErrDelugeLabel), errors.Is(err, ErrAria2Folder), errors.Is(err, ErrSeedGoal), errors.Is(err, ErrSeedTorrent),
 		errors.Is(err, ErrPriority), errors.Is(err, ErrPathMap), errors.Is(err, ErrUsername), errors.Is(err, ErrKeyNeed),
-		errors.Is(err, ErrQbitKey), errors.Is(err, ErrQbitPass), errors.Is(err, ErrAfterImportCategory), errors.Is(err, ErrAfterImportSame):
+		errors.Is(err, ErrQbitKey), errors.Is(err, ErrQbitPass), errors.Is(err, ErrBuiltInKey), errors.Is(err, ErrAfterImportCategory), errors.Is(err, ErrAfterImportSame), errors.Is(err, ErrPluginServe), errors.Is(err, ErrPluginHost):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 	default:
 		webserver.Internal(w, "api", err)
@@ -178,6 +184,22 @@ func readDownloader(w http.ResponseWriter, r *http.Request) (Input, bool) {
 		in.Secret = ""
 	}
 	return in, true
+}
+
+// keepPluginHeld drops the plugin field while the downloader_plugins switch
+// is off, so a hidden feature cannot be set through the API. Clearing it still
+// works, so a name saved while the switch was on can go. A password typed now
+// clears it: it was typed for HolyArrs, not for that plugin. So does an address
+// no plugin may reach.
+func (a *Web) keepPluginHeld(in *Input) {
+	if a.Manager().PluginServe != nil {
+		return
+	}
+	if in.Secret != "" && in.Secret != secrets.Masked || in.URL != "" && !pluginReaches(in.URL) {
+		in.Plugin = new(string)
+	} else if in.Plugin != nil && strings.TrimSpace(*in.Plugin) != "" {
+		in.Plugin = nil
+	}
 }
 
 func idIn(w http.ResponseWriter, r *http.Request, what string) (int64, bool) {
@@ -203,6 +225,7 @@ func (a *Web) addDownloader(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	a.keepPluginHeld(&in)
 	d, err := Add(r.Context(), a.Store, a.Secrets, in, actor(r))
 	if err != nil {
 		downloaderError(w, err)
@@ -226,6 +249,7 @@ func (a *Web) editDownloader(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	a.keepPluginHeld(&in)
 	// A Downloader that had no path pair gets its save root; pairs the owner
 	// removes in this edit stay removed.
 	var before domain.Downloader
@@ -238,6 +262,9 @@ func (a *Web) editDownloader(w http.ResponseWriter, r *http.Request) {
 	a.Manager().Forget(id)
 	if len(before.PathMap) == 0 {
 		d, _ = a.Manager().LearnSaveRoot(r.Context(), d, actor(r))
+	}
+	if len(d.PathMap) > 0 && !slices.Equal(before.PathMap, d.PathMap) {
+		a.Manager().importUnreadAgain(r.Context(), id, actor(r))
 	}
 	// A kind the edit left out may take the client's fitting category.
 	d = a.settleCategories(r, d, in.CategoryMovies == nil && in.CategoryShows == nil && in.CategoryMusic == nil)
@@ -309,13 +336,14 @@ func (a *Web) markFailed(w http.ResponseWriter, r *http.Request) {
 
 // DownloaderSettings are the choices on Settings > Downloaders.
 type DownloaderSettings struct {
-	StalledAfterHours float64 `json:"stalled_after_hours"`
-	StalledActHours   float64 `json:"stalled_act_hours"`
-	RemoveFailed      bool    `json:"remove_failed"`
+	Space             *SpaceSettings `json:"unpack_space,omitempty"`
+	StalledAfterHours float64        `json:"stalled_after_hours"`
+	StalledActHours   float64        `json:"stalled_act_hours"`
+	RemoveFailed      bool           `json:"remove_failed"`
 	// FailDangerous is always on: a download that holds programs or fakes always
 	// fails. Kept so older clients still read it; a saved value is ignored.
-	FailDangerous     bool    `json:"fail_dangerous"`
-	ReplaceVanished   bool    `json:"replace_vanished"`
+	FailDangerous   bool `json:"fail_dangerous"`
+	ReplaceVanished bool `json:"replace_vanished"`
 	// RemoveStalled off keeps stalled and dead torrents seeding in the
 	// Downloader; left out of a save, it stays as it is.
 	RemoveStalled      *bool   `json:"remove_stalled,omitempty"`
@@ -366,6 +394,26 @@ type DownloaderSettings struct {
 func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, error) {
 	st := DownloaderSettings{StalledAfterHours: 6, StalledActHours: 24, RemoveFailed: true, FailDangerous: true, ReplaceVanished: true, GrabSpacingSeconds: 2, TryNextDownloader: true,
 		RemoveDeleteFiles: true, RemoveSearchAgain: true}
+	if spaceFeature() {
+		cfg, err := spaceSettings(ctx, a.Store.Read())
+		if err != nil {
+			return st, err
+		}
+		clients, err := a.Manager().Downloaders(ctx)
+		if err != nil {
+			return st, err
+		}
+		for _, d := range clients {
+			if _, ok := cfg.Paths[d.ID]; !ok {
+				p := SpacePaths{}
+				if len(d.PathMap) == 1 {
+					p.Download = d.PathMap[0].Ours
+				}
+				cfg.Paths[d.ID] = p
+			}
+		}
+		st.Space = &cfg
+	}
 	rows, err := a.Store.Read().QueryContext(ctx, "SELECT grp, key, value FROM settings WHERE grp IN ('links', 'what_to_pick')")
 	if err != nil {
 		return st, err
@@ -574,6 +622,14 @@ func (a *Web) putDownloaderSettings(w http.ResponseWriter, r *http.Request) {
 		{"links", "remove_delete_files", strconv.FormatBool(in.RemoveDeleteFiles)},
 		{"links", "remove_turn_down", strconv.FormatBool(in.RemoveTurnDown)},
 		{"links", "remove_search_again", strconv.FormatBool(in.RemoveSearchAgain)},
+	}
+	if in.Space != nil && spaceFeature() {
+		if !in.Space.valid() {
+			webserver.Fail(w, http.StatusBadRequest, errSpaceSettings.Error())
+			return
+		}
+		b, _ := json.Marshal(in.Space)
+		vals = append(vals, struct{ grp, key, value string }{"links", "unpack_space", string(b)})
 	}
 	if in.RemoveInClient != "" {
 		vals = append(vals, struct{ grp, key, value string }{"links", "remove_in_client", in.RemoveInClient})

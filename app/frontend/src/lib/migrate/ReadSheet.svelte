@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+	import { t, joined } from '#lib/core/i18n/i18n.svelte.ts';
 import BringsPanel from './BringsPanel.svelte';
 import ReadWay from './ReadWay.svelte';
 	export interface SavedKey {
@@ -45,7 +45,7 @@ import ReadWay from './ReadWay.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import StepCapsule from './StepCapsule.svelte';
 	import KeyLogin from './KeyLogin.svelte';
-	import { apps, appName, browsable, listNames, placeholderFor, splitHits, usableHits, type AppKind } from './move.ts';
+	import { apps, appName, browsable, placeholderFor, splitHits, usableHits, type AppKind } from './move.ts';
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
@@ -270,7 +270,7 @@ import ReadWay from './ReadWay.svelte';
 		}
 	}
 	const addable = $derived(linked.filter((a) => a.has_key && a.reachable));
-	const linkedNames = $derived(listNames([...new Set(addable.map((a) => appName(a.kind)))], appLocale()));
+	const linkedNames = $derived(joined([...new Set(addable.map((a) => appName(a.kind)))]));
 	async function addLinked() {
 		if (addable.length === 0) return;
 		addingLinked = true;
@@ -343,8 +343,8 @@ import ReadWay from './ReadWay.svelte';
 				await tick();
 			}
 			return r;
-		} catch {
-			return { problem: 'unreachable' };
+		} catch (err) {
+			return { problem: quiet(err) ? 'confirm' : 'unreachable' };
 		}
 	}
 	const brings = $derived(BRINGS[kind] ?? []);
@@ -747,7 +747,7 @@ import ReadWay from './ReadWay.svelte';
 		<section class="setup-read" aria-label={appName(named)} data-testid="read-inline">{@render setupForm()}</section>
 	{/if}
 {:else}
-	<Sheet bind:open {title} size="md" placement="auto">
+	<Sheet bind:open {title} size="lg" placement="center">
 		{@render readForm()}
 		{#snippet footer()}{@render actions()}{/snippet}
 	</Sheet>
@@ -788,7 +788,7 @@ import ReadWay from './ReadWay.svelte';
 	.conn-ok { box-sizing: border-box; min-height: 56px; width: 100%; display: flex; align-items: center; gap: 12px; padding-block: 6px; padding-inline: 14px 8px; border-radius: var(--g-r, 14px); border: 1px solid var(--g-line, rgb(255 255 255 / 0.1)); background: var(--g-bg, rgb(255 255 255 / 0.06)); }
 	.conn-tick { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(52 199 89 / 0.18); color: rgb(52 199 89); flex: none; }
 	.conn-text { flex: 1 1 auto; min-width: 0; text-align: start; } .conn-title { font: 600 15px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.conn-meta { font: 400 13px/1.3 var(--font-ui); opacity: 0.7; }
+	.conn-meta { font: 400 13px/1.3 var(--font-ui); opacity: 0.75; }
 	.reconnect { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: none; color: var(--accent-text, var(--accent)); font: 500 14px/1 var(--font-ui); cursor: pointer; }
 	@media (hover: hover) { .reconnect:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.08); } }
 	.saved-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: start; cursor: pointer; } .saved-txt { display: flex; flex-direction: column; gap: 1px; }

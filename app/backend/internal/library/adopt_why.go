@@ -69,3 +69,21 @@ func (s *Service) adoptFailed(ctx context.Context, lf mediafiles.LibraryFolder, 
 	r.ExtraCopies = errors.As(err, &extra)
 	r.Error = adoptWhy(ctx, s.Store.Read(), err)
 }
+
+// adoptTally counts the folders that went in cleanly and the ones that did
+// not, with the first reason a folder failed.
+func adoptTally(res []AdoptResult) (adopted, failed int, firstWhy string) {
+	for _, x := range res {
+		switch {
+		case x.ExtraCopies: // recorded on a title already there
+		case x.Error != "":
+			failed++
+			if firstWhy == "" {
+				firstWhy = x.Error
+			}
+		case x.TitleID != 0:
+			adopted++
+		}
+	}
+	return adopted, failed, firstWhy
+}

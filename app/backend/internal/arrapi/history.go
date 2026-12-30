@@ -3,13 +3,16 @@ package arrapi
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -61,7 +64,8 @@ type historyRow struct {
 	Series              *series        `json:"series,omitempty"`
 	Movie               *movie         `json:"movie,omitempty"`
 
-	event database.Event // what fillHistory reads the rest from
+	droppedPath, importedPath string
+	event                     database.Event // what fillHistory reads the rest from
 }
 
 // historyMax caps how many Events one History answer reads. The old apps
@@ -89,6 +93,18 @@ func (h *handler) history(w http.ResponseWriter, r *http.Request) {
 	if v := query(r, "eventType"); v != "" {
 		rows = slices.DeleteFunc(rows, func(x historyRow) bool {
 			return !strings.EqualFold(x.EventType, v) && v != historyNumber(h.side, x.EventType)
+		})
+	}
+	if v := query(r, "downloadId"); v != "" {
+		// This filter runs before pagination, when DownloadID is still unset.
+		ids, err := h.historyDownloadIDs(ctx, rows)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		rows = slices.DeleteFunc(rows, func(x historyRow) bool {
+			id := x.event.DownloadID
+			return id == nil || !strings.EqualFold(ids[*id], v)
 		})
 	}
 	if ids := idsParam(r, "episodeId"); len(ids) > 0 {
@@ -138,11 +154,14 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Episodes come from the Event's Slot.
+	// Episodes come from the Event's Slot, or from each imported file's.
 	var slots []int64
 	for _, e := range evs {
 		if e.SlotID != nil {
 			slots = append(slots, *e.SlotID)
+		}
+		for _, f := range importedFiles(e) {
+			slots = append(slots, f.slots...)
 		}
 	}
 	items, err := mediafiles.SlotItems(ctx, db, slots)
@@ -164,14 +183,43 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 		} else {
 			row.MovieID = *e.TitleID
 		}
-		out = append(out, row)
+		files := importedFiles(e)
+		if ps, _ := e.Data["slot_ids"].([]any); kind == "show" && len(ps) > 1 {
+			// An older pack import did not keep which file holds which episode:
+			// a guess could have a repair tool delete the wrong episode's file.
+			files = slices.DeleteFunc(files, func(f importedFile) bool { return len(f.slots) == 0 })
+		}
+		if len(files) == 0 {
+			out = append(out, row)
+			continue
+		}
+		// The old apps keep one import row per file and episode. Tools that
+		// repair a file (InfiniDysk) find it by its droppedPath.
+		// Each extra row gets its own id, far above any Event's.
+		n := int64(0)
+		for _, f := range files {
+			eps := []int64{row.EpisodeID}
+			if kind == "show" && len(f.slots) > 0 {
+				eps = eps[:0]
+				for _, s := range f.slots {
+					eps = append(eps, items[s])
+				}
+			}
+			for _, ep := range eps {
+				one := row
+				one.EpisodeID = ep
+				one.ID += n << 24 // stays in 32 bits, as the old apps' ids do
+				n++
+				one.Data = map[string]any{}
+				one.droppedPath, one.importedPath = f.from, f.to
+				out = append(out, one)
+			}
+		}
 	}
 	return out, nil
 }
 
-// fillHistory adds each row's release name, quality and details. It parses
-// release names, so it runs on the rows answered, not the whole History.
-func (h *handler) fillHistory(ctx context.Context, rows []historyRow) {
+func (h *handler) historyDownloadIDs(ctx context.Context, rows []historyRow) (map[int64]string, error) {
 	db := h.Store.Read()
 	var dls []int64
 	for _, row := range rows {
@@ -180,8 +228,15 @@ func (h *handler) fillHistory(ctx context.Context, rows []historyRow) {
 			dls = append(dls, *e.DownloadID)
 		}
 	}
+	return downloads.ExternalIDs(ctx, db, dls)
+}
+
+// fillHistory adds each row's release name, quality and details. It parses
+// release names, so it runs on the rows answered, not the whole History.
+func (h *handler) fillHistory(ctx context.Context, rows []historyRow) {
+	db := h.Store.Read()
 	// What was read before a failure still shows; the rest goes without.
-	downloadIDs, _ := downloads.ExternalIDs(ctx, db, dls)
+	downloadIDs, _ := h.historyDownloadIDs(ctx, rows)
 	// The release each send came from, for the details Sonarr keeps.
 	var relIDs []int64
 	for _, row := range rows {
@@ -208,7 +263,54 @@ func (h *handler) fillHistory(ctx context.Context, rows []historyRow) {
 			row.DownloadID = strings.ToUpper(downloadIDs[*e.DownloadID])
 		}
 		historyData(row.Data, e, name, rels[int64Of(e.Data["release_id"])])
+		if row.droppedPath != "" {
+			row.Data["droppedPath"], row.Data["importedPath"] = row.droppedPath, row.importedPath
+		}
 	}
+}
+
+// importedFile is one file an import Event placed.
+type importedFile struct {
+	from, to string
+	slots    []int64
+}
+
+// importedFiles reads the files an import Event placed. Events from before
+// the Slots were kept per file have none, and their file goes to the
+// Event's own Slot.
+func importedFiles(e database.Event) []importedFile {
+	if e.Kind != "import_done" && e.Kind != "import_partly_done" {
+		return nil
+	}
+	// A partly done import planned files it did not place; only placed ones
+	// count. An Event without results (by hand) placed its one file.
+	rs, hasResult := e.Data["result"].([]any)
+	placed := map[string]bool{}
+	for _, r := range rs {
+		m, _ := r.(map[string]any)
+		if src, _ := m["source_file"].(string); m["outcome"] == "placed" {
+			placed[src] = true
+		}
+	}
+	ps, _ := e.Data["paths"].([]any)
+	var out []importedFile
+	for _, p := range ps {
+		m, _ := p.(map[string]any)
+		from, _ := m["from"].(string)
+		to, _ := m["to"].(string)
+		s, kept := m["slots"].(string)
+		if from == "" || to == "" || kept && s == "" || hasResult && !placed[from] { // a sample, or a file left out or not placed
+			continue
+		}
+		f := importedFile{from: from, to: to}
+		for x := range strings.SplitSeq(s, ",") {
+			if n := atoi64(x); n > 0 {
+				f.slots = append(f.slots, n)
+			}
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 // historyRelease is what History tells of the release a send came from.
@@ -249,7 +351,7 @@ func historyData(d map[string]any, e database.Event, release string, r historyRe
 // file's, from what the release name says.
 func qualityOfRelease(side, name string) map[string]any {
 	p := releasename.Parse(name, releasename.Hints{})
-	return fullQuality(side, qualityName(p.Source.Value, p.Resolution.Value), p.Resolution.Value)
+	return fullQuality(side, qualityName(p.Source.Value, mediafiles.ResolutionClass(p.Resolution.Value)), mediafiles.ResolutionClass(p.Resolution.Value))
 }
 
 // historyInclude fills the episode, series or movie of each row when the
@@ -405,4 +507,120 @@ func (h *handler) episodeFiles(w http.ResponseWriter, r *http.Request) {
 		out = append(out, f)
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// failGrab answers POST /history/failed/{id}, the old apps' "mark as
+// failed" on a grab row. A download still running fails the way the
+// Downloads page fails it. One already imported has its Release turned
+// down and what it was grabbed for searched again; tools that repair a
+// broken file (InfiniDysk) ask for that.
+func (h *handler) failGrab(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	evs, err := h.Store.EventsAfter(ctx, id-1, []string{"download_sent"}, 1)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	if len(evs) == 0 || evs[0].ID != id || evs[0].TitleID == nil {
+		notFound(w)
+		return
+	}
+	e := evs[0]
+	if _, err := h.title(ctx, *e.TitleID, map[string]string{"sonarr": "show", "radarr": "movie"}[h.side]); err != nil {
+		internalError(w, err)
+		return
+	}
+	who := ""
+	if p, ok := webserver.From(ctx); ok {
+		who = p.Name
+	}
+	if e.DownloadID != nil {
+		var d domain.Download
+		err := database.Get(ctx, h.Store.Read(), "downloads", *e.DownloadID, &d)
+		if err != nil && !errors.Is(err, database.ErrNotFound) {
+			internalError(w, err)
+			return
+		}
+		if err == nil && downloads.IsActive(d.State) {
+			// It is never searched again while its client still has it.
+			if h.Downloads == nil || h.Downloads() == nil {
+				message(w, http.StatusServiceUnavailable, "Downloads are not running in HolyArrs right now.")
+				return
+			}
+			if err := h.Downloads().MarkFailed(ctx, d.ID, actor(r), who); err != nil {
+				message(w, http.StatusConflict, "The download could not be marked failed: "+err.Error())
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{})
+			return
+		}
+	}
+	if e.DownloadID != nil {
+		// Its file is still coming in: turning it down now would search while
+		// that import runs.
+		waiting, err := mediafiles.SlotsWaiting(ctx, h.Store.Read(), *e.DownloadID)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		if waiting {
+			message(w, http.StatusConflict, "This download is still being imported; decide about it on the Downloads page")
+			return
+		}
+	}
+	relID := int64Of(e.Data["release_id"])
+	if relID == 0 || h.Search == nil {
+		message(w, http.StatusConflict, "HolyArrs cannot turn down the release of this grab")
+		return
+	}
+	var rel domain.Release
+	err = database.Get(ctx, h.Store.Read(), "releases", relID, &rel)
+	if errors.Is(err, database.ErrNotFound) {
+		message(w, http.StatusConflict, "HolyArrs cannot turn down the release of this grab")
+		return
+	}
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	// The old apps search again at once; so does this, as the Jobs GET
+	// /command lists. What to search is known before anything changes.
+	in, name := commandIn{MovieIDs: []int64{*e.TitleID}}, "MoviesSearch"
+	if h.side == "sonarr" {
+		slots := rel.MatchedSlotIDs
+		if len(slots) == 0 && e.SlotID != nil {
+			slots = []int64{*e.SlotID}
+		}
+		items, err := mediafiles.SlotItems(ctx, h.Store.Read(), slots)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		in, name = commandIn{}, "EpisodeSearch"
+		for _, ep := range items {
+			in.EpisodeIDs = append(in.EpisodeIDs, ep)
+		}
+		if len(in.EpisodeIDs) == 0 {
+			message(w, http.StatusConflict, "HolyArrs does not know which episodes this grab was for")
+			return
+		}
+	}
+	reason := "marked failed"
+	if who != "" {
+		reason += " by " + who
+	}
+	if err := h.Search.TurnDown(ctx, relID, reason, actor(r)); err != nil {
+		internalError(w, err)
+		return
+	}
+	// shortcut: a failed enqueue leaves the release turned down; the caller retries and the search is queued then.
+	if _, err := h.runCommand(ctx, name, in, actor(r)); err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{})
 }

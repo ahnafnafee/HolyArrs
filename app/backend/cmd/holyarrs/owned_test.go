@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
@@ -45,6 +47,85 @@ func TestTitlesOwned(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusNotModified {
 		t.Fatalf("status %d", resp.StatusCode)
+	}
+}
+
+// ownedRoute serves GET /api/v1/titles/owned straight from the store for the given caller.
+func ownedRoute(t *testing.T, ctx context.Context, st *database.Store, who webserver.Caller, tag string) *httptest.ResponseRecorder {
+	t.Helper()
+	return ownedRouteParts(t, ctx, st, who, tag, func(string) bool { return true })
+}
+
+// ownedRouteParts is ownedRoute with the given part switches.
+func ownedRouteParts(t *testing.T, ctx context.Context, st *database.Store, who webserver.Caller, tag string, kindOn func(string) bool) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest("GET", "/api/v1/titles/owned", nil).WithContext(webserver.ContextWith(ctx, who))
+	if tag != "" {
+		req.Header.Set("If-None-Match", tag)
+	}
+	rec := httptest.NewRecorder()
+	m := http.NewServeMux()
+	(&mediafiles.OwnedHandlers{Store: st, KidMax: accounts.KidMax, KindOn: kindOn}).Routes(m)
+	m.ServeHTTP(rec, req)
+	return rec
+}
+
+// With every read connection taken, a revalidation of an unchanged list can
+// only answer when the handler knows the validator before it runs the query.
+func TestTitlesOwnedConditionalReadSkipsQuery(t *testing.T) {
+	srv, st, _ := lbSetup(t)
+	lbDo(t, "POST", srv.URL+"/api/v1/titles", `{"id":"tmdb:693134"}`, 201)
+	who := webserver.Caller{UserID: 1, Perms: []webserver.Perm{webserver.PermApprove}}
+	first := ownedRoute(t, t.Context(), st, who, "")
+	tag := first.Header().Get("ETag")
+	if first.Code != 200 || tag == "" {
+		t.Fatalf("first GET = %d, ETag %q", first.Code, tag)
+	}
+	db := st.Read()
+	for range db.Stats().MaxOpenConnections {
+		conn, err := db.Conn(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+	rec := ownedRoute(t, ctx, st, who, tag)
+	if rec.Code != http.StatusNotModified || rec.Body.Len() != 0 || ctx.Err() != nil {
+		t.Fatalf("conditional GET = %d, context %v", rec.Code, ctx.Err())
+	}
+}
+
+// A Library change answers the old validator with the new list.
+func TestTitlesOwnedConditionalReadAfterChange(t *testing.T) {
+	srv, st, _ := lbSetup(t)
+	lbDo(t, "POST", srv.URL+"/api/v1/titles", `{"id":"tmdb:693134"}`, 201)
+	approver := webserver.Caller{UserID: 1, Perms: []webserver.Perm{webserver.PermApprove}}
+	first := ownedRoute(t, t.Context(), st, approver, "")
+	tag := first.Header().Get("ETag")
+	if first.Code != 200 || tag == "" {
+		t.Fatalf("first GET = %d, ETag %q", first.Code, tag)
+	}
+	if err := st.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET state = 'removed'")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rec := ownedRoute(t, t.Context(), st, approver, tag)
+	var got struct {
+		Items []mediafiles.OwnedItem `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != 200 || len(got.Items) != 0 {
+		t.Fatalf("after removing: %d %+v", rec.Code, got)
+	}
+	tag = rec.Header().Get("ETag")
+	if rec := ownedRoute(t, t.Context(), st, approver, tag); rec.Code != http.StatusNotModified {
+		t.Fatalf("unchanged again = %d", rec.Code)
 	}
 }
 
@@ -109,8 +190,45 @@ func TestTitlesOwnedAsksArePerPerson(t *testing.T) {
 	if s := state(webserver.Caller{UserID: r.bo.id}); s != "wanted" {
 		t.Fatalf("bo %s", s)
 	}
-	if s := state(webserver.Caller{UserID: r.bo.id, Perms: []webserver.Perm{webserver.PermApprove}}); s != "requested" {
+	approver := webserver.Caller{UserID: r.bo.id, Perms: []webserver.Perm{webserver.PermApprove}}
+	if s := state(approver); s != "requested" {
 		t.Fatalf("approver %s", s)
+	}
+	// One person's validator never stands for another's list: not across
+	// whose asks count, a Kid limit, hidden parts or the part switches.
+	tag := ownedRoute(t, t.Context(), r.st, approver, "").Header().Get("ETag")
+	if rec := ownedRoute(t, t.Context(), r.st, approver, tag); rec.Code != http.StatusNotModified {
+		t.Fatalf("approver again = %d", rec.Code)
+	}
+	approve := []webserver.Perm{webserver.PermApprove}
+	for _, who := range []webserver.Caller{
+		{UserID: r.bo.id},
+		{UserID: r.bo.id, Role: webserver.RoleMember, MaxRating: "G", Perms: approve},
+		{UserID: r.bo.id, Role: webserver.RoleMember, HiddenParts: []string{"movies"}, Perms: approve},
+	} {
+		if rec := ownedRoute(t, t.Context(), r.st, who, tag); rec.Code != 200 {
+			t.Fatalf("%+v with the approver's validator = %d", who, rec.Code)
+		}
+	}
+	moviesOff := func(kind string) bool { return kind != "movie" }
+	if rec := ownedRouteParts(t, t.Context(), r.st, approver, tag, moviesOff); rec.Code != 200 {
+		t.Fatalf("Movies off with the approver's validator = %d", rec.Code)
+	}
+	// Two people without the right to approve each see only their own asks.
+	ana := webserver.Caller{UserID: r.ana.id}
+	anaTag := ownedRoute(t, t.Context(), r.st, ana, "").Header().Get("ETag")
+	rec := ownedRoute(t, t.Context(), r.st, webserver.Caller{UserID: r.bo.id}, anaTag)
+	if rec.Code != 200 {
+		t.Fatalf("bo with ana's validator = %d", rec.Code)
+	}
+	var got struct {
+		Items []mediafiles.OwnedItem `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 1 || got.Items[0].State != "wanted" {
+		t.Fatalf("bo with ana's validator: %+v", got)
 	}
 }
 

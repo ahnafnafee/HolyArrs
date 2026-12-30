@@ -15,6 +15,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
@@ -28,7 +29,7 @@ var errAskedMeanwhile = errors.New("asked for at the same moment")
 // id: the whole show when seasons is empty, else the chosen seasons. An
 // open ask for the same show joins it (a waiting one takes the new seasons
 // too); a show already in the Library is asked only for the seasons it
-// does not keep up to date yet.
+// neither keeps up to date nor holds on disk yet.
 func (s *Service) AskShow(ctx context.Context, p Person, id string, seasons []int) (Result, error) {
 	return s.askShowLine(ctx, p, id, seasons, nil, false, false)
 }
@@ -122,29 +123,13 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 	if futureOnly {
 		want, eps = []int{}, []domain.AskEpisodes{}
 	}
-	if q, err = s.animeLine(ctx, domain.Ask{Kind: "show", Ref: id, SourceIDs: sh.IDs}, q); err != nil {
-		return Result{}, err
+	title := domain.Ask{Kind: "show", Ref: id, SourceIDs: sh.IDs}
+	if !p.switched {
+		if q, err = s.animeLine(ctx, title, q); err != nil {
+			return Result{}, err
+		}
 	}
 	fourK = q.ID == QualityFourK
-	open, err := openShowAsks(ctx, db, sh.IDs, q)
-	if err != nil {
-		return Result{}, err
-	}
-	for _, o := range open {
-		if fits(o, want, eps, futureOnly) {
-			return s.join(ctx, p, o.ID)
-		}
-	}
-	for _, o := range open {
-		if o.State == domain.AskAsked && !futureOnly {
-			res, err := s.joinWider(ctx, p, o, want, eps)
-			if errors.Is(err, ErrNotOpen) && !retried {
-				// Decided between the look and the write: look again.
-				return s.askShow(ctx, p, id, seasons, asked, futureOnly, q, true)
-			}
-			return res, err
-		}
-	}
 	tid, err := library.ShowByIDs(ctx, db, sh.IDs)
 	if err != nil {
 		return Result{}, err
@@ -157,6 +142,42 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 			return Result{}, err
 		}
 	}
+	// What the Library lacks of what was asked: only that joins or widens an
+	// open ask or makes a new one, so a second person's ask does not widen
+	// one back to seasons on disk (a waiting future-only ask still becomes
+	// the whole show when the Library lacks something asked for).
+	narrowed := vid != 0 && !futureOnly
+	missing, missingEps := want, eps
+	var copies []int64
+	if narrowed {
+		if copies, err = s.showCopies(ctx, db, p, tid, vid, q, domain.Ask{Kind: "show", Ref: id, SourceIDs: sh.IDs}); err != nil {
+			return Result{}, err
+		}
+		for i, c := range copies {
+			m := []int{}
+			if len(want) > 0 || len(eps) == 0 {
+				if m, err = notKept(ctx, db, tid, c, want, sh, s.now()); err != nil {
+					return Result{}, err
+				}
+			}
+			e, err := episodesNotKept(ctx, db, tid, c, eps, s.now())
+			if err != nil {
+				return Result{}, err
+			}
+			if i == 0 {
+				missing, missingEps = m, e
+			} else {
+				missing, missingEps = widen(missing, m), unionEpisodes(missingEps, e)
+			}
+		}
+	}
+	held := narrowed && len(missing) == 0 && len(missingEps) == 0
+	first, err := openShowAsks(ctx, db, sh.IDs, q)
+	if err != nil {
+		return Result{}, err
+	}
+	// future: the show already takes its future seasons.
+	future := false
 	if vid != 0 && futureOnly {
 		var keep bool
 		var policy string
@@ -164,41 +185,66 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 		if err := db.QueryRowContext(ctx, askShowSQL, tid).Scan(&keep, &policy, &choice); err != nil {
 			return Result{}, err
 		}
-		if keep && policy == "all" && (choice.String == library.SeasonsFuture || choice.String == library.SeasonsAll) {
-			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
-				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
-			}
-			return Result{}, &InLibraryError{TitleID: tid, Show: true}
+		future = keep && policy == "all" && (choice.String == library.SeasonsFuture || choice.String == library.SeasonsAll)
+	}
+	// When something missing is switched off, or the ask's copy is not in the
+	// Library, an approved ask for it brings nothing any more, so only a waiting
+	// one is joined. In a look-only folder nothing is ever switched on, so any
+	// one is joined.
+	off := vid != 0 && futureOnly && !future
+	if narrowed && !held && len(first) > 0 {
+		if off, err = switchedOff(ctx, db, tid, missing, missingEps); err != nil {
+			return Result{}, err
 		}
-	} else if vid != 0 {
-		missing := []int{}
-		if len(want) > 0 || len(eps) == 0 {
-			if missing, err = notKept(ctx, db, tid, want); err != nil {
-				return Result{}, err
-			}
+	}
+	off = off && !mediafiles.VersionLookOnly(ctx, db, vid)
+	for _, o := range first {
+		// One approved just now has no title yet: its seasons go on in a moment.
+		approving := o.TitleID == nil && o.DecidedAt != nil && s.now().Sub(*o.DecidedAt) < 10*time.Minute
+		live := o.State == domain.AskAsked || approving || vid != 0 && !off
+		if live && (fits(o, want, eps, futureOnly) || fits(o, missing, missingEps, futureOnly)) {
+			return s.join(ctx, p, o.ID)
 		}
-		missingEps, err := episodesNotKept(ctx, db, tid, eps)
+	}
+	for _, o := range first {
+		if o.State == domain.AskAsked && !futureOnly && !held {
+			res, err := s.joinWider(ctx, p, o, missing, missingEps)
+			if errors.Is(err, ErrNotOpen) && !retried {
+				// Decided between the look and the write: look again.
+				return s.askShow(ctx, p, id, seasons, asked, futureOnly, q, true)
+			}
+			return res, err
+		}
+	}
+	if held {
+		// A 4K request only where a 4K copy can come (copies lists it).
+		if p4, l, ok := s.fourKInstead(ctx, p, tid, title, q); ok && len(copies) > 1 {
+			return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
+		}
+		ready, err := showReady(ctx, db, tid, vid, want, eps, s.now())
+		if err == nil && !ready {
+			// showReady counts only aired episodes, so a season held by
+			// files with no air date needs this second look.
+			ready, err = holdsAll(ctx, db, tid, vid, want, eps, s.now())
+		}
 		if err != nil {
 			return Result{}, err
 		}
-		if len(missing) == 0 && len(missingEps) == 0 {
-			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
-				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
-			}
-			ready, err := showReady(ctx, db, tid, vid, want, eps, s.now())
-			if err != nil {
-				return Result{}, err
-			}
-			return Result{}, &InLibraryError{TitleID: tid, Ready: ready, Show: true}
+		return Result{}, &InLibraryError{TitleID: tid, Ready: ready, Show: true}
+	}
+	want, eps = missing, missingEps
+	if future {
+		if p4, l, ok := s.fourKInstead(ctx, p, tid, title, q); ok {
+			return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
 		}
-		want, eps = missing, missingEps
-	} else if !q.Extra && !futureOnly && len(want) == 0 && len(eps) == 0 {
+		return Result{}, &InLibraryError{TitleID: tid, Show: true}
+	} else if vid == 0 && !q.Extra && !futureOnly && len(want) == 0 && len(eps) == 0 {
 		// The whole show, held in a library counted as owned. Picked
 		// seasons still go through: the server may lack them.
 		if on, err := mediaservers.OwnedOn(ctx, db, "show", sh.IDs); err != nil {
 			return Result{}, err
 		} else if len(on) > 0 {
-			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, title, q); ok {
 				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
 			}
 			return Result{}, &InLibraryError{TitleID: tid, Ready: true, Show: true, Server: on[0]}
@@ -230,13 +276,15 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 		// Look again inside the write, so two people asking at once end
 		// up on one ask, and asks sent at once cannot all pass the limit.
 		// Only an open ask this one would join or widen counts; an
-		// approved ask for other seasons does not stop a new ask.
+		// approved ask for other seasons, or one already passed over
+		// above, does not stop a new ask.
 		open, err := openShowAsks(ctx, tx, ids, q)
 		if err != nil {
 			return err
 		}
 		for _, o := range open {
-			if fits(o, want, eps, futureOnly) || (o.State == domain.AskAsked && !futureOnly) {
+			seen := slices.ContainsFunc(first, func(f domain.Ask) bool { return f.ID == o.ID && f.State == o.State })
+			if !seen && fits(o, want, eps, futureOnly) || (o.State == domain.AskAsked && !futureOnly) {
 				return errAskedMeanwhile
 			}
 		}
@@ -304,13 +352,10 @@ func covers(have, want []int) bool {
 	return true
 }
 
-// widen joins two season lists; either being the whole show gives the
-// whole show.
+// widen joins two season lists. An empty one adds nothing here: it is the
+// whole show only on an ask with no episodes, which widenParts checks.
 func widen(a, b []int) []int {
-	if len(a) == 0 || len(b) == 0 {
-		return []int{}
-	}
-	out := slices.Clone(a)
+	out := append([]int{}, a...)
 	for _, n := range b {
 		if !slices.Contains(out, n) {
 			out = append(out, n)
@@ -419,40 +464,6 @@ func regularSeasons(ctx context.Context, db querier, titleID int64) ([]int, erro
 		out = append(out, n)
 	}
 	return out, rows.Err()
-}
-
-// notKept lists which of the wanted seasons (empty: every season but
-// specials) a show in the Library does not keep up to date. A show whose
-// own switch is off keeps none.
-func notKept(ctx context.Context, db querier, titleID int64, want []int) ([]int, error) {
-	if len(want) == 0 {
-		var err error
-		if want, err = regularSeasons(ctx, db, titleID); err != nil {
-			return nil, err
-		}
-	}
-	var showKeep bool
-	if err := db.QueryRowContext(ctx, notKeptSQL, titleID).Scan(&showKeep); err != nil {
-		return nil, err
-	}
-	out := []int{}
-	for _, n := range want {
-		var keep bool
-		err := db.QueryRowContext(ctx, notKeptSQL2, titleID, n).Scan(&keep)
-		if errors.Is(err, sql.ErrNoRows) {
-			// A season the Library does not know yet (the next refresh adds
-			// it) is asked for.
-			out = append(out, n)
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		if !keep || !showKeep {
-			out = append(out, n)
-		}
-	}
-	return out, nil
 }
 
 // showReady says whether every aired episode of the seasons (empty: every
@@ -614,9 +625,12 @@ func (s *Service) addShowForAsk(ctx context.Context, a domain.Ask, set Settings,
 // readyShows finds approved show asks whose asked-for seasons are all in
 // the Library (every aired episode has a file).
 func (s *Service) readyShows(ctx context.Context) ([]domain.Ask, error) {
-	as, err := database.Select[domain.Ask](ctx, s.Store.Read(), "asks", "kind = 'show' AND state = 'approved' AND title_id IS NOT NULL ORDER BY id")
+	as, err := database.Select[domain.Ask](ctx, s.Store.Read(), "asks", readyShowsSQL)
 	if err != nil {
 		return nil, err
+	}
+	if len(as) == 0 {
+		return nil, nil
 	}
 	var out []domain.Ask
 	own, err := ownCopyLines(ctx, s.Store.Read(), "show")
@@ -624,9 +638,6 @@ func (s *Service) readyShows(ctx context.Context) ([]domain.Ask, error) {
 		return nil, err
 	}
 	for _, a := range as {
-		if a.FutureOnly {
-			continue // keeps up with what airs; there is no "all in" moment
-		}
 		vid, err := copyFor(ctx, s.Store.Read(), *a.TitleID, askTarget(a), own)
 		if err != nil {
 			return nil, err

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lang } from '#lib/core/i18n/i18n.svelte.ts';
 import {
 	accountMissing,
@@ -10,6 +10,12 @@ import {
 	langChoices,
 	langName,
 	titleChoices,
+	matchTitles,
+	titleIndex,
+	followOption,
+	hasSearch,
+	oncePer,
+	optionTitle,
 	missing,
 	missingName,
 	missingQuery,
@@ -244,5 +250,101 @@ describe('langName', () => {
 		lang.value = 'es';
 		expect(langChoices(some).map((l) => l.name)).toEqual(['alemán', 'francés', 'inglés']);
 		expect(titleChoices(titles).map((x) => x.name)).toEqual(['Ángel', 'Bambi', 'Zorro']);
+	});
+	it('the title filter sorts and folds the names once, not on every keystroke', () => {
+		lang.value = 'es';
+		const titles = Array.from({ length: 200 }, (_, i) => ({ name: `Película ${200 - i}` }));
+		const idx = titleIndex(titles);
+		const normalize = vi.spyOn(String.prototype, 'normalize');
+		const compare = vi.spyOn(String.prototype, 'localeCompare');
+		for (const q of ['p', 'pe', 'pel', 'película 1']) matchTitles(idx, q);
+		expect(compare).not.toHaveBeenCalled();
+		expect(normalize).toHaveBeenCalledTimes(4);
+		normalize.mockRestore();
+		compare.mockRestore();
+	});
+	it('the title filter reads the title at an arrow-key place', () => {
+		const shown = [{ id: 7 }, { id: 9 }];
+		expect(optionTitle(0, shown)).toBe(0);
+		expect(optionTitle(2, shown)).toBe(9);
+		expect(optionTitle(5, shown)).toBeUndefined();
+		expect(optionTitle(-1, shown)).toBeUndefined();
+	});
+	it('the arrow-key place follows its title when a refresh changes the list', () => {
+		const before = [{ id: 3 }, { id: 5 }, { id: 7 }, { id: 9 }];
+		// An earlier title left: the place moves up with the title it was on.
+		expect(followOption(3, before, [{ id: 3 }, { id: 7 }, { id: 9 }])).toBe(2);
+		// A title came in ahead of it: the place moves down.
+		expect(followOption(2, before, [{ id: 1 }, { id: 3 }, { id: 5 }])).toBe(3);
+		// Its own title left: the place clears, and Enter falls back to what was typed.
+		expect(followOption(4, before, [{ id: 3 }, { id: 5 }])).toBe(-1);
+		// All of them and no place stay as they are.
+		expect(followOption(0, before, [])).toBe(0);
+		expect(followOption(-1, before, [{ id: 3 }])).toBe(-1);
+	});
+	it('punctuation alone is nothing to search for', () => {
+		expect(hasSearch('?')).toBe(false);
+		expect(hasSearch(' - ')).toBe(false);
+		expect(hasSearch('')).toBe(false);
+		expect(hasSearch('&')).toBe(true);
+		expect(hasSearch('é')).toBe(true);
+		expect(hasSearch('2015')).toBe(true);
+	});
+	it('the title filter matches every typed word and lists only the first matches', () => {
+		const titles = [{ name: 'Ángel Falls' }, { name: 'The Angel' }, { name: 'Bambi' }, { name: 'Fallen Angels' }];
+		const idx = titleIndex(titles);
+		expect(matchTitles(idx, '').shown.map((x) => x.name)).toEqual(titles.map((x) => x.name));
+		expect(matchTitles(idx, 'ANGEL').shown.map((x) => x.name)).toEqual(['Ángel Falls', 'The Angel', 'Fallen Angels']);
+		expect(matchTitles(idx, 'fall angel').shown.map((x) => x.name)).toEqual(['Ángel Falls', 'Fallen Angels']);
+		expect(matchTitles(idx, 'zebra')).toEqual({ shown: [], more: false });
+		const many = Array.from({ length: 120 }, (_, i) => ({ name: `Film ${i}` }));
+		const first = matchTitles(titleIndex(many), 'film');
+		expect(first.shown).toHaveLength(50);
+		expect(first.more).toBe(true);
+		expect(matchTitles(titleIndex(many), 'film 11')).toEqual({ shown: [{ name: 'Film 11' }, ...many.slice(110, 120)], more: false });
+	});
+	it('the title filter tells same-named titles apart by the year the options show', () => {
+		const titles = [
+			{ name: 'Dune', year: 1984 },
+			{ name: 'Dune', year: 2021 },
+			{ name: 'Dune Drifters' }
+		];
+		const idx = titleIndex(titles);
+		expect(matchTitles(idx, 'dune').shown).toEqual(titles);
+		expect(matchTitles(idx, 'dune 2021').shown).toEqual([titles[1]]);
+		expect(matchTitles(idx, 'Dune (2021)').shown).toEqual([titles[1]]);
+		expect(matchTitles(idx, '(1984)').shown).toEqual([titles[0]]);
+	});
+	it('the title filter matches past punctuation and reads & as and', () => {
+		const titles = [{ name: 'Paper-Kite' }, { name: "Ada's Garden" }, { name: 'Salt & Stone' }, { name: 'Andes' }];
+		const idx = titleIndex(titles);
+		const names = (q: string) => matchTitles(idx, q).shown.map((x) => x.name);
+		expect(names('paperkite')).toEqual(['Paper-Kite']);
+		expect(names('paper kite')).toEqual(['Paper-Kite']);
+		expect(names('adas')).toEqual(["Ada's Garden"]);
+		expect(names("ada's")).toEqual(["Ada's Garden"]);
+		expect(names('salt and stone')).toEqual(['Salt & Stone']);
+		expect(names('salt & stone')).toEqual(['Salt & Stone']);
+	});
+	it('the title filter re-reads its list once per wait, however many changes come in', () => {
+		vi.useFakeTimers();
+		const run = vi.fn();
+		const later = oncePer(run, 30_000);
+		later.soon();
+		for (let s = 0; s < 25; s += 5) {
+			vi.advanceTimersByTime(5_000);
+			later.soon();
+		}
+		expect(run).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(5_000);
+		expect(run).toHaveBeenCalledTimes(1);
+		later.soon();
+		vi.advanceTimersByTime(30_000);
+		expect(run).toHaveBeenCalledTimes(2);
+		later.soon();
+		later.stop();
+		vi.advanceTimersByTime(30_000);
+		expect(run).toHaveBeenCalledTimes(2);
+		vi.useRealTimers();
 	});
 });

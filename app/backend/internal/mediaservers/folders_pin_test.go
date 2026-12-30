@@ -162,7 +162,9 @@ func TestPinMediaServerRecordGolden(t *testing.T) {
 	at := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 	ref := int64(7)
 	ms := domain.MediaServer{Name: "Jellyfin", Kind: "jellyfin", URL: "http://jf:8096", TokenSecretID: &ref, Enabled: true, OnImport: true,
-		OnRename: true, OnDelete: false, PathFrom: "/data", PathTo: "/media", AllowLocal: true, LastOKAt: &at, LastError: "slow"}
+		OnRename: true, OnDelete: false, PathFrom: "/data", PathTo: "/media",
+		ExtraPathMappings: []domain.MediaServerPath{{PathFrom: "/shows", PathTo: "/tv"}},
+		AllowLocal:        true, LastOKAt: &at, LastError: "slow"}
 	ms.ID = 2
 	ms.CreatedAt, ms.UpdatedAt = at, at
 	got, err := json.MarshalIndent(ms, "", "  ")

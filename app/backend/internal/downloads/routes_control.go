@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+
 	"sync"
 	"time"
 
@@ -17,19 +18,19 @@ import (
 // (pause, resume, recheck, move to top) and with everything (pause all,
 // speed limit). The state shown afterwards always comes from the client.
 func (a *Web) downloadControlRoutes(m *http.ServeMux) {
-	m.HandleFunc("POST /api/v1/downloads/{id}/pause", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/pause", a.downloadAct(true, func(ctx context.Context, e Engine, id string) error {
 		return asController(e, func(c Controller) error { return c.PauseItem(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/resume", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/resume", a.downloadAct(true, func(ctx context.Context, e Engine, id string) error {
 		return asController(e, func(c Controller) error { return c.ResumeItem(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/top", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/top", a.downloadAct(false, func(ctx context.Context, e Engine, id string) error {
 		return asController(e, func(c Controller) error { return c.MoveTop(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/recheck", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/recheck", a.downloadAct(false, func(ctx context.Context, e Engine, id string) error {
 		return asTorrent(e, func(t TorrentController) error { return t.Recheck(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/reannounce", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/reannounce", a.downloadAct(false, func(ctx context.Context, e Engine, id string) error {
 		return asTorrent(e, func(t TorrentController) error { return t.Reannounce(ctx, id) })
 	}))
 	m.HandleFunc("GET /api/v1/downloads/{id}/swarm", a.downloadSwarm)
@@ -70,7 +71,7 @@ func clientControlError(w http.ResponseWriter, err error) {
 		webserver.Fail(w, http.StatusNotFound, "no such download")
 	case errors.Is(err, ErrNotOurs):
 		webserver.Fail(w, http.StatusForbidden, err.Error())
-	case errors.Is(err, ErrNotActive), errors.Is(err, ErrNotSupported), errors.Is(err, ErrReadOnly):
+	case errors.Is(err, ErrNotActive), errors.Is(err, ErrNotSupported), errors.Is(err, ErrReadOnly), errors.Is(err, ErrLinkedJob):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrNotFound):
 		webserver.Fail(w, http.StatusNotFound, err.Error())
@@ -81,13 +82,21 @@ func clientControlError(w http.ResponseWriter, err error) {
 	}
 }
 
-func (a *Web) downloadAct(f func(ctx context.Context, e Engine, id string) error) http.HandlerFunc {
+func (a *Web) downloadAct(manual bool, f func(ctx context.Context, e Engine, id string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, ok := idIn(w, r, "download")
 		if !ok {
 			return
 		}
-		err := a.Manager().Control(r.Context(), id, func(e Engine, ext string) error { return f(r.Context(), e, ext) })
+		err := a.Manager().Control(r.Context(), id, func(e Engine, ext string) error {
+			if err := f(r.Context(), e, ext); err != nil {
+				return err
+			}
+			if manual {
+				return a.Manager().manualSpace(r.Context(), id, 0, "")
+			}
+			return nil
+		})
 		if err != nil {
 			clientControlError(w, err)
 			return
@@ -109,7 +118,7 @@ func (a *Web) downloadSwarm(w http.ResponseWriter, r *http.Request) {
 	var hash string
 	err := a.Manager().Inspect(r.Context(), id, func(e Engine, ext string) error {
 		hash = ext
-		return asTorrent(e, func(t TorrentController) error {
+		return asReader(e, func(t TorrentReader) error {
 			var err error
 			if out.Trackers, err = t.Trackers(r.Context(), ext); err != nil {
 				return err
@@ -249,7 +258,7 @@ func (a *Web) downloadFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	var files []TorrentFile
 	err := a.Manager().Inspect(r.Context(), id, func(e Engine, ext string) error {
-		return asInspector(e, func(t TorrentInspector) error {
+		return asReader(e, func(t TorrentReader) error {
 			var err error
 			files, err = t.TorrentFiles(r.Context(), ext)
 			return err
@@ -387,9 +396,15 @@ func (a *Web) allAct(pause bool) http.HandlerFunc {
 			}
 			return asController(e, func(c Controller) error {
 				if pause {
-					return c.PauseAll(r.Context())
+					if err := c.PauseAll(r.Context()); err != nil {
+						return err
+					}
+					return a.Manager().manualSpace(r.Context(), 0, d.ID, "")
 				}
-				return c.ResumeAll(r.Context())
+				if err := c.ResumeAll(r.Context()); err != nil {
+					return err
+				}
+				return a.Manager().manualSpace(r.Context(), 0, d.ID, "")
 			})
 		})
 		if err != nil {

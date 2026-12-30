@@ -3,8 +3,8 @@
 	import { onMount } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import { api } from '#lib/core/api.ts';
-	import { ago, bytes } from '#lib/core/format.ts';
+	import { api, ApiError } from '#lib/core/api.ts';
+	import { ago, bytes, dateTime } from '#lib/core/format.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -22,6 +22,8 @@
 	let name = $state('');
 	let busy = $state(false);
 	let sending = $state<number | null>(null);
+	// A release whose Source is at its pick limit is sent on a second click, as in Choose a release.
+	let confirm = $state<{ id: number; why: string } | null>(null);
 	let loaded = $state(false);
 	let failed = $state('');
 	const shown = $derived(only === null ? releases : releases.filter((r) => r.group_id === only));
@@ -75,11 +77,14 @@
 	async function download(r: GroupRelease) {
 		sending = r.id;
 		try {
-			const a = await api.post<{ downloader: string }>(`/followed-groups/releases/${r.id}/download`);
+			const a = await api.post<{ downloader: string }>(`/followed-groups/releases/${r.id}/download`, { force: confirm?.id === r.id });
+			confirm = null;
 			r.sent_at = new Date().toISOString();
+			r.waits_until = undefined;
 			toasts.push(t('sources.groups.sentTo', { name: a.downloader }), 'ok');
 		} catch (e) {
-			toasts.push(msg(e), 'fail');
+			if (e instanceof ApiError && e.status === 409 && e.body.needs_force) confirm = { id: r.id, why: ((e.body.reasons as string[] | undefined) ?? []).map(serverWords).join('; ') };
+			else toasts.push(msg(e), 'fail');
 		}
 		sending = null;
 	}
@@ -137,6 +142,8 @@
 							<span>{ago(r.published_at ?? r.seen_at)}</span>
 						</span>
 						{#if r.title_name}<span class="lib">{t('sources.groups.inLibrary', { name: r.title_name })}</span>{/if}
+						{#if r.waits_until && confirm?.id !== r.id}<span class="over" data-testid="group-waits">{t('sources.groups.waits', { date: dateTime(r.waits_until) })}</span>{/if}
+						{#if confirm?.id === r.id}<span class="over" role="alert" data-testid="group-over-limit">{confirm.why}</span>{/if}
 					</div>
 					<div class="acts">
 						{#if r.title_id}
@@ -144,7 +151,7 @@
 						{:else if add}
 							<Button size="sm" icon="plus" href={to(add)}>{t('sources.groups.add')}</Button>
 						{/if}
-						<Button size="sm" variant={r.sent_at ? 'plain' : 'secondary'} icon={r.sent_at ? 'check' : 'download'} busy={sending === r.id} onclick={() => download(r)}>{r.sent_at ? t('sources.groups.sent') : t('sources.groups.download')}</Button>
+						<Button size="sm" variant={r.sent_at ? 'plain' : 'secondary'} icon={r.sent_at ? 'check' : 'download'} busy={sending === r.id} onclick={() => download(r)}>{confirm?.id === r.id ? t('mediafiles.releaseSheet.pickAnyway') : r.sent_at ? t('sources.groups.sent') : t('sources.groups.download')}</Button>
 					</div>
 				</li>
 			{/each}
@@ -164,6 +171,7 @@
 	.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 	.name { font: var(--t-body); overflow-wrap: anywhere; }
 	.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font: var(--t-footnote); color: var(--text-muted); }
+	.over { font: var(--t-footnote); color: var(--wait-text); }
 	.lib { font: var(--t-footnote); color: var(--ok-text); }
 	.acts { display: flex; gap: 8px; flex-shrink: 0; }
 	/* Phones: the buttons go under the name. */

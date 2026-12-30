@@ -246,6 +246,11 @@ func (h *ViewHandlers) View(ctx context.Context, t mediafiles.Title) (TitleView,
 	for _, ver := range vs {
 		v.Versions = append(v.Versions, VersionViewOf(ctx, db, ver))
 	}
+	if facts == nil && len(vs) > 1 && vs[0].IsMain {
+		if v.Versions[0].HandsMainTo, err = library.MainHandover(ctx, db, t.ID); err != nil {
+			return v, err
+		}
+	}
 	if len(v.Versions) > 0 {
 		m := v.Versions[0]
 		v.LibraryFolderID, v.PickRulesID, v.FolderPath, v.PickRulesName = m.LibraryFolderID, m.PickRulesID, m.FolderPath, m.PickRulesName
@@ -308,7 +313,7 @@ func (h *ViewHandlers) View(ctx context.Context, t mediafiles.Title) (TitleView,
 			sv.Reason = *s.LastReason
 		}
 		if sources.StuckChoice(s, time.Now()) {
-			sv.Reason = sources.StuckChoiceReason
+			sv.Reason = sources.StuckReason(ctx, db, s)
 		}
 		if s.ActiveDownloadID != nil {
 			var d domain.Download

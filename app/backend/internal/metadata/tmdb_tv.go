@@ -106,7 +106,7 @@ func (m tmdbShow) show(images string) Show {
 
 // SearchShows finds shows by name on TMDB.
 func (t *TMDB) SearchShows(ctx context.Context, query string) ([]Show, error) {
-	b, err := t.get(ctx, "/search/tv", url.Values{"query": {query}, "include_adult": {"false"}})
+	b, err := t.get(ctx, "/search/tv", searchQuery(ctx, url.Values{"query": {query}, "include_adult": {"false"}}))
 	if err != nil {
 		return nil, err
 	}
@@ -151,6 +151,37 @@ func (t *TMDB) seasonEpisodes(ctx context.Context, path string) (tmdbSeasonEpiso
 	return res, nil
 }
 
+// showDetail reads one show without its seasons' episodes.
+func (t *TMDB) showDetail(ctx context.Context, n int64) (tmdbShow, error) {
+	var m tmdbShow
+	b, err := t.get(ctx, "/tv/"+strconv.FormatInt(n, 10), url.Values{"append_to_response": {"external_ids,images,credits,content_ratings,translations,alternative_titles"}, "include_image_language": {"en,null"}})
+	if err != nil {
+		return m, notFoundShow(err)
+	}
+	if err := json.Unmarshal(b, &m); err != nil {
+		return m, fmt.Errorf("TMDB: odd answer: %w", err)
+	}
+	if m.Translations != nil {
+		t.keepTexts(ctx, "show", strconv.FormatInt(n, 10), withOriginal(titleTexts(m.Translations.List), m.OriginalLanguage, m.OriginalName))
+	}
+	return m, nil
+}
+
+// ShowSummary takes "tmdb:<id>" and returns the show with its ids and
+// season numbers, in one request.
+func (t *TMDB) ShowSummary(ctx context.Context, id string) (Show, error) {
+	kind, v, ok := splitID(id)
+	n, err := strconv.ParseInt(v, 10, 64)
+	if !ok || kind != "tmdb" || err != nil || n <= 0 {
+		return Show{}, ErrShowNotFound
+	}
+	m, err := t.showDetail(ctx, n)
+	if err != nil {
+		return Show{}, err
+	}
+	return m.show(t.images()), nil
+}
+
 // Show takes "tmdb:<id>", or "tvdb:<id>" or "imdb:<tt id>" found through
 // TMDB's find, and returns the show with every season's episodes.
 func (t *TMDB) Show(ctx context.Context, id string) (Show, error) {
@@ -188,16 +219,9 @@ func (t *TMDB) Show(ctx context.Context, id string) (Show, error) {
 		return Show{}, ErrShowNotFound
 	}
 	base := "/tv/" + strconv.FormatInt(n, 10)
-	b, err := t.get(ctx, base, url.Values{"append_to_response": {"external_ids,images,credits,content_ratings,translations,alternative_titles"}, "include_image_language": {"en,null"}})
+	m, err := t.showDetail(ctx, n)
 	if err != nil {
-		return Show{}, notFoundShow(err)
-	}
-	var m tmdbShow
-	if err := json.Unmarshal(b, &m); err != nil {
-		return Show{}, fmt.Errorf("TMDB: odd answer: %w", err)
-	}
-	if m.Translations != nil {
-		t.keepTexts(ctx, "show", strconv.FormatInt(n, 10), withOriginal(titleTexts(m.Translations.List), m.OriginalLanguage, m.OriginalName))
+		return Show{}, err
 	}
 	out := m.show(t.images())
 	waited := false

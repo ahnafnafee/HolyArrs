@@ -36,8 +36,8 @@ func (s *Service) reconcileFoundTracks(ctx context.Context, lf mediafiles.Librar
 func (s *Service) reconcileFoundTracksOf(ctx context.Context, lf mediafiles.LibraryFolder, v mediafiles.Version, cross bool, by domain.Actor) (int, error) {
 	db := s.Store.Read()
 	found, err := database.Select[mediafiles.File](ctx, db, "files",
-		`version_id = ? AND origin = 'found' AND state = 'present' AND role = 'main' AND protected = 0 AND (leftover_reason IS NULL OR substr(leftover_reason, 1, 6) = 'music_')
-		AND leftover_dismissed = 0 AND slot_ids = '[]'`, v.ID)
+		`version_id = ? AND origin = 'found' AND state = 'present' AND role = 'main' AND protected = 0 AND (leftover_reason IS NULL OR leftover_reason = 'missing_from_disk' OR substr(leftover_reason, 1, 6) = 'music_')
+		AND leftover_dismissed = 0 AND slot_ids = '[]' AND NOT `+mediafiles.FillsListed("files"), v.ID)
 	if err != nil || len(found) == 0 {
 		return 0, err
 	}
@@ -162,7 +162,7 @@ func (s *Service) reconcileFoundTracksOf(ctx context.Context, lf mediafiles.Libr
 			if err := mediafiles.SetReleaseNameTx(ctx, tx, f.ID, release); err != nil {
 				return err
 			}
-			ge := mediafiles.ReachesGoodEnough(release, pr.Body)
+			ge := mediafiles.OwnedFileReachesGoodEnough(f, release, v, t, pr.Body)
 			state, why := mediafiles.SlotInLibrary, "found in "+v.FolderName+" by a library scan"
 			if !ge && v.KeepUpToDate && t.KeepUpToDate {
 				state, why = mediafiles.SlotBetterWanted, "found below good enough, so a better copy is sought"

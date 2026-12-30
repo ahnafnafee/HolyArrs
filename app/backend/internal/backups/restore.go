@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,21 +30,35 @@ import (
 // migrationCopyRx matches the store's pinned pre-update copies
 // (main-pre-update-0039-to-0040-<time>.db) and older builds' copies made
 // before each migration (main-before-0039-<time>.db).
-var migrationCopyRx = regexp.MustCompile(`^(main|events)-(?:before-(\d{4})|pre-update-(\d{4})-to-(\d{4}))-.*\.db$`)
+var migrationCopyRx = regexp.MustCompile(`^(main|events)-(?:before-(\d{4})|pre-update-(\d{4})-to-(\d{4}))-(.*)\.db$`)
 
 type rawCopy struct {
-	label    string
-	path     string
-	from, to int
-	mod      time.Time
+	label       string
+	path        string
+	from, to    int
+	at          string // the time in its name
+	was, became string // the versions before and after its update, when noted
 }
 
 // AdoptMigrationCopies turns the raw database copies the store makes before
-// an update into pre-update backups with a version file. The newest main
-// and events copies go into one backup, so restoring it takes both back.
+// an update into pre-update backups with a version file. The main and events
+// copies of one update go into one backup, so restoring it takes both back.
 // A copy that does not match its sha256 file is left where it is and
 // logged. It needs no open store (the restore command uses it too).
 func (m *Manager) AdoptMigrationCopies() (int, error) {
+	return m.adopt(context.Background())
+}
+
+func (m *Manager) adopt(ctx context.Context) (int, error) {
+	checked := map[string]bool{}
+	if m.Store != nil {
+		if err := m.Began(ctx); err != nil {
+			return 0, err
+		}
+		for _, p := range m.Store.CheckedUpdateCopies() {
+			checked[filepath.Clean(p)] = true
+		}
+	}
 	es, err := os.ReadDir(m.backupDir())
 	if errors.Is(err, os.ErrNotExist) {
 		return 0, nil
@@ -58,11 +73,14 @@ func (m *Manager) AdoptMigrationCopies() (int, error) {
 			continue
 		}
 		p := filepath.Join(m.backupDir(), e.Name())
-		if err := database.CheckBackupSum(p); err != nil {
-			log.Printf("backup: not adopting %s: %v", e.Name(), err)
-			continue
+		if !checked[filepath.Clean(p)] { // read in full for it a moment ago
+			if err := database.CheckBackupSum(p); err != nil {
+				log.Printf("backup: not adopting %s: %v", e.Name(), err)
+				continue
+			}
 		}
-		c := rawCopy{label: mm[1], path: p}
+		c := rawCopy{label: mm[1], path: p, at: mm[5]}
+		c.was, c.became = database.UsedBy(p)
 		if mm[2] != "" {
 			c.to, _ = strconv.Atoi(mm[2])
 			c.from = c.to - 1
@@ -70,18 +88,11 @@ func (m *Manager) AdoptMigrationCopies() (int, error) {
 			c.from, _ = strconv.Atoi(mm[3])
 			c.to, _ = strconv.Atoi(mm[4])
 		}
-		if fi, err := e.Info(); err == nil {
-			c.mod = fi.ModTime()
-		}
 		raws = append(raws, c)
 	}
 	if m.Store != nil && m.Off(context.Background()) {
 		// Backups are off: a copy that only guarded an update this start
 		// finished and checked goes; any other is still the way back.
-		checked := map[string]bool{}
-		for _, p := range m.Store.CheckedUpdateCopies() {
-			checked[filepath.Clean(p)] = true
-		}
 		keep := raws[:0]
 		for _, c := range raws {
 			if !checked[filepath.Clean(c.path)] {
@@ -96,34 +107,20 @@ func (m *Manager) AdoptMigrationCopies() (int, error) {
 		}
 		raws = keep
 	}
-	sort.SliceStable(raws, func(i, j int) bool { return raws[i].mod.After(raws[j].mod) })
-	// The newest copy of each database together, every other copy on its
-	// own; older groups first, so backup times keep their order.
+	// Copies of more than one update are there when HolyArrs stopped before
+	// it had made the earlier ones into a backup. Those of one update came
+	// from the same version, and there is one of each database at most.
+	sort.SliceStable(raws, func(i, j int) bool { return raws[i].at < raws[j].at })
 	var groups [][]rawCopy
-	var first []rawCopy
-	seen := map[string]bool{}
-	for i := len(raws) - 1; i >= 0; i-- {
-		c := raws[i]
-		newest := true
-		for _, d := range raws[:i] {
-			if d.label == c.label {
-				newest = false
-				break
-			}
+	for i, c := range raws {
+		if i == 0 || c.was != raws[i-1].was || slices.ContainsFunc(groups[len(groups)-1], func(d rawCopy) bool { return d.label == c.label }) {
+			groups = append(groups, nil)
 		}
-		if newest && !seen[c.label] {
-			seen[c.label] = true
-			first = append(first, c)
-			continue
-		}
-		groups = append(groups, []rawCopy{c})
+		groups[len(groups)-1] = append(groups[len(groups)-1], c)
 	}
-	if len(first) > 0 {
-		groups = append(groups, first)
-	}
-	prev := m.lastVersion()
 	n := 0
 	for _, g := range groups {
+		from, to := g[0].was, g[0].became
 		files := map[string]string{}
 		var parts []string
 		for _, c := range g {
@@ -144,38 +141,45 @@ func (m *Manager) AdoptMigrationCopies() (int, error) {
 					meta.SchemaEvents = c.from
 				}
 			}
-			if prev != "" && prev != m.Version {
-				meta.Version, meta.FromVersion, meta.ToVersion = prev, prev, m.Version
-				meta.Detail = fmt.Sprintf("before updating from %s to %s", prev, m.Version)
+			if from != "" && from != to {
+				meta.Version, meta.FromVersion, meta.ToVersion = from, from, to
+				meta.Detail = fmt.Sprintf("before updating from %s to %s", from, to)
 			} else {
 				meta.Detail = "before updating the data (" + strings.Join(parts, ", ") + ")"
 			}
 		}
-		if _, err := m.write(context.Background(), KindPreUpdate, files, edit); err != nil {
-			return n, err
+		at, err := time.Parse(stampLayout, g[0].at)
+		if err != nil {
+			at = m.now()
 		}
-		for _, c := range g {
-			if err := os.Remove(c.path); err != nil {
+		// The backup carries the time of the copy, so one that is there
+		// already was made from it, and only removing the copy was left.
+		if made := filepath.Join(m.backupDir(), fileName(KindPreUpdate, at)); !fileExists(made) {
+			// A try that was cut off left this one, under the same name.
+			_ = os.Remove(made + ".part")
+			if m.Store != nil { // the app writes to the same disk meanwhile
+				if err := m.room(m.backupDir(), "backups", sizeOfAll(g)); err != nil {
+					return n, err
+				}
+			}
+			log.Printf("backup: making the copy from before the update (%s) into a backup", strings.Join(parts, ", "))
+			done := m.withoutAnswers(ctx, files)
+			_, err := m.write(ctx, KindPreUpdate, at, files, edit)
+			done()
+			if err != nil {
 				return n, err
 			}
-			_ = os.Remove(c.path + ".sha256")
+		}
+		// The first one, which names the backup, goes last.
+		for i := len(g) - 1; i >= 0; i-- {
+			if err := os.Remove(g[i].path); err != nil {
+				return n, err
+			}
+			_ = os.Remove(g[i].path + ".sha256")
 			n++
 		}
 	}
 	return n, nil
-}
-
-// lastVersion is the version of the build that ran before this one, when a
-// store is open ("" otherwise).
-func (m *Manager) lastVersion() string {
-	if m.Store == nil {
-		return ""
-	}
-	v, err := m.setting(context.Background(), settingVersion)
-	if err != nil {
-		return ""
-	}
-	return v
 }
 
 // AfterStart runs once the app started fine. It keeps the newest
@@ -184,6 +188,9 @@ func (m *Manager) lastVersion() string {
 // makes an update backup and drops older update backups; pre-update
 // backups are never dropped by that.
 func (m *Manager) AfterStart(ctx context.Context) error {
+	if err := m.Began(ctx); err != nil {
+		return err
+	}
 	all, err := m.List()
 	if err != nil {
 		return err
@@ -208,17 +215,18 @@ func (m *Manager) AfterStart(ctx context.Context) error {
 			update = true
 		}
 	}
-	last, err := m.setting(ctx, settingVersion)
-	if err != nil {
+	last, err := m.setting(ctx, settingUpdateDue)
+	if err != nil || last == "" {
 		return err
 	}
-	if last == m.Version {
-		return nil
-	}
-	if last != "" && !m.Off(ctx) {
+	if !m.Off(ctx) {
+		if err := m.roomFor(); err != nil {
+			return err
+		}
+		log.Printf("backup: version %s -> %s, making a backup", last, m.Version)
 		b, err := m.Create(ctx, KindUpdate)
 		if err != nil {
-			return fmt.Errorf("backup before update: %w", err)
+			return fmt.Errorf("backup after the update: %w", err)
 		}
 		log.Printf("backup: version %s -> %s, made %s", last, m.Version, b.Name)
 		all, err := m.List()
@@ -231,7 +239,12 @@ func (m *Manager) AfterStart(ctx context.Context) error {
 			}
 		}
 	}
-	return m.setSetting(ctx, settingVersion, m.Version, domain.System)
+	// Nothing is left to do, so a busy database here is no failed backup: at
+	// worst the next start makes it again.
+	if err := m.setSetting(ctx, settingUpdateDue, "", domain.System); err != nil {
+		log.Printf("backup: could not note that the backup for %s is done: %v", m.Version, err)
+	}
+	return nil
 }
 
 // NewestPreUpdate returns the newest pre-update backup this build can
@@ -265,13 +278,8 @@ func (m *Manager) NewestPreUpdate() (Info, error) {
 
 // StageNamed checks a backup from the backups folder and stages it, like an
 // upload.
-func (m *Manager) StageNamed(ctx context.Context, name string) error {
-	f, err := m.Open(name)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	return m.Stage(ctx, f)
+func (m *Manager) StageNamed(_ context.Context, name string) error {
+	return m.StageFor(name, nil)
 }
 
 func (m *Manager) path(name string) (string, error) {
@@ -325,7 +333,9 @@ var allowed = map[string]bool{MetaFile: true, database.MainFile: true, database.
 
 // Stage checks an uploaded backup and puts it in place for the next start.
 // Nothing is staged unless every check passes.
-func (m *Manager) Stage(_ context.Context, r io.Reader) (err error) {
+func (m *Manager) Stage(_ context.Context, r io.Reader) error { return m.stage(r, nil) }
+
+func (m *Manager) stage(r io.Reader, reads func(dir string) error) (err error) {
 	tmp, err := os.MkdirTemp(m.Dir, ".restore-")
 	if err != nil {
 		return err
@@ -450,7 +460,7 @@ func (m *Manager) Stage(_ context.Context, r io.Reader) (err error) {
 	if meta == nil || meta.App != "holyarrs" {
 		return errors.New("this is not a HolyArrs backup")
 	}
-	if !got[database.MainFile] {
+	if !got[database.MainFile] && (reads == nil || !got[database.EventsFile]) {
 		return errors.New("the backup holds no database")
 	}
 	sm, se := database.SchemaVersions()
@@ -465,7 +475,7 @@ func (m *Manager) Stage(_ context.Context, r io.Reader) (err error) {
 			return fmt.Errorf("%s in the backup is damaged: %w", name, err)
 		}
 	}
-	if m.CheckKey != nil {
+	if m.CheckKey != nil && got[database.MainFile] {
 		if err := m.CheckKey(filepath.Join(out, database.MainFile)); err != nil {
 			return fmt.Errorf("the backup's secrets cannot be read with this master key (moving to a new machine? see \"Move to a new machine\" in the HolyArrs docs, in docs/run/backups.md): %w", err)
 		}
@@ -475,6 +485,11 @@ func (m *Manager) Stage(_ context.Context, r io.Reader) (err error) {
 	// failure here never leaves neither.
 	if err := os.WriteFile(filepath.Join(out, readyFile), []byte(meta.CreatedAt.Format(time.RFC3339)+"\n"), 0o600); err != nil {
 		return err
+	}
+	if reads != nil {
+		if err := reads(out); err != nil {
+			return err
+		}
 	}
 	staged := filepath.Join(m.Dir, StagedDir)
 	prev := filepath.Join(tmp, "previous")
@@ -489,7 +504,7 @@ func (m *Manager) Stage(_ context.Context, r io.Reader) (err error) {
 }
 
 func integrity(path string) error {
-	db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+"?mode=ro")
+	db, err := sql.Open("sqlite", database.FileURI(path)+"?mode=ro")
 	if err != nil {
 		return err
 	}

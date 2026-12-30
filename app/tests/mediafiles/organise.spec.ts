@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeOldLibrary } from '../fakes/index.mjs';
 import { noSidewaysScroll, owner, signIn, titleAction, libraryTool, openAdvanced } from '../helpers/helpers.ts';
@@ -284,4 +284,55 @@ test('members see none of it', async ({ browser }) => {
 	const res = await sam.request.get('/api/v1/rename');
 	expect(res.status()).toBe(403);
 	await sam.context().close();
+});
+
+test('import: a folder can be pointed at a movie already in the Library, a single file or an empty folder cannot (#2968)', async ({ browser }) => {
+	const drive = join(tmp, 'second-drive');
+	rmSync(drive, { recursive: true, force: true });
+	mkdirSync(join(drive, 'Quarry copy'), { recursive: true });
+	writeFileSync(join(drive, 'Quarry copy', 'film.mkv'), 'copy');
+	writeFileSync(join(drive, 'Quarry file.mkv'), 'file');
+	mkdirSync(join(drive, 'Quarry notes'));
+	writeFileSync(join(drive, 'Quarry notes', 'film.srt'), 'text');
+	const p = await fresh(browser);
+	await signIn(p, owner());
+	await p.goto('/settings/library-folders');
+	await p.getByRole('button', { name: 'Add a folder' }).click();
+	await p.getByLabel('Folder path').fill(drive);
+	await p.getByRole('textbox', { name: /^Name/ }).fill('Second drive');
+	await p.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(p.locator('#main .folder').filter({ hasText: 'Second drive' })).toBeVisible();
+
+	await p.goto('/library/import');
+	await p.getByLabel('Library folder').selectOption({ label: `Second drive (${drive})` });
+	await p.getByRole('button', { name: 'Scan', exact: true }).click();
+	const row = (folder: string) => p.getByTestId('import-item').filter({ hasText: folder });
+	const look = p.getByTestId('import-lookup');
+	const found = p.locator('.found li', { hasText: 'Marble Comet (2014)' });
+	const lookUp = async (folder: string) => {
+		await row(folder).getByTestId('import-pick').selectOption({ label: 'Not this one? Look up' });
+		await look.getByRole('textbox').fill('Marble Comet');
+		await look.getByRole('button', { name: 'Look up', exact: true }).click();
+		await expect(found).toContainText('Already in the Library');
+	};
+	await expect(row('Quarry file.mkv')).toBeVisible({ timeout: 30_000 });
+	// Neither a single file nor a folder without a video can be a copy.
+	for (const none of ['Quarry file.mkv', 'Quarry notes']) {
+		await lookUp(none);
+		await expect(found.getByRole('button', { name: 'Use this' })).toHaveCount(0);
+		await p.keyboard.press('Escape');
+		await expect(look).toHaveCount(0);
+	}
+
+	await lookUp('Quarry copy');
+	await found.getByRole('button', { name: 'Use this' }).click();
+	await expect(row('Quarry copy')).toContainText('Already in the Library');
+	await expect(row('Quarry copy').getByRole('checkbox')).toBeChecked();
+	await p.getByRole('button', { name: 'Adopt 1 movie' }).click();
+	await expect(p.getByTestId('adopt-results')).toContainText('1 movie is now in the Library', { timeout: 30_000 });
+	expect(readdirSync(join(drive, 'Quarry copy'))).toEqual(['film.mkv']);
+	await p.goto('/library');
+	await p.getByRole('link', { name: /Marble Comet/ }).first().click();
+	await expect(p.getByText('Second drive').first()).toBeVisible();
+	await p.context().close();
 });

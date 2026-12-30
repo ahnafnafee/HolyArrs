@@ -3,6 +3,7 @@ import { versioned } from '../core/pictures.ts';
 import { api, type Client } from '../core/api.ts';
 import { to } from '../core/paths.ts';
 import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+import { serverWords } from '#lib/core/i18n/server-words.ts';
 
 // Music trending: the metadata server's weekly lists (ListenBrainz worldwide, Deezer's charts per country) as artist and album rows.
 
@@ -172,7 +173,7 @@ export function releaseWords(date: string, now = new Date()): string {
 /** A card's one-line reason, by the row it is in. */
 export function musicCardNote(row: Pick<MusicRowData, 'type'>, c: MusicCardData): string {
 	const by = c.kind === 'album' && c.artist ? c.artist : '';
-	if (c.note) return c.note;
+	if (c.note) return serverWords(c.note);
 	switch (row.type) {
 		case 'fresh':
 			return [by, c.date ? releaseWords(c.date) : ''].filter(Boolean).join(' · ');

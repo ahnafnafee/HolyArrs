@@ -210,22 +210,59 @@ func TestStartRefusesBlocklistedAfterInstall(t *testing.T) {
 	}
 }
 
+func TestStartKeepsPluginThatLeftTheList(t *testing.T) {
+	for name, entries := range map[string][]Entry{
+		"no entries":          nil,
+		"other plugin only":   {{ID: "other", Version: "1.0.0", SHA256: fileHash([]byte("other"))}},
+		"same version, other": {{ID: "tailscale", Version: "1.0.0", SHA256: fileHash([]byte("other"))}},
+	} {
+		f := newFixture(t)
+		if err := f.install("1.0.0", programFile); err != nil {
+			t.Fatal(err)
+		}
+		in := f.startInput("1.0.0", programFile)
+		in.List = f.sign(KindPlugins, 2, entries...)
+		r := &recordRunner{}
+		if _, err := f.store.Start(context.Background(), r, "tailscale", in, nil, nil); err != nil {
+			t.Fatalf("%s: unlisted plugin refused: %v", name, err)
+		}
+		if len(r.Starts) != 1 {
+			t.Fatalf("%s: not started", name)
+		}
+		if p := f.state().Plugins["tailscale"]; !p.Enabled || p.DisabledReason != "" {
+			t.Fatalf("%s: disabled: %+v", name, p)
+		}
+		// Changed files are still caught while off the list.
+		if err := os.WriteFile(f.programPath(), []byte("evil"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.store.CheckStart("tailscale", in); !errors.Is(err, ErrTampered) {
+			t.Fatalf("%s: tampered: got %v", name, err)
+		}
+	}
+}
+
+func TestStartRefusesBlocklistedUnlisted(t *testing.T) {
+	f := newFixture(t)
+	if err := f.install("1.0.0", programFile); err != nil {
+		t.Fatal(err)
+	}
+	in := f.startInput("1.0.0", programFile, Entry{ID: "tailscale"})
+	in.List = f.sign(KindPlugins, 2)
+	if _, err := f.store.CheckStart("tailscale", in); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("got %v", err)
+	}
+	if p := f.state().Plugins["tailscale"]; p.Enabled {
+		t.Fatalf("not disabled: %+v", p)
+	}
+}
+
 func TestStartRefusesListMismatches(t *testing.T) {
 	f := newFixture(t)
 	if err := f.install("1.0.0", programFile); err != nil {
 		t.Fatal(err)
 	}
 	in := f.startInput("1.0.0", programFile)
-	in.List = f.sign(KindPlugins, 1, Entry{ID: "tailscale", Version: "1.0.0", SHA256: fileHash([]byte("other"))})
-	if _, err := f.store.CheckStart("tailscale", in); !errors.Is(err, ErrNotOnList) {
-		t.Fatalf("got %v", err)
-	}
-
-	f = newFixture(t)
-	if err := f.install("1.0.0", programFile); err != nil {
-		t.Fatal(err)
-	}
-	in = f.startInput("1.0.0", programFile)
 	in.List = f.sign(KindPlugins, 0, Entry{ID: "tailscale", Version: "1.0.0", SHA256: fileHash(programFile)})
 	if _, err := f.store.CheckStart("tailscale", in); !errors.Is(err, ErrListOlder) {
 		t.Fatalf("older list: %v", err)

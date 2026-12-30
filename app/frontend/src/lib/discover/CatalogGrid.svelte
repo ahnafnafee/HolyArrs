@@ -15,7 +15,7 @@
 	import { SkCard } from '#lib/ui/sk/index.ts';
 	import { cardAction, cardTmdb, discoverCard, followsByTmdb, ownedMark, ownedTitle, type ProviderItem } from '#lib/ui/title-cards.ts';
 	import { api } from '#lib/core/api.ts';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { catalogPath, emptyFilter, type CatalogFilter } from './catalog.ts';
 	import { countryName, langName } from './title-words.ts';
 	import type { Genre } from './genres.ts';
@@ -40,6 +40,8 @@
 	let failed = $state(false);
 	let ask = 0;
 	let sentinel = $state<HTMLElement>();
+	/** Rows off screen are left undrawn, but only once every card has been drawn: an undrawn one counts with a guessed height, and Back would land on the wrong row. */
+	let skip = $state(false);
 	const path = $derived(catalogPath(type, filter, 1, services));
 
 	async function more() {
@@ -69,9 +71,11 @@
 	/** Back from a title: the scroll returns once the pages are in. */
 	function loaded() {
 		const y = restore;
-		if (y === undefined) return;
-		onrestored?.();
-		void tick().then(() => scrollTo({ top: y, behavior: 'instant' }));
+		if (y !== undefined) {
+			onrestored?.();
+			void tick().then(() => scrollTo({ top: y, behavior: 'instant' }));
+		}
+		if (!skip) void tick().then(() => requestAnimationFrame(() => requestAnimationFrame(() => (skip = true))));
 	}
 
 	// A new tab or filter starts over.
@@ -81,6 +85,7 @@
 			ask++;
 			busy = false;
 			failed = false;
+			skip = false;
 			if (kept?.path === p && Date.now() - kept.at < 600_000) {
 				({ cards, next } = kept);
 				loaded();
@@ -115,8 +120,8 @@
 		if (f.from) out.push({ key: 'from', label: t('discover.catalog.fromValue', { value: f.from }), next: { ...f, from: '' } });
 		if (f.to) out.push({ key: 'to', label: t('discover.catalog.toValue', { value: f.to }), next: { ...f, to: '' } });
 		if (f.min > 0 || f.max < 10) out.push({ key: 'score', label: t('discover.catalog.scoreRange', { min: f.min, max: f.max }), next: { ...f, min: 0, max: 10 } });
-		if (f.votes > 0) out.push({ key: 'votes', label: `${f.votes.toLocaleString()}+ votes`, next: { ...f, votes: 0 } });
-		if (f.rated) out.push({ key: 'rated', label: 'Scored only', next: { ...f, rated: false } });
+		if (f.votes > 0) out.push({ key: 'votes', label: t('discover.catalog.nVotes', { n: f.votes.toLocaleString(appLocale()) }), next: { ...f, votes: 0 } });
+		if (f.rated) out.push({ key: 'rated', label: t('discover.catalog.scoredOnly'), next: { ...f, rated: false } });
 		for (const l of f.lang) out.push({ key: `l${l}`, label: langName(l), next: { ...f, lang: without(f.lang, l) } });
 		for (const l of f.nolang) out.push({ key: `n${l}`, label: langName(l), excluded: true, next: { ...f, nolang: without(f.nolang, l) } });
 		if (f.origin) out.push({ key: 'origin', label: countryName(f.origin), next: { ...f, origin: '' } });
@@ -131,7 +136,7 @@
 		{/each}
 		<Button variant="plain" size="sm" onclick={() => onchange(emptyFilter())}>{t('discover.catalog.clearAll')}</Button>
 	</div>
-	<ul class="grid" aria-busy={busy}>
+	<ul class="grid" class:skip aria-busy={busy}>
 		{#each cards as raw (raw.key)}
 			{@const c = page.live(raw)}
 			{@const act = cardAction(c, page.may)}
@@ -158,6 +163,9 @@
 	.catalog { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 	.picks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--explore-item, 168px), 1fr)); gap: 22px 14px; margin: 0; padding: 0; list-style: none; }
+	/* The 4 px are for the keyboard ring: Safari cuts at the edge of the box and has no overflow-clip-margin. */
+	.grid > li { margin: -4px; padding: 4px; contain-intrinsic-size: auto 260px auto 360px; overflow-clip-margin: 24px; }
+	.grid.skip > li { content-visibility: auto; }
 	li { min-width: 0; }
 	.sentinel { height: 1px; }
 	@media (max-width: 767px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; } }

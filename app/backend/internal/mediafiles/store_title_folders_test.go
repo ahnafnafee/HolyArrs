@@ -195,3 +195,30 @@ func TestFolderSourceTags(t *testing.T) {
 		t.Fatalf("another title: %v", got)
 	}
 }
+
+// A version without a folder name gives the Library folder root in a flat
+// Library folder, and nothing in any other.
+func TestTitleFoldersFlatLibraryFolderGivesItsRoot(t *testing.T) {
+	w := newCatalogWorld(t)
+	ctx := context.Background()
+	set := func(q string) {
+		t.Helper()
+		if err := w.s.Write(ctx, func(tx *sql.Tx) error { _, err := tx.Exec(q); return err }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("UPDATE library_folders SET flat = 1")
+	got, err := TitleFolders(ctx, w.s.Read(), w.title)
+	if want := []string{filepath.Join(w.root, "A"), filepath.Join(w.root, "B"), w.root}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("flat folders %v %v, want %v", got, err, want)
+	}
+	got, err = SlotFolders(ctx, w.s.Read(), w.title, []int64{w.s2})
+	if err != nil || !reflect.DeepEqual(got, []string{filepath.Join(w.root, "A")}) {
+		t.Fatalf("slot folders %v %v", got, err)
+	}
+	set("UPDATE library_folders SET flat = 0")
+	got, _ = TitleFolders(ctx, w.s.Read(), w.title)
+	if want := []string{filepath.Join(w.root, "A"), filepath.Join(w.root, "B")}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("non-flat folders %v, want %v", got, want)
+	}
+}

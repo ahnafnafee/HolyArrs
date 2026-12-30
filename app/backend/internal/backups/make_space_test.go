@@ -21,7 +21,7 @@ func TestScheduledBackupSkippedWhenTheDiskIsFull(t *testing.T) {
 			t.Errorf("message lacks %q: %s", want, last)
 		}
 	}
-	// Health puts "The last scheduled backup failed: " before it, so it must
+	// Health puts "The last backup failed: " before it, so it must
 	// not repeat "skipped the scheduled backup".
 	if strings.Contains(last, "skipped") {
 		t.Errorf("repeats words after the health prefix: %s", last)

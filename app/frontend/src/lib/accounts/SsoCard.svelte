@@ -26,6 +26,7 @@
 		redirect_from_env?: boolean;
 		suggested_redirect_url: string;
 		allow_join: boolean;
+		ask_email: boolean;
 		groups_claim: string;
 		group_roles: string;
 		links: number;
@@ -41,6 +42,7 @@
 	let typedCred = $state(''); // The client secret as typed; cleared after a save that worked.
 	let publicClient = $state(false);
 	let allowJoin = $state(false);
+	let askEmail = $state(false);
 	let groupsClaim = $state('');
 	let groupRoles = $state('');
 	let proof = $state(''); // The owner's HolyArrs password, sent with every save.
@@ -62,6 +64,8 @@
 	const mustRetype = $derived(moving && !!view?.secret_set && !typedCred && !publicClient);
 	const opening = $derived(on && allowJoin && !(view?.on && view?.allow_join && !moving));
 	const plainHttp = typeof location !== 'undefined' && location.protocol !== 'https:';
+	// The server refuses an http:// callback (loopback aside), so say so before Test or Save.
+	const callbackHttp = $derived(/^http:\/\//i.test(callback) && !/^http:\/\/(localhost|127(\.\d+){3}|\[::1\])(:|\/|$)/i.test(callback));
 
 	function fill(v: SsoView) {
 		view = v;
@@ -69,6 +73,7 @@
 		issuer = v.issuer;
 		clientId = v.client_id;
 		allowJoin = v.allow_join;
+		askEmail = v.ask_email;
 		groupsClaim = v.groups_claim ?? '';
 		groupRoles = v.group_roles ?? '';
 		publicClient = !v.secret_set && !!v.issuer;
@@ -120,6 +125,7 @@
 				public_client: publicClient,
 				redirect_url: callback,
 				allow_join: allowJoin,
+				ask_email: askEmail,
 				groups_claim: groupsClaim.trim(),
 				group_roles: groupRoles.trim(),
 				confirm_everyone: confirmEveryone
@@ -200,12 +206,13 @@
 						<span class="sw" aria-hidden="true"></span>
 						<span>{t('accounts.sso.publicClient')}</span>
 					</label>
-					<Field id="sso-callback" label={t('accounts.sso.callbackAddress')} hint={t(view.redirect_from_env ? 'accounts.sso.callbackFromEnv' : 'accounts.sso.callbackHint')} style="display: flex !important; flex-direction: column; align-items: stretch !important; gap: 6px">
+					<Field id="sso-callback" label={t('accounts.sso.callbackAddress')} hint={t(view.redirect_from_env ? 'accounts.sso.callbackFromEnv' : 'accounts.sso.callbackHint')}>
 						<div class="row callback-row">
 							<input id="sso-callback" class="input mono grow" value={callback} readonly />
 							<Button icon="copy" type="button" onclick={copyCallback}>{t('accounts.sso.copy')}</Button>
 						</div>
 					</Field>
+					{#if callbackHttp}<p class="notice warn" data-testid="sso-callback-http">{t('accounts.sso.callbackHttp')}</p>{/if}
 					{#if elsewhere}
 						<div class="notice moved" data-testid="sso-callback-moved">
 							{#if useHere}
@@ -220,6 +227,11 @@
 						<input type="checkbox" bind:checked={allowJoin} />
 						<span class="sw" aria-hidden="true"></span>
 						<span>{t('accounts.sso.allowJoin')}</span>
+					</label>
+					<label class="switch">
+						<input type="checkbox" bind:checked={askEmail} data-testid="sso-ask-email" />
+						<span class="sw" aria-hidden="true"></span>
+						<span>{t('accounts.sso.askEmail')}<br /><span class="hint">{t('accounts.sso.askEmailHint')}</span></span>
 					</label>
 					<Field id="sso-groups-claim" label={t('accounts.sso.groupsClaimLabel')} hint={t('accounts.sso.groupsClaimHint')}>
 						<input id="sso-groups-claim" class="input mono" bind:value={groupsClaim} maxlength="100" autocomplete="off" spellcheck="false" placeholder="groups" />

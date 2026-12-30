@@ -12,7 +12,7 @@ describe('the kept bell in the Library views', () => {
 		expect(read('./LibraryPoster.svelte')).toMatch(/<KeepBell look=\{keep\} size=\{15\} bare \/>/);
 	});
 	it('has its own column in Rows, after the title, with a slim end', () => {
-		expect(list).toMatch(/\.lh, \.lr \{ display: grid; grid-template-columns: 52px minmax\(120px, 1fr\) 26px var\(--facts, 150px\) var\(--acts-w, 12px\);/);
+		expect(list).toMatch(/\.lh, \.lr \{ display: grid; grid-template-columns: 52px minmax\(var\(--row-title, 190px\), 1fr\) 26px var\(--facts, 150px\) var\(--acts-w, 12px\);/);
 		expect(list).toMatch(/<span class="lk"><KeepBell look=\{keepLook\(t\)\} label=\{keepWords\(t\)\} href=\{keepHref\(t\)\} \/><\/span>\{#if !rowCols\.length\}/);
 		// A show's bell opens its Library settings.
 		expect(list).toMatch(/const keepHref = \(t: TitleView\) => \(t\.kind === 'show' \? openLink\(t\)\.replace\('&tab=overview', '&tab=library'\) : undefined\);/);

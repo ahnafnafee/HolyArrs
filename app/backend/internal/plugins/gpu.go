@@ -11,9 +11,14 @@ const envGPU = "HOLYARRS_PLUGIN_GPU"
 
 // runsAsRoot is a variable so tests can play root. As root, a plugin with the
 // card could write the kernel's settings under /proc, so it gets no card.
+// Root in a user namespace that maps it to an ordinary host account (rootless
+// Docker, where the guide says PUID=0) cannot, so it does not count.
 var runsAsRoot = func() bool {
 	r, e, s := os.Getuid(), os.Geteuid(), suid()
-	return r == 0 || e == 0 || s == 0
+	if r != 0 && e != 0 && s != 0 {
+		return false
+	}
+	return !rootIsMapped()
 }
 
 // gpuGrant says whether an approved plugin gets the card, and why not.

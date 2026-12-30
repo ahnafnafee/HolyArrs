@@ -65,6 +65,25 @@ func TestMusicBatchEmptyNotKeptLong(t *testing.T) {
 	}
 }
 
+// Saving fetched Music answers in lookup_cache, like a metadata lookup, keeps
+// the Home revision.
+func TestMusicDiskWriteKeepsHomeTag(t *testing.T) {
+	t.Parallel()
+	a := storeAPI(t)
+	ctx, now := context.Background(), time.Now()
+	before := a.Store.HomeTag()
+	if before == "" {
+		t.Fatal("missing initial Home revision")
+	}
+	a.musicDiskWrite(ctx, "lb:s:", map[string]any{"a": []metadata.MusicSimilarScore{{}}}, now)
+	if got := a.musicDiskRead(ctx, "lb:s:", []string{"a"}, now); len(got) != 1 {
+		t.Fatalf("not saved: %v", got)
+	}
+	if got := a.Store.HomeTag(); got != before {
+		t.Fatalf("a Music lookup save moved the Home revision: %q, was %q", got, before)
+	}
+}
+
 // storeAPI is a music Handlers over an empty store.
 func storeAPI(t *testing.T) *API {
 	t.Helper()

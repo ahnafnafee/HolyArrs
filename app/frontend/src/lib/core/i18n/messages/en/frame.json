@@ -49,6 +49,7 @@
 	"frame.sidebar.hide": "Hide sidebar",
 	"frame.sidebar.needsAttentionComma": ", needs attention",
 	"frame.sidebar.needsAttention": "Needs attention",
+	"frame.sidebar.sectionPages": "Pages in {name}",
 	"frame.top.back": "Back",
 	"frame.top.forward": "Forward",
 	"frame.top.breadcrumb": "Breadcrumb",

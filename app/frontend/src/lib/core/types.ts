@@ -76,6 +76,8 @@ export interface TitleView {
 	resolutions?: number[];
 	// Extra copies of the title found on disk (Library list only).
 	extra_copies?: number;
+	// How many of a show's versions have a present episode file (Library list only).
+	file_versions?: number;
 	asks?: Ask[];
 	show?: ShowInfo;
 	// The different qualities among a show's files (title page only).
@@ -96,7 +98,7 @@ export interface ArtistInfo {
 	albums: number;
 	included: number;
 	tracks: number;
-	in_library: number;
+	in_library: number; file_missing?: number; // tracks whose file is recorded as missing
 	missing: number;
 	not_out_yet: number;
 	better_wanted: number;
@@ -123,7 +125,7 @@ export interface AlbumSummary {
 	pressing?: string;
 	pressing_id?: number;
 	tracks: number;
-	in_library: number;
+	in_library: number; file_missing?: number; file_missing_kept?: number; // file_missing: recorded as missing; _kept: those a search looks for
 	missing: number;
 	better_wanted: number;
 	not_out_yet: number;
@@ -137,25 +139,30 @@ export interface AskAlbum {
 	songs?: string[];
 }
 
+// A name releases give a season; first is its first episode's number after it, when not 1.
+export type SeasonName = { name: string; first?: number };
 export interface SeasonSummary {
 	number: number;
 	name: string;
+	other_names?: SeasonName[]; // given by a person
 	keep_up_to_date: boolean;
 	episodes: number;
 	aired: number;
-	in_library: number;
+	in_library: number; file_missing?: number; file_missing_kept?: number; // episodes whose file is recorded as missing; _kept: those a search looks for
 	missing: number;
 	not_out_yet: number;
 	better_wanted: number;
 	// Episodes whose own Keep up to date switch is on.
 	kept?: number;
+	// Episodes without a file whose own switch is off.
+	off?: number;
 	downloading?: number;
 	failed?: number;
 	next_air_date?: string;
 	next_air_day?: string;
 	dropped?: boolean;
 	// Each Version's own counts by Version id; only on one show's page, for a show with more than one.
-	by_version?: Record<string, Pick<SeasonSummary, 'in_library' | 'missing' | 'better_wanted' | 'downloading' | 'failed'>>;
+	by_version?: Record<string, Pick<SeasonSummary, 'in_library' | 'file_missing' | 'file_missing_kept' | 'missing' | 'better_wanted' | 'downloading' | 'failed'>>;
 }
 
 export interface ShowInfo {
@@ -181,7 +188,7 @@ export interface ShowInfo {
 	// Aired episodes with no file, kept up to date or not.
 	gaps?: number;
 	not_out_yet: number;
-	in_library: number;
+	in_library: number; file_missing?: number; // episodes whose file is recorded as missing
 	better_wanted: number;
 	downloading?: number;
 	failed?: number;
@@ -199,6 +206,7 @@ export interface EpisodeSlot {
 	reason?: string;
 	file_id?: number;
 	other_folder?: boolean;
+	file_missing?: boolean; // the disk check recorded that file as missing
 	good_enough?: boolean;
 	keep_up_to_date?: boolean; // This Version's own choice; absent when it follows the episode and the Version.
 	points?: number; // set when the list is asked for with points=1
@@ -241,6 +249,8 @@ export interface VersionView {
 	new_episodes: 'follow' | 'want' | 'skip';
 	/** The Version's Library folder is look-only: HolyArrs never changes or deletes its files. */
 	look_only?: boolean;
+	/** On the main Version of one title: the Version that becomes main when this one is removed. Missing while main can't be removed. */
+	hands_main_to?: number;
 }
 
 export interface Movie {
@@ -418,6 +428,8 @@ export interface LibraryFolder {
 	// new_title_audio: audio languages the main copy of each new movie or show here needs.
 	new_title_audio?: string[];
 	look_only?: boolean;
+	/** The drive at the path does not look like the one used before; an edit with this_drive says it is right. */
+	other_drive?: boolean;
 	/** Movies sit as files right in this folder, no folder each. */
 	flat?: boolean;
 	/** What a plugin changes in each new file after import (held back). */
@@ -507,14 +519,6 @@ export interface ReleasePage {
 	rules_changed?: boolean;
 	// Only with no releases: the newest finished search and what came of it.
 	last_search?: LastSearch;
-}
-
-export interface LastSearch {
-	at?: string;
-	failed: boolean;
-	found: number;
-	dropped: number;
-	dropped_sources?: string[];
 }
 
 export interface Choice {
@@ -624,6 +628,8 @@ export interface DownloadView {
 }
 
 export interface DownloadRow extends DownloadView {
+	spaceNote?: string;
+	reviewWhy?: string; // Why the row waits in Review, filled on the page from its open decisions.
 	phase: string;
 	name: string;
 	title_id?: number;
@@ -643,6 +649,8 @@ export interface DownloadRow extends DownloadView {
 	clear_waiting?: { next_try: string; tries: number; reason?: string };
 	can_act: boolean;
 	client_locked?: boolean;
+	/** An ended job on a read-only Downloader: Remove only hides it here, and the Downloader keeps it. */
+	hide_only?: boolean;
 	/** Its Downloader was removed and no other one holds it: Remove clears HolyArrs' own record only. */
 	downloader_gone?: boolean;
 	/** Finished and still waiting for its import: Import again asks for it. */
@@ -713,7 +721,7 @@ export interface Decision {
 	year?: number;
 	version: string;
 	versions: number;
-	why: 'ran_out' | 'conflict' | 'not_replaced' | 'not_sent' | 'link_refused' | 'taken';
+	why: 'ran_out' | 'conflict' | 'not_replaced' | 'not_sent' | 'link_refused' | 'taken' | 'other';
 	reason: string;
 	release_id?: number;
 	release_name?: string;
@@ -787,3 +795,6 @@ export interface LookupShow extends ServerOwned {
 export type { ApiKey, UpdateInfo, OutsideState, Hide, HealthCheck } from './types-system.ts';
 // Calendar answers live in types-system.ts too.
 export type { CalendarEntry, CalendarFollower } from './types-system.ts';
+// What the last search of a Slot found lives there as well.
+import type { LastSearch } from './types-system.ts';
+export type { LastSearch };

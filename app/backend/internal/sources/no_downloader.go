@@ -40,11 +40,12 @@ func (s *Searcher) noDownloader(ctx context.Context, protocol string, v *mediafi
 }
 
 // blockedWhy is the reason a search chose nothing when the only passing
-// Releases had no Downloader to go to or automatic downloads are off, or "".
+// Releases had no Downloader to go to, automatic downloads are off or their
+// Sources had no pick left, or "".
 func blockedWhy(vs []mediafiles.Verdict) string {
 	for _, v := range vs {
 		for _, r := range v.Reasons {
-			if r.Rule == "no_downloader" || r.Rule == "auto_off" {
+			if r.Rule == "no_downloader" || r.Rule == "auto_off" || r.Rule == limitRule {
 				return r.Detail
 			}
 		}

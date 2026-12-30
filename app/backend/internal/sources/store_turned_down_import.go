@@ -113,15 +113,15 @@ func sourceToFile(ctx context.Context, tx *sql.Tx, indexer, protocol string) (in
 // ids). Otherwise the name decides: season and episodes, an anime running
 // number or a daily air date. A show name that names no episode at all
 // matches nothing rather than every episode; a movie keeps all its Slots.
+// Numbers are read as a search reads them (mediafiles.MatchEpisodes), but an
+// episode's name in the release is not compared.
 func matchNamedSlots(name string, exact []EpisodeNumber, all []mediafiles.NumberedSlot) []int64 {
 	var out []int64
 	if len(exact) > 0 {
-		for _, sl := range all {
-			if slices.Contains(exact, EpisodeNumber{Season: sl.Season, Episode: sl.Episode}) {
-				out = append(out, sl.ID)
-			}
+		for _, e := range exact {
+			out = append(out, slotsOfEpisode(e, all)...)
 		}
-		return out
+		return sortedOnce(out)
 	}
 	movie := true
 	for _, sl := range all {
@@ -140,12 +140,14 @@ func matchNamedSlots(name string, exact []EpisodeNumber, all []mediafiles.Number
 	if show == nil {
 		return nil
 	}
+	if len(show.Seasons) > 0 {
+		for _, season := range show.Seasons {
+			out = append(out, slotsNumbered(all, season, show.Episodes)...)
+		}
+		return sortedOnce(out)
+	}
 	for _, sl := range all {
 		switch {
-		case len(show.Seasons) > 0:
-			if !slices.Contains(show.Seasons, sl.Season) || len(show.Episodes) > 0 && !slices.Contains(show.Episodes, sl.Episode) {
-				continue
-			}
 		case len(show.Absolute) > 0:
 			if sl.Absolute == 0 || !slices.Contains(show.Absolute, sl.Absolute) {
 				continue
@@ -158,6 +160,57 @@ func matchNamedSlots(name string, exact []EpisodeNumber, all []mediafiles.Number
 			continue
 		}
 		out = append(out, sl.ID)
+	}
+	return out
+}
+
+// slotsNumbered finds the Slots of episodes of a season (all of it when
+// episodes is empty): by the numbers release names use, and for a number no
+// episode is named by, by the stored one.
+func slotsNumbered(all []mediafiles.NumberedSlot, season int, episodes []int) []int64 {
+	if len(episodes) == 0 {
+		episodes = []int{-1} // the whole season; 0 can be an episode
+	}
+	var out []int64
+	for _, episode := range episodes {
+		var named, stored []int64
+		for _, sl := range all {
+			se, ep := sl.Season, sl.Episode
+			if se == season && (episode < 0 || ep == episode) {
+				stored = append(stored, sl.ID)
+			}
+			if sl.NamedSeason > 0 {
+				se, ep = sl.NamedSeason, sl.NamedEpisode
+			}
+			if se == season && (episode < 0 || ep == episode) {
+				named = append(named, sl.ID)
+			}
+		}
+		if len(named) == 0 {
+			named = stored
+		}
+		out = append(out, named...)
+	}
+	return out
+}
+
+func sortedOnce(ids []int64) []int64 {
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
+// slotsOfEpisode is the Slots one of the old app's episodes names: as
+// slotsNumbered reads it, and only when that names none, every Version's Slot
+// of the episode that has the number as its alias, or as a part of it.
+func slotsOfEpisode(e EpisodeNumber, all []mediafiles.NumberedSlot) []int64 {
+	out := slotsNumbered(all, e.Season, []int{e.Episode})
+	if len(out) > 0 {
+		return out
+	}
+	for _, sl := range all {
+		if sl.Alias.Has(e.Season, e.Episode) {
+			out = append(out, sl.ID)
+		}
 	}
 	return out
 }

@@ -4,11 +4,11 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { bitrateWords } from './title-page.ts';
-	import { allChosen, keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, releaseAge, type ReleaseSort } from './releases.ts';
+	import { allChosen, keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, releaseAge, type ReleaseSort, withForced, overLimit } from './releases.ts';
 	import ReleaseTags from './ReleaseTags.svelte';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
-	import { bytes, agoLong } from '#lib/core/format.ts';
+	import { bytes, agoLong, protocolWord } from '#lib/core/format.ts';
 	import type { Choice, LastSearch, ReleasePage, ReleaseView } from '#lib/core/types.ts';
 	import { fileCount, type ReleaseFiles } from './release-files.ts';
 	import { t, tn } from '#lib/core/i18n/i18n.svelte.ts';
@@ -49,17 +49,22 @@
 	let limit = $state(100);
 	// A torrent's file list is read from its .torrent only when its row asks, once per sheet.
 	let filesId = $state(0);
-	let fileLists = $state<Record<number, ReleaseFiles | 'loading' | 'failed'>>({});
+	// Lists are kept by the address they are read from: a check numbers its releases from 1, so its ids are not stored releases' ids.
+	// gone: the server's line, said when a check's results are no longer kept.
+	let fileLists = $state<Record<string, ReleaseFiles | 'loading' | 'failed' | { gone: string }>>({});
+	const filesPath = (r: ReleaseView) => (check ? check.filesPath(r) : `/release-files/${r.id}`);
 	async function toggleFiles(r: ReleaseView) {
 		filesId = filesId === r.id ? 0 : r.id;
-		const had = fileLists[r.id];
+		const path = filesPath(r);
+		const had = fileLists[path];
 		// A list, or a reason that will not change, is kept; a failed read is tried again.
-		if (!filesId || (had && had !== 'failed' && !(typeof had === 'object' && had.reason === 'unreadable'))) return;
-		fileLists[r.id] = 'loading';
+		if (!filesId || (had && had !== 'failed' && !(typeof had === 'object' && 'reason' in had && had.reason === 'unreadable'))) return;
+		fileLists[path] = 'loading';
 		try {
-			fileLists[r.id] = await api.get<ReleaseFiles>(`/release-files/${r.id}`);
-		} catch {
-			fileLists[r.id] = 'failed';
+			fileLists[path] = await api.get<ReleaseFiles>(path);
+		} catch (e) {
+			// A check's results are kept for a while only; once they go, the server says so.
+			fileLists[path] = e instanceof ApiError && e.status === 410 ? { gone: message(e) } : 'failed';
 		}
 	}
 	// Words typed to search for instead of the name: kept while the sheet is open, never saved.
@@ -98,6 +103,7 @@
 	});
 	const hidden = $derived(matching.length - good.length);
 
+	// A live update hands over the same title again: its list is read again in place. Only another title, scope or Source shows the loading rows.
 	$effect(() => {
 		void titleId;
 		void scope;
@@ -148,6 +154,9 @@
 			const p = check ? await check.load() : import.meta.env.DEV && new URLSearchParams(location.search).get('releases') === 'demo' ? demoPage(name) : await api.get<ReleasePage>(`/titles/${titleId}/releases?${params}`);
 			if (request !== id || from !== src) return;
 			releases = p.releases;
+			// A new check numbers its releases from 1 again: an open file list that belongs to no row of this list closes.
+			const open = releases.find((r) => r.id === filesId);
+			if (filesId && (!open || !(filesPath(open) in fileLists))) filesId = 0;
 			sources = p.sources ?? sourcesOf(p.releases);
 			total = p.total;
 			last = p.last_search ?? null;
@@ -176,7 +185,7 @@
 			total = 0;
 			filter = 'all';
 			src = 0;
-			confirmId = 0;
+			confirmId = whyId = 0;
 			await load();
 		} catch (e) {
 			toasts.push(t('mediafiles.title.startFailed'), 'fail', { body: message(e) });
@@ -185,8 +194,8 @@
 		}
 	}
 	async function choose(r: ReleaseView) {
-		// A forced pick needs a second click to confirm.
-		if (r.needs_force && confirmId !== r.id) return void (confirmId = r.id);
+		// A forced pick needs a second click to confirm. For a title not added yet the server can't ask later, so its limit is asked here.
+		if ((r.needs_force || (check && overLimit(r))) && confirmId !== r.id) return void (confirmId = r.id);
 		busyId = r.id;
 		try {
 			if (check) {
@@ -195,7 +204,7 @@
 				return;
 			}
 			// Send the Slot the sheet was opened for; with none, the server picks the Version whose rules the Release fits.
-			const body: Record<string, unknown> = { force: r.needs_force };
+			const body: Record<string, unknown> = { force: r.needs_force || confirmId === r.id }; // the list may have been read again since the question
 			if (typeof scope?.body.slot_id === 'number') body.slot_id = scope.body.slot_id;
 			const ch = await api.post<Choice>(`/releases/${r.id}/choose`, body);
 			chosenToast(ch);
@@ -205,6 +214,7 @@
 			// The server can demand force even when the row did not say so.
 			if (e instanceof ApiError && e.status === 409 && e.body.needs_force) {
 				r.needs_force = true;
+				r.reasons = withForced(r.reasons, e.body.reasons);
 				confirmId = r.id;
 			} else toasts.push(t('mediafiles.releaseSheet.sendFailed'), 'fail', { body: message(e) });
 		} finally {
@@ -378,7 +388,7 @@
 								{#if r.double_upload}<span class="rs-free" data-testid="release-double-upload">{t('mediafiles.release.doubleUpload')}</span>{/if}
 								{#if r.protocol === 'torrent' && r.id > 0}<button type="button" class="rs-filesbtn" aria-expanded={filesId === r.id} aria-controls={filesId === r.id ? `rs-files-${r.id}` : undefined} onclick={() => toggleFiles(r)} data-testid="release-files">{fileCount(r) ? tn('mediafiles.unit.file', fileCount(r)) : t('mediafiles.releaseSheet.files')}<Icon name={filesId === r.id ? 'chevronUp' : 'chevronDown'} size={12} /></button>{:else if fileCount(r)}<span>{tn('mediafiles.unit.file', fileCount(r))}</span>{/if}
 								<span>{r.source_name}</span>
-								<span>{r.protocol === 'usenet' ? 'Usenet' : 'Torrent'}</span>
+								<span>{protocolWord(r.protocol)}</span>
 								{#if r.passed || r.points}<span data-testid="release-points">{t('mediafiles.release.points', { n: r.points })}</span>{/if}
 								{#if r.published_at}<span>{releaseAge(r.published_at)}</span>{/if}
 							</p>
@@ -388,10 +398,11 @@
 								{#each why as w, i (i)}<p class="rs-why {w.effect}">{serverWords(w.text)}</p>{/each}
 							{/if}
 							{#if filesId === r.id}
-								{@const fl = fileLists[r.id]}
+								{@const fl = fileLists[filesPath(r)]}
 								<div class="rs-files" id="rs-files-{r.id}" data-testid="release-file-list" aria-live="polite">
 									{#if fl === 'loading' || fl === undefined}<p class="muted">{t('mediafiles.releaseSheet.filesLoading')}</p>
 									{:else if fl === 'failed'}<p class="muted">{t('mediafiles.releaseSheet.filesNone.unreadable')}</p>
+									{:else if 'gone' in fl}<p class="muted">{fl.gone}</p>
 									{:else if fl.reason}<p class="muted">{t(`mediafiles.releaseSheet.filesNone.${fl.reason}`)}</p>
 									{:else}
 										<ul>{#each fl.files as f, i (i)}<li><span class="rs-fpath">{f.path}</span><span class="rs-fsize">{bytes(f.size)}</span></li>{/each}</ul>

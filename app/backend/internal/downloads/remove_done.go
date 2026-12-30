@@ -20,6 +20,8 @@ import (
 var (
 	// ErrImporting means HolyArrs is placing the download's files right now.
 	ErrImporting = errors.New("HolyArrs is putting this download's files in the library; remove it once that is done")
+	// ErrCutOff means an import of the download was cut short and its card waits.
+	ErrCutOff = errors.New("the import of this download was cut short; import it from its card first, or choose Stop looking there if that fails, then remove it")
 	// ErrDownloaderReadOnly means the Downloader is set so HolyArrs only reads it.
 	ErrDownloaderReadOnly = errors.New(`this Downloader is read-only: turn on "HolyArrs can change this Downloader" in its settings to remove it from here`)
 )
@@ -33,10 +35,18 @@ func (m *Manager) doneRemovable(ctx context.Context, dr domain.Downloader, d dom
 	if readOnlyFor(dr) {
 		return ErrDownloaderReadOnly
 	}
-	if running, err := mediafiles.ImportRunning(ctx, m.Store.Read(), d.ID); err != nil {
+	return m.doneSettled(ctx, d, c)
+}
+
+// doneSettled refuses while an import places the files, and keeps an
+// imported download's Release from being turned down or searched again.
+func (m *Manager) doneSettled(ctx context.Context, d domain.Download, c *RemoveChoice) error {
+	if running, onCard, err := mediafiles.ImportRunning(ctx, m.Store.Read(), d.ID); err != nil {
 		return err
 	} else if running {
 		return ErrImporting
+	} else if onCard {
+		return ErrCutOff
 	}
 	if settled, err := mediafiles.ImportSettled(ctx, m.Store.Read(), d.ID, d.SlotIDs); err != nil {
 		return err
@@ -48,10 +58,11 @@ func (m *Manager) doneRemovable(ctx context.Context, dr domain.Downloader, d dom
 
 // doneKeepWhy says why a finished download's files must stay although the
 // person asked to delete them, or "": they are in or around a Library folder,
-// they are a whole save folder, or another torrent uses them. A Library copy
-// that is a hard link of a download file is a second name for the same data,
-// so deleting the download's name leaves it whole. later is true when the
-// Downloader could not be asked; the check then runs again on the later try.
+// they are a whole save folder, another torrent uses them, or a Library file
+// is a link to them. A Library copy that is a hard link of a download file is
+// a second name for the same data, so deleting the download's name leaves it
+// whole. later is true when the Downloader could not be asked; the check then
+// runs again on the later try.
 func (m *Manager) doneKeepWhy(ctx context.Context, dr domain.Downloader, d domain.Download) (why string, later bool) {
 	e, err := m.engine(ctx, dr)
 	if err != nil {

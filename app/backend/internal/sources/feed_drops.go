@@ -1,10 +1,9 @@
 package sources
 
 import (
-	"context"
 	"log/slog"
+	"slices"
 
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -66,6 +65,13 @@ func matchFeedItem(it Item, refs []mediafiles.TitleRef, hasShow, hasArtist bool)
 		// A season may be named by its name ("Show Rising 1-6") instead of "S02".
 		m = mediafiles.MatchRelease(mediafiles.ParseForLibrary(it.Title, releasename.Hints{Size: it.Size, Show: true}, refs), refs)
 	}
+	if m.Title == nil && hasShow {
+		// Several shows have the name: the Source's id says which one it is.
+		if i := slices.IndexFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" && idsAre(r.SourceIDs, it) }); i >= 0 {
+			one := refs[i : i+1]
+			m = mediafiles.MatchRelease(mediafiles.ParseForLibrary(it.Title, releasename.Hints{Size: it.Size, Show: true}, one), one)
+		}
+	}
 	if m.Title == nil && hasArtist {
 		// Read again as an album name ("Artist - Album (Year) [FLAC]").
 		m = mediafiles.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size, Music: true}), refs)
@@ -73,40 +79,27 @@ func matchFeedItem(it Item, refs []mediafiles.TitleRef, hasShow, hasArtist bool)
 	return m
 }
 
-// withSeasonNames gives the shows among refs the real names of their seasons,
-// so a feed Release that names a season by its name finds its show. A failed
-// read leaves the refs as they are, and the names are simply not read.
-func (s *Searcher) withSeasonNames(ctx context.Context, refs []mediafiles.TitleRef) {
-	parts, err := database.Select[mediafiles.Part](ctx, s.Store.Read(), "parts", "kind = 'season' AND name <> ''")
-	if err != nil {
-		return
+// titleRef turns one Title into the small record a feed or search is matched with.
+// A Title field added here goes into otherTitleRefRow too.
+func titleRef(title mediafiles.Title) mediafiles.TitleRef {
+	ref := mediafiles.TitleRef{ID: title.ID, Name: title.SearchName(), Aliases: title.SearchAliases(), Tags: title.Tags, SourceIDs: title.SourceIDs, Ended: title.Status == "ended"}
+	if title.Year != nil {
+		ref.Year = *title.Year
 	}
-	byTitle := map[int64][]mediafiles.Part{}
-	for _, p := range parts {
-		byTitle[p.TitleID] = append(byTitle[p.TitleID], p)
+	if title.OriginalLanguage != nil {
+		ref.OriginalLanguage = *title.OriginalLanguage
 	}
-	for i := range refs {
-		if refs[i].Kind == "show" {
-			refs[i].SeasonNames = mediafiles.SeasonNamesOf(byTitle[refs[i].ID])
-		}
+	if title.Kind == "show" || title.Kind == "artist" {
+		ref.Kind = title.Kind
 	}
+	return ref
 }
 
 // titleRefs turns Titles into the small records a feed is matched with.
 func titleRefs(titles []mediafiles.Title) []mediafiles.TitleRef {
 	refs := make([]mediafiles.TitleRef, 0, len(titles))
 	for _, title := range titles {
-		ref := mediafiles.TitleRef{ID: title.ID, Name: title.SearchName(), Aliases: title.SearchAliases(), Tags: title.Tags}
-		if title.Year != nil {
-			ref.Year = *title.Year
-		}
-		if title.OriginalLanguage != nil {
-			ref.OriginalLanguage = *title.OriginalLanguage
-		}
-		if title.Kind == "show" || title.Kind == "artist" {
-			ref.Kind = title.Kind
-		}
-		refs = append(refs, ref)
+		refs = append(refs, titleRef(title))
 	}
 	return refs
 }

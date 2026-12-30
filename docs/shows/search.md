@@ -34,7 +34,7 @@ You should see the episodes on **Downloads** within a minute, and in the **Searc
    | Turned away by the rules | Failed the Quality Rules, or matched no episode. |
    | Turned down | Someone said never to pick it. |
 
-3. Press **Pick** on the one you want. If the list shows **Choose**, press it and review the confirmation dialog. For a season pack, the dialog lists the episodes it fills.
+3. Press **Pick** on the one you want. If the list shows **Choose**, press it and review the confirmation dialog. For a season pack, the dialog lists the episodes it fills. If its files turn out to hold more episodes you miss, [those are imported too](downloads.md#when-a-season-pack-does-not-hold-everything).
 
 **Good matches** can include previous choices. If every release shown was already chosen, switch to **All** to review any releases that did not pass.
 
@@ -43,6 +43,24 @@ You should see the episodes on **Downloads**. Each release lists the episodes it
 If the release failed the rules, **Pick** shows the reasons in the row. Press **Pick anyway** to send it. In the **Choose** dialog, the override button says **Choose anyway**. The dialog also warns when the episode has not aired or you already have a good enough copy.
 
 On a season's list, **Choose anyway** also takes a release named for the show with only a site word before it (such as `Watch`), a release tag after it (such as `Uncut`) or its own group beside it. The release must still name a season or episode. A show with a one-word name is never loosened, and a name that belongs to another show in your library is refused.
+
+When two shows in your library have the same name, such as a series and its remake, a release with no year in its name could be either. HolyArrs works out which one it is from the day it was posted, the episode's name, the id the Indexer gives and whether the other show has ended without such an episode. A release with the other show's episode name or id is refused, and one that nothing tells apart is not picked by itself. A feed check with both shows wanted goes by the year and the id only. Use **Choose anyway** when you know which show it is.
+
+## Add names for a season
+
+Some releases name an arc and count from 1, such as `Big Bang Mission 05`, where your show has season 3.
+
+1. Open the show and press the three dots (**Season tools**) next to the season.
+2. Next to **Search names**, press **Change**.
+3. Type up to 3 names, without the show's name.
+4. If the season doesn't start at 1 after that name, type the number it starts at under **First number**.
+5. Press **Save**.
+
+HolyArrs then searches for the show's name with each of them, and reads `Big Bang Mission 05` as episode 5 of that season.
+
+An arc can run over two seasons. If numbers 1 to 11 are season 3 and 12 to 19 are season 4, add the name to both seasons and give season 4 the first number 12. `Big Bang Mission 12` is then episode 1 of season 4. A number past the end of the arc is never taken for another episode. A release that names the arc and no number holds several seasons, so it is taken only with **Take Releases with several seasons** on in Settings.
+
+The names go when you change the show's match, its details source or its TMDB episode order, because its seasons may be counted another way. A show with a TMDB episode order chosen can't have them.
 
 :::tip
 **Turn down** on an episode's list turns the release down for that episode only. On a season's list it covers every episode the release holds.
@@ -55,8 +73,10 @@ An episode is looked for only when **Keep up to date** is on for the show, its s
 | When | What happens |
 | --- | --- |
 | Feed check | Reads the TV categories of your Indexers. A new release that fits a missing episode, or is a better copy, is judged by the show's Quality Rules. |
-| Each night | Several missing episodes of one season get one season search. A single missing episode gets its own search. Unaired episodes are never searched. |
-| Always | A copy below **Good enough** keeps looking. The release your copy came from, found again on another Indexer or over Usenet instead of torrent, never counts as better. |
+| Each night | Several missing episodes of one season get one season search. If it finds nothing, or the season is still airing, its episodes are searched one by one: in one night, all seasons together add at most as many of these as **Titles to search each night**, and the rest get their turn on later nights. A single missing episode gets its own search. Unaired episodes are never searched. |
+| Nothing found for a missing episode | HolyArrs asks once more by words only (`Copper Valley S01E02`), and by running number when the episode has one (`Copper Valley 02`). This finds episodes an Indexer lists under another season or number. By itself it does this on the first search, then about once a week. **Search now** does it every time. An Indexer close to its search limit is left out, and the running number is not asked for a daily show or when another show in your library has the same name. |
+| A season search leaves a missing episode without a release | HolyArrs asks once more by words only (`Copper Valley S01`), as some Indexers find no season packs by season number. By itself it does this on the first search, then about once a week. **Search now** does it every time, and so does a season list with no release that fits several episodes. An Indexer close to its search limit is left out. |
+| Always | A copy below **Good enough** keeps looking. A copy in none of the audio languages its Quality Rules want is never good enough, whatever its points. A release in one of them replaces it at the same or a better quality. A copy you have also reaches the good enough points when its audio tracks and size give it them, not only its name. The release your copy came from, found again on another Indexer or over Usenet instead of torrent, never counts as better. |
 
 ## Choices
 
@@ -66,6 +86,7 @@ An episode is looked for only when **Keep up to date** is on for the show, its s
 - By default a pack is taken only when every episode in it would be new or better. Otherwise the missing episodes are searched one by one. Those episode searches wait behind other work, so a new request or a release ready to download is not held up by a long show.
 - When a pack and single episodes are equally good, the pack wins.
 - A release with more than one season is turned away unless you allow it.
+- Some Indexers list one pack once for each episode. While one episode downloads it, the other missing episodes whose search picks the same pack join that download when it has their files, so the pack is downloaded once. When it has no file for an episode, is stalled or paused, or lists no files within 5 minutes, HolyArrs looks for another release. A release you picked yourself is not replaced at once then: the episode goes back to wanted and shows why, and a later search may choose another.
 
 Change these on **Settings > Searching**, see the settings reference below.
 
@@ -73,6 +94,7 @@ Change these on **Settings > Searching**, see the settings reference below.
 
 When a show's **Season packs** is set to **Get a few episodes at a time**, HolyArrs searches only the next few missing episodes of a season, one by one. A season pack is taken only when no single-episode release for that episode passes the Quality Rules. HolyArrs then takes just those episodes from the pack. See [Get a season pack a few episodes at a time](downloads.md#get-a-season-pack-a-few-episodes-at-a-time).
 
+- The nightly search moves on to the next episodes once these are found. To get a later one sooner, search that episode yourself.
 - Only qBittorrent can take part of a pack. Usenet and the other Downloaders get the whole season.
 - A release with more than one season is always turned away for these shows.
 - The **A season pack is taken when** and **Season pack or single episodes** settings do not apply.
@@ -93,8 +115,8 @@ On **Downloads**, click **Held files** next to the speeds (on a phone, open the 
 ## If it does not work
 
 **An episode is never searched.**
-Cause: **Keep up to date** is off somewhere, or the episode has not aired.
-Fix: turn it on for the show, the season, the episode and the Version.
+Cause: **Keep up to date** is off somewhere, or the episode has not aired. Or a file under [Leftover files](organise.md#leftover-files) may be that episode: HolyArrs then leaves it to you and searches the next missing episodes instead.
+Fix: turn it on for the show, the season, the episode and the Version. For a leftover file, **Match** it or choose **Leave alone** on the title's **Library** tab.
 
 **A season pack is turned away.**
 Cause: not every episode has aired, or some episodes already have a copy as good.
@@ -134,7 +156,7 @@ Feed check interval and the nightly search count are shared with movies, see [Se
 | Several episodes | `S01E02E03` or `S01E02-E04` |
 | A whole season (season pack) | `Copper.Valley.S01.1080p.BluRay` |
 | Several seasons | `S01-S03`, `S01 and S02`, `Seasons 1, 2 and 3` |
-| An air date, for talk shows and news | `The.Late.Lamp.Show.2025.03.14` |
+| An air date, for talk shows and news | `The.Late.Lamp.Show.2025.03.14`. When several episodes aired that day, the episode name, or a part number with no other words (`Part.2`), picks; without one a special gives way, and with two regular episodes you pick it from that episode's own search |
 | A running number, for anime | `[Group] Starfall Kitchen - 112 [1080p]` |
 | A special | `S00E03`, `S04E00` or `OVA 02` |
 | A season named by its name | `Copper.Valley.Rising.01-03` or `Copper Valley Rising` |

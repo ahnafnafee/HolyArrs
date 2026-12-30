@@ -7,9 +7,11 @@ import { goto } from '$app/navigation';
 import { api } from '#lib/core/api.ts';
 import { live } from '#lib/core/live.svelte.ts';
 import { to } from '#lib/core/paths.ts';
-import { inbox } from '#lib/core/inbox.svelte.ts';
-import { toasts } from '#lib/core/toasts.svelte.ts';
-import type { UpdateInfo } from '#lib/core/types.ts';
+import { pollVisible } from '#lib/core/loader.ts';
+import { inbox, markRead } from '#lib/core/inbox.svelte.ts';
+import { alertsPanel, toasts } from '#lib/core/toasts.svelte.ts';
+import { startUpdate } from '#lib/updates/index.ts';
+import type { AppMessage, UpdateInfo } from '#lib/core/types.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 /** Pinned rows from these feeds (Settings warnings are added by the panel). */
@@ -32,29 +34,52 @@ export function decisionPins(): PinnedAlert[] {
 const known = new Set<number>();
 
 const TOLD = 'holyarrs.bell.told';
+const UPDATES = '/health?tab=updates';
+
+// Clearing a message reads it on the server, so it stays away after signing in again and on every device. Clear all sends one call for all of them.
+let clearing: number[] = [];
+function readLater(id: number) {
+	if (!clearing.length)
+		queueMicrotask(() => {
+			const ids = clearing;
+			clearing = [];
+			// Not saved: it is listed again at the next sign-in, and can be cleared then.
+			void markRead(ids).catch(() => {});
+		});
+	clearing.push(id);
+}
+
+/** Request updates pop up once each, wherever you are, and stay in the list. Ones this browser already showed (kept in local storage) only go into the list after a reload, and ones cleared from the list are read, so they stay out of it. */
+export function tellMessages(messages: AppMessage[]): void {
+	const told = readTold();
+	const unread = messages.filter((m) => !m.read_at && !known.has(m.id));
+	for (const m of unread) {
+		known.add(m.id);
+		const w = messageWords(m);
+		const more = { body: w.body, cleared: () => readLater(m.id), at: Date.parse(m.created_at) };
+		if (told.has(m.id)) toasts.record(w.title, w.tone, more);
+		else {
+			// Ready: open the title. Anything else: the request itself on Requests.
+			const open = m.kind === 'ready' && m.title_id ? { label: t('frame.feeds.open'), path: `/library/${m.title_id}` } : { label: t('frame.feeds.requests'), path: m.ask_id ? `/requests?ask=${m.ask_id}` : '/requests' };
+			toasts.push(w.title, w.tone, { ...more, action: { label: open.label, run: () => void goto(to(open.path)) } });
+		}
+		told.add(m.id);
+	}
+	if (unread.length) saveTold(told);
+}
+
+// The bell's Update asks and starts it like every other Update button.
+async function update(latest?: string) {
+	alertsPanel.open = false;
+	await startUpdate(latest);
+}
 
 /** Runs while someone is signed in. `canManage` turns on the parts only staff see (failed downloads, a new version). Returns the stop function. */
 export function startBellFeeds(canManage: boolean): () => void {
 	const stops: (() => void)[] = [];
 
-	// Request updates pop up once each, wherever you are, and stay in the list. Ones this browser already showed (kept in local storage) only go into the list after a reload.
-	const told = readTold();
 	const stopInbox = $effect.root(() => {
-		$effect(() => {
-			const unread = inbox.messages.filter((m) => !m.read_at && !known.has(m.id));
-			for (const m of unread) {
-				known.add(m.id);
-				const w = messageWords(m);
-				if (told.has(m.id)) toasts.record(w.title, w.tone, { body: w.body });
-				else {
-					// Ready: open the title. Anything else: the request itself on Requests.
-					const open = m.kind === 'ready' && m.title_id ? { label: t('frame.feeds.open'), path: `/library/${m.title_id}` } : { label: t('frame.feeds.requests'), path: m.ask_id ? `/requests?ask=${m.ask_id}` : '/requests' };
-					toasts.push(w.title, w.tone, { body: w.body, action: { label: open.label, run: () => void goto(to(open.path)) } });
-				}
-				told.add(m.id);
-			}
-			if (unread.length) saveTold(told);
-		});
+		$effect(() => tellMessages(inbox.messages));
 	});
 	stops.push(stopInbox);
 
@@ -78,12 +103,11 @@ export function startBellFeeds(canManage: boolean): () => void {
 			api
 				.get<UpdateInfo>('/app/update')
 				.then((u) => {
-					feedPins.update = u.on && u.newer && u.latest ? { key: 'update', title: t('frame.feeds.update'), body: t('frame.feeds.updateReady', { version: u.latest }), tone: 'info', href: '/health?tab=updates', label: t('frame.feeds.updateLabel') } : null;
+					feedPins.update = u.on && u.newer && u.latest ? { key: 'update', title: t('frame.feeds.update'), body: t('frame.feeds.updateReady', { version: u.latest }), tone: 'info', href: UPDATES, label: t('frame.feeds.updateLabel'), run: { label: t('frame.feeds.updateLabel'), go: () => update(u.latest) } } : null;
 				})
 				.catch(() => {});
 		void check();
-		const timer = setInterval(check, 6 * 3600_000);
-		stops.push(() => clearInterval(timer));
+		stops.push(pollVisible(check, 6 * 3600_000));
 
 		// Imported downloads the Downloader has not cleared yet: one pinned row with Clear now. Read from the Health checks every few minutes and soon after a download changes.
 		const readClear = () =>
@@ -102,17 +126,14 @@ export function startBellFeeds(canManage: boolean): () => void {
 			await readClear();
 		};
 		void readClear();
-		const clearTimer = setInterval(readClear, 5 * 60_000);
+		stops.push(pollVisible(readClear, 5 * 60_000));
 		let soon: ReturnType<typeof setTimeout> | undefined;
 		stops.push(
 			live.on('download', () => {
 				clearTimeout(soon);
 				soon = setTimeout(readClear, 5_000);
 			}),
-			() => {
-				clearInterval(clearTimer);
-				clearTimeout(soon);
-			}
+			() => clearTimeout(soon)
 		);
 	}
 

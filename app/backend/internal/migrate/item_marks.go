@@ -49,6 +49,8 @@ func partOf(it Item) string {
 		kind = it.Title.Kind
 	case it.NeverAdd != nil:
 		kind = it.NeverAdd.Kind
+	case it.Collection != nil:
+		kind = "movie"
 	case it.OutsideList != nil:
 		kind = it.OutsideList.titleKind()
 	case it.FileRules != nil:

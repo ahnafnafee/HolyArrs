@@ -35,9 +35,11 @@ func PinnedThemeKeys() []ed25519.PublicKey { return parseKeys(pinnedThemeKeys) }
 // may also be signed with. The key lives only in the HolyArrs-Languages
 // repo's language-signing environment; if it is lost, a release pins a new
 // one. The list stays signed with a plugin key until apps from before 1.4.0
-// are gone, so those keep their packs.
+// are gone, so those keep their packs. The first key is the current one; the
+// lost one stays so lists it signed still check.
 var pinnedLanguageKeys = []string{
-	"VqYFAXmgKlC8GJ2sWkMiqagZdR5o7UxwfgwsjYpZoVw=",
+	"VsSUsSXygHQOxmSEOvYKOwe/lxa/UTS6M5NfNoPEpKg=",
+	"VqYFAXmgKlC8GJ2sWkMiqagZdR5o7UxwfgwsjYpZoVw=", // lost; kept for lists it signed
 }
 
 // LanguageKeys returns the keys the language list may be signed with: the

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
@@ -16,7 +15,7 @@ import (
 // pictures are warmed again.
 func (h *Handlers) startMusicSync(ctx context.Context) {
 	p := h.Packages
-	if p == nil || !h.PartIsOn(parts.Music) {
+	if p == nil {
 		return
 	}
 	if p.Pictures == nil {
@@ -26,6 +25,9 @@ func (h *Handlers) startMusicSync(ctx context.Context) {
 			metadata.WaitAhead(c)
 			return h.musicArt(c, kind, mbid, size, v).ok
 		}
+	}
+	if p.Wait == nil {
+		p.Wait = h.waitMusicUsed
 	}
 	if p.OnSynced == nil {
 		p.OnSynced = func(ctx context.Context) {

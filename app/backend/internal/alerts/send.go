@@ -741,6 +741,9 @@ func (s *Sender) emailTo(ctx context.Context, a domain.Alert, m Message, to []st
 		return again("mail server did not greet", err)
 	}
 	defer c.Close()
+	if err := c.Hello(helloName(a.SMTPFrom)); err != nil {
+		return fail("mail server refused the greeting", err)
+	}
 	if a.SMTPSecurity == "starttls" {
 		if err := c.StartTLS(tc); err != nil {
 			return fail("mail server refused a secure link", err)

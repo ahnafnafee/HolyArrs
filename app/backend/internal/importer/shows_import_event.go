@@ -70,9 +70,9 @@ func showImportSummary(state string, placed int, unpackWhy string, slotIDs []int
 
 // publishSlotOutcomes sends each live slot's new state and records an
 // event for every slot the download did not hold or lied about.
-func (im *Importer) publishSlotOutcomes(ctx context.Context, d domain.Download, slots map[int64]*showSlot, importID, titleID int64, by domain.Actor) {
+func (im *Importer) publishSlotOutcomes(ctx context.Context, d domain.Download, ids []int64, slots map[int64]*showSlot, importID, titleID int64, by domain.Actor) {
 	ti, dl := titleID, d.ID
-	for _, id := range d.SlotIDs {
+	for _, id := range ids {
 		ss := slots[id]
 		if ss.live && ss.to != "" {
 			im.publish("slot", map[string]any{"id": id, "state": ss.to, "reason": ss.reason})

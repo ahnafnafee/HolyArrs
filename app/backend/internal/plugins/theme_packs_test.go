@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins"
@@ -521,6 +522,65 @@ func TestThemeListStats(t *testing.T) {
 	}
 	if g := got["glass"]; g.Downloads != nil || g.Stats != nil {
 		t.Fatalf("glass %+v %+v", g.Downloads, g.Stats)
+	}
+}
+
+// stats.json also says who made a listed theme and what it is. Both are
+// written by the theme's maker, so they are cleaned; an odd value is left out
+// and costs nothing else, and a file added by hand never gets the listed name.
+func TestThemeListCredit(t *testing.T) {
+	ts := newThemeServer(t)
+	ts.publish(t, 1, map[string][]byte{"mocha@1.0.0": oceanPack(t), "odd@1.0.0": oceanPack(t), "bare@1.0.0": oceanPack(t), "ocean@1.0.0": oceanPack(t)})
+	ts.set("stats.json", []byte(`{"mocha":{"downloads":7,"author":" <b>Stan\u202eley</b>\n","description":"`+strings.Repeat("x", 900)+`"},
+		"odd":{"downloads":8,"author":["a"],"description":5},"bare":{"downloads":9},"ocean":{"downloads":10,"author":"Somebody","description":"Theirs"}}`))
+	p := ts.packs(t)
+	if _, err := p.Import(context.Background(), zipOf(t, zfile{name: "theme.json", body: themeJSON("ocean")}), true); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]plugins.ThemePackRow{}
+	for _, r := range p.List(context.Background()).Packs {
+		got[r.ID] = r
+	}
+	if m := got["mocha"]; m.Author != "bStanley/b" || len(m.Description) != 300 {
+		t.Errorf("mocha: author %q, description of %d", m.Author, len(m.Description))
+	}
+	for id, n := range map[string]int64{"odd": 8, "bare": 9, "ocean": 10} {
+		if r := got[id]; r.Author != "" || r.Description != "" || r.Downloads == nil || *r.Downloads != n {
+			t.Errorf("%s: %+v", id, r)
+		}
+	}
+}
+
+// The theme address counts a download for every file fetched with Go's own
+// User-Agent (HolyArrs-Themes, .github/shared/core.js realInstall): an install
+// and an update count, a look at a theme does not.
+func TestThemePreviewIsNoDownload(t *testing.T) {
+	ts := newThemeServer(t)
+	ts.publish(t, 1, map[string][]byte{"ocean@1.0.0": oceanPack(t)})
+	var counted, looks atomic.Int32
+	inner := ts.srv.Config.Handler
+	ts.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".theme") {
+			if strings.HasPrefix(r.UserAgent(), "Go-http-client/") {
+				counted.Add(1)
+			} else {
+				looks.Add(1)
+			}
+		}
+		inner.ServeHTTP(w, r)
+	})
+	p := ts.packs(t)
+	if _, err := p.Preview(context.Background(), "ocean"); err != nil {
+		t.Fatal(err)
+	}
+	if counted.Load() != 0 || looks.Load() != 1 {
+		t.Fatalf("after a look: %d counted, %d looks", counted.Load(), looks.Load())
+	}
+	if err := p.Install(context.Background(), "ocean"); err != nil {
+		t.Fatal(err)
+	}
+	if counted.Load() != 1 || looks.Load() != 1 {
+		t.Fatalf("after an install: %d counted, %d looks", counted.Load(), looks.Load())
 	}
 }
 

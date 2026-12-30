@@ -48,6 +48,7 @@ func TestQualityTokens(t *testing.T) {
 		{"Movie.2020.TVRip.XviD-GRP", "tv", 480, "xvid", ""},
 		{"Movie.2020.720p.HD.TV.x264-GRP", "tv", 720, "h264", ""},
 		{"Movie.2020.1080i.RawHD.MPEG2-GRP", "tv", 1080, "mpeg2", ""},
+		{"Movie.2020.RawHD.MPEG2-GRP", "tv", 1080, "mpeg2", ""},
 		{"Movie.2020.UHDTV.HEVC-GRP", "tv", 2160, "h265", ""},
 		{"Show.S01E01.HDTV.x264-GRP", "tv", 480, "h264", ""},
 		// DVD.

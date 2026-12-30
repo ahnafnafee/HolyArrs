@@ -57,8 +57,28 @@ func nameExcuses(file, relName string, facts map[string]any) []string {
 	return append(NameLanguages(file), p.Languages...)
 }
 
+// noAudioWhy holds a movie or an episode without any sound in Review, before it
+// takes the place of a copy that has some. By hand it can still be imported.
+const noAudioWhy = "the file holds no audio track"
+
+// silent says whether a file waits for noAudioWhy: it has no sound and the
+// checks are on.
+func (fr fakeRules) silent(facts map[string]any) bool {
+	return fr.on && mediafiles.NoAudioTrack(facts)
+}
+
+// holdSilent refuses an episode's step for noAudioWhy, and says whether it did.
+func (fr fakeRules) holdSilent(st *mediafiles.PlanStep, facts map[string]any) bool {
+	if !fr.silent(facts) {
+		return false
+	}
+	st.Method, st.TargetPath = "refuse", ""
+	st.Why = append(st.Why, noAudioWhy)
+	return true
+}
+
 // heldWhy says why a movie file that passed the fake checks still needs a
-// person's look before import: no video track, a play length far from the
+// person's look before import: no video or audio track, a play length far from the
 // Title's, or a first audio track in a language the Title doesn't use while no
 // track carries the Title's language or a wanted one.
 // Like the old apps, such a file is not turned down; the download waits in
@@ -72,6 +92,9 @@ func heldWhy(facts map[string]any, minutes int, original string, wanted []string
 		if n, ok := facts["video_tracks"].(int); ok && n == 0 {
 			return "the file holds no video track"
 		}
+	}
+	if mediafiles.NoAudioTrack(facts) {
+		return noAudioWhy
 	}
 	if why := LengthOff(facts, minutes); why != "" {
 		return why

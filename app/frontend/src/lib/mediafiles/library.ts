@@ -72,6 +72,18 @@ export function ofKind(t: Pick<TitleView, 'kind'>, k: Kind): boolean {
 	return k === 'all' || t.kind === k;
 }
 
+type FileSlot = { state?: string; file_missing?: boolean; file?: Record<string, any> | null } | null | undefined;
+const lost = (s: FileSlot) => !!s?.file_missing || s?.file?.State === 'missing';
+
+// Whether a Slot holds a file that is there: it can be saved, and its quality is the one you have.
+export const fileHere = (s: FileSlot): boolean => !!s?.file && !lost(s);
+
+// Whether a Slot's file is recorded as missing, with nothing on the way to replace it.
+export function fileGone(s: FileSlot): boolean {
+	if (!s || !lost(s)) return false;
+	return !['chosen', 'searching', 'downloading', 'stalled', 'importing', 'failed', 'needs_a_decision'].includes(s.state ?? '');
+}
+
 // Shows and artists use their totals; movies read their slots, only those of the given Versions when set (a Library folder's).
 export function filterStatuses(t: TitleView, versions?: Set<number>): Record<Filter, boolean> {
 	const status = { all: true, missing: false, gaps: false, file_missing: false, not_out_yet: false, better: false, have: false };
@@ -79,6 +91,7 @@ export function filterStatuses(t: TitleView, versions?: Set<number>): Record<Fil
 		const totals = t.kind === 'show' ? t.show : t.artist;
 		if (totals) {
 			status.have = totals.in_library > 0;
+			status.file_missing = !!totals.file_missing;
 			status.better = totals.better_wanted > 0;
 			status.not_out_yet = totals.not_out_yet > 0;
 			status.missing = totals.missing > 0;
@@ -88,7 +101,7 @@ export function filterStatuses(t: TitleView, versions?: Set<number>): Record<Fil
 	}
 	for (const slot of t.slots) {
 		if (versions && !versions.has(slot.version_id)) continue;
-		status.have ||= haveStates.includes(slot.state);
+		status.have ||= haveStates.includes(slot.state) && !lost(slot);
 		status.better ||= slot.state === 'better_wanted';
 		status.not_out_yet ||= slot.state === 'not_out_yet';
 		status.missing ||= slot.state === 'wanted' || busyStates.includes(slot.state);

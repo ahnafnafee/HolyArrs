@@ -74,7 +74,7 @@
 				<li class="row">
 					<label class="head">
 						<input type="checkbox" bind:checked={ticked[k]} disabled={busy || !c.folders.length || !chosen[k]} data-testid="bulk-relink-tick" />
-						<span class="name"><b>{c.name}</b>{#if c.label && c.label !== 'Main'} <span class="muted">· {c.label}</span>{/if}</span>
+						<span class="name"><b>{c.name}</b>{#if c.label && c.label !== 'Main'}{' '}<span class="muted">· {c.label}</span>{/if}</span>
 					</label>
 					<p class="xs muted was" dir="ltr">{t('mediafiles.bulk.relinkWas', { n: n(c.missing), folder: c.folder })}</p>
 					{#if c.folders.length}

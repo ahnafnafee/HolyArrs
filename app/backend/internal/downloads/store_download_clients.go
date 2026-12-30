@@ -7,12 +7,18 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
 
-// DownloadClient is a Download's id in its Downloader and that Downloader's
-// kind. A Download the Downloader has not named yet is an error.
-func DownloadClient(ctx context.Context, q database.Querier, id int64) (externalID, kind string, err error) {
-	err = q.QueryRowContext(ctx, "SELECT d.external_id, w.kind FROM downloads d JOIN downloaders w ON w.id = d.downloader_id WHERE d.id = ?",
-		id).Scan(&externalID, &kind)
-	return externalID, kind, err
+// Origin is a Download's id in its Downloader, that Downloader's name and
+// adapter, and the Release it was sent for (0: none).
+type Origin struct {
+	ExternalID, Client, Adapter string
+	ReleaseID                   int64
+}
+
+// OriginOf reads where a Download came from.
+func OriginOf(ctx context.Context, q database.Querier, id int64) (o Origin, err error) {
+	err = q.QueryRowContext(ctx, `SELECT d.external_id, w.name, w.adapter, COALESCE(d.release_id, 0)
+		FROM downloads d JOIN downloaders w ON w.id = d.downloader_id WHERE d.id = ?`, id).Scan(&o.ExternalID, &o.Client, &o.Adapter, &o.ReleaseID)
+	return o, err
 }
 
 // ExternalIDs is each of these Downloads' id in its Downloader, empty when it

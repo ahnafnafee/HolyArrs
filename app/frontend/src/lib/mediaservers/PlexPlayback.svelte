@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { dateTime, duration, percent } from '#lib/core/format.ts';
-	import { lang, t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { plainMessage } from '#lib/core/settings.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -11,6 +11,7 @@
 	import Poster from '#lib/ui/Poster.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import PlayDays from './PlayDays.svelte';
+	import { audioOnly, qualityLine } from './playback-quality.ts';
 	import StreamDetails from './StreamDetails.svelte';
 	import type { PlayDay } from './play-days.ts';
 	import type { ComponentProps } from 'svelte';
@@ -142,11 +143,13 @@
 		return method === 'unknown' ? t('mediafiles.copies.unknown') : t('settings.mediaServers.playback.method.' + method);
 	}
 
+	function playMethod(play: Play): string {
+		const label = methodLabel(play.method);
+		return play.method === 'transcode' && audioOnly(play.details) ? `${label} (${t('mediafiles.col.audio')})` : label;
+	}
+
 	function streamSummary(play: Play): string {
-		const source = play.details?.source_resolution?.toUpperCase() ?? '';
-		const output = play.details?.output_height ? play.details.output_height + 'p' : '';
-		const quality = [source, output].filter(Boolean).join(' → ');
-		return [methodLabel(play.method), quality, play.details?.hardware ? 'HW' : ''].filter(Boolean).join(' · ');
+		return [playMethod(play), qualityLine(play.details), play.details?.hardware ? 'HW' : ''].filter(Boolean).join(' · ');
 	}
 
 	function positionOf(play: Play): number {
@@ -162,12 +165,13 @@
 		return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${ss}` : `${minutes}:${ss}`;
 	}
 
-	const number = (n: number) => n.toLocaleString(lang.value);
+	const number = (n: number) => n.toLocaleString(appLocale());
 	const playCount = (n: number) => t(n === 1 ? 'library.stats.unit.play.one' : 'library.stats.unit.play.other', { n: number(n) });
 
 	onMount(() => {
 		void refresh();
-		const poll = window.setInterval(() => {
+		const ask = () => {
+			if (document.hidden) return;
 			// A slow answer is waited for, not asked for again.
 			if (view && !view.enabled || askedAt && performance.now() - askedAt < pollInterval * 6) return;
 			// "7 days" moves on at midnight on a page left open.
@@ -178,13 +182,22 @@
 				filters = { ...filters, ...dates };
 			}
 			void refresh();
-		}, pollInterval);
+		};
+		const poll = window.setInterval(ask, pollInterval);
 		// A single clock for all cards. Sampling performance.now also keeps
 		// the clock from lagging if the browser throttles the timer.
 		const tick = window.setInterval(() => {
+			if (document.hidden) return;
 			if (view?.active?.some((play) => play.state === 'playing')) clockNow = performance.now();
 		}, 250);
+		const onVis = () => {
+			if (document.hidden) return;
+			clockNow = performance.now();
+			ask();
+		};
+		document.addEventListener('visibilitychange', onVis);
 		return () => {
+			document.removeEventListener('visibilitychange', onVis);
 			window.clearInterval(poll);
 			window.clearInterval(tick);
 		};
@@ -349,7 +362,7 @@
 						<div>
 							<strong>{@render playTitle(play)}</strong>
 							{@render playedVersion(play)}
-							<p class="muted">{[play.person || t('mediafiles.copies.unknown'), play.device, play.server, methodLabel(play.method)].filter(Boolean).join(' · ')}</p>
+							<p class="muted">{[play.person || t('mediafiles.copies.unknown'), play.device, play.server, playMethod(play)].filter(Boolean).join(' · ')}</p>
 						</div>
 						<div class="details">
 							<time datetime={play.started_at}>{dateTime(play.started_at)}</time>

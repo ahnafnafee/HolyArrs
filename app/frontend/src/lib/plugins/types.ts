@@ -95,6 +95,8 @@ export interface Plugin {
 	/** The installed version's asked caps, and the owner's own caps. */
 	resources?: PluginResources;
 	owner_limits?: PluginResources;
+	/** What it gets for each limit the owner leaves empty, lowered to what the server has. */
+	default_limits?: PluginResources;
 }
 
 /** One install line: an area, read or read and change, the exact scopes and the red warnings. */
@@ -114,7 +116,7 @@ export interface PluginResources {
 }
 
 /** Why the system can't give plugins the file lock. */
-export type FileLockReason = 'old_kernel' | 'blocked' | 'turned_off';
+export type FileLockReason = 'old_kernel' | 'blocked' | 'turned_off' | 'check_failed';
 
 export interface PluginOverview {
 	key_set: boolean;

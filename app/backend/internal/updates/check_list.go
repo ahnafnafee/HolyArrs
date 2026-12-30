@@ -68,14 +68,32 @@ func (e *Checker) bucket(ctx context.Context) int {
 
 // readList reads the signed update list from the server, and from the
 // Pages copy after listFailuresForCopy failures or a bad signature; when
-// both answer, the higher serial wins.
-func (e *Checker) readList(ctx context.Context) (latest, link, notes string, none bool, err error) {
+// both answer, the higher serial wins. The version it offers is only got
+// ready to install when may allows it (nil: any).
+func (e *Checker) readList(ctx context.Context, may func(version string) bool) (latest, link, notes string, none bool, err error) {
+	best, data, sig, c, ok, err := e.readBest(ctx)
+	if err != nil {
+		return "", "", "", false, err
+	}
+	if !ok {
+		return "", "", "", true, nil
+	}
+	if e.Installer != nil {
+		e.Installer.heard(c) // one it replaces is no longer ready
+	}
+	e.offered(ctx, best, data, sig, c, may == nil || may(c.Version))
+	return c.Version, c.ChangelogURL, c.NotesShort, false, nil
+}
+
+// readBest is the signed list and the release it offers this install; ok is
+// false when it offers none.
+func (e *Checker) readBest(ctx context.Context) (best *List, bestData, bestSig []byte, c Channel, ok bool, err error) {
 	keys := e.listKeys()
 	minSerial, _ := strconv.ParseInt(e.setting(ctx, settingListSerial), 10, 64)
 	fails, _ := strconv.Atoi(e.setting(ctx, settingListFailures))
 
-	best, serr := e.fetchList(ctx, e.listURL(), keys, minSerial)
-	var bestData, bestSig []byte
+	var serr error
+	best, serr = e.fetchList(ctx, e.listURL(), keys, minSerial)
 	if best != nil {
 		bestData, bestSig = e.lastData, e.lastSig
 	}
@@ -95,25 +113,21 @@ func (e *Checker) readList(ctx context.Context) (latest, link, notes string, non
 	}
 	if best == nil {
 		if errors.Is(serr, ErrSignature) {
-			return "", "", "", false, errors.New(signatureProblem)
+			return nil, nil, nil, c, false, errors.New(signatureProblem)
 		}
-		return "", "", "", false, serr
+		return nil, nil, nil, c, false, serr
 	}
 	if best.Serial > minSerial {
 		_ = e.saveSetting(ctx, settingListSerial, strconv.FormatInt(best.Serial, 10))
 	}
 	b := e.bucket(ctx)
-	c, ok := best.Offer("stable", b)
+	c, ok = best.Offer("stable", b)
 	if e.setting(ctx, settingUpdatePre) == "true" {
 		if beta, bok := best.Offer("beta", b); bok && (!ok || Newer(beta.Version, c.Version)) {
 			c, ok = beta, true
 		}
 	}
-	if !ok {
-		return "", "", "", true, nil
-	}
-	e.offered(ctx, best, bestData, bestSig, c)
-	return c.Version, c.ChangelogURL, c.NotesShort, false, nil
+	return best, bestData, bestSig, c, ok, nil
 }
 
 func (e *Checker) fetchList(ctx context.Context, link string, keys []PublicKey, minSerial int64) (*List, error) {

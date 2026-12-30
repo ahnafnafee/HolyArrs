@@ -33,14 +33,15 @@ func TargetTaken(reason string) bool {
 // slotID because a file HolyArrs did not place sits at its target. ok is
 // false when there is none.
 func (im *Importer) TakenStep(ctx context.Context, slotID, downloadID int64) (mediafiles.PlanStep, bool) {
-	imps, err := database.Select[mediafiles.Import](ctx, im.Store.Read(), "imports", "download_id = ? ORDER BY id DESC LIMIT 1", downloadID)
-	if err != nil || len(imps) == 0 {
+	imps, err := database.Select[mediafiles.Import](ctx, im.Store.Read(), "imports", "download_id = ? AND instr(result, ?) > 0 ORDER BY id DESC", downloadID, targetTakenWhy)
+	if err != nil {
 		return mediafiles.PlanStep{}, false
 	}
-	imp := imps[0]
-	for i, st := range imp.Plan {
-		if i < len(imp.Result) && imp.Result[i].Error == targetTakenWhy && slices.Contains(st.TargetSlotIDs, slotID) {
-			return st, true
+	for _, imp := range imps {
+		for i, st := range imp.Plan {
+			if i < len(imp.Result) && imp.Result[i].Error == targetTakenWhy && slices.Contains(st.TargetSlotIDs, slotID) {
+				return st, true
+			}
 		}
 	}
 	return mediafiles.PlanStep{}, false
@@ -60,6 +61,7 @@ func (im *Importer) ReplaceTaken(ctx context.Context, slotID, downloadID int64, 
 	if !ok {
 		return refuse(takenGoneWhy)
 	}
+	defer byHandStarts()()
 	unlock := im.Store.LockFiles()
 	defer unlock()
 	db := im.Store.Read()
@@ -130,27 +132,35 @@ func (im *Importer) ReplaceTaken(ctx context.Context, slotID, downloadID int64, 
 			log.Printf("importer: replace: dropping the held row %d: %v", f.ID, err)
 		}
 	}
+	// undo returns the file in the way to where it was. When it cannot, as with
+	// the drive away, its row stays, so Recently deleted lists it and the
+	// clean-up keeps it.
+	undo := func() {
+		if err := moveFile(held, target); err != nil {
+			log.Printf("importer: putting the file in the way back from %s: %v", held, err)
+			im.recordStuckHolds(ctx, lf.Path, item.TitleID, slotID, []stuckHold{{f.ID, rel, held, err}}, by)
+			return
+		}
+		dropRow()
+	}
 	if err := moveFile(target, held); err != nil {
 		dropRow()
 		return refuse("the file in the way could not be moved to the holding folder: " + err.Error())
 	}
 	ns, err := mediafiles.ReadNaming(ctx, db)
 	if err != nil {
-		putTakenBack(held, target)
-		dropRow()
+		undo()
 		return ByHandResult{}, err
 	}
 	folders, err := database.Select[mediafiles.LibraryFolder](ctx, db, "library_folders", "1 = 1")
 	if err != nil {
-		putTakenBack(held, target)
-		dropRow()
+		undo()
 		return ByHandResult{}, err
 	}
 	it := ByHandItem{Path: st.SourceFile, SlotID: slotID, fromDownload: downloadID}
 	r, err := im.importOneByHand(ctx, db, ns, folders, st.SourceFile, it, by)
 	if err != nil || r.Outcome != "placed" {
-		putTakenBack(held, target)
-		dropRow()
+		undo()
 		if err != nil {
 			log.Printf("importer: replace for slot %d: %v", slotID, err)
 			r.Outcome, r.Error = "failed", wentWrongWhy
@@ -162,22 +172,15 @@ func (im *Importer) ReplaceTaken(ctx context.Context, slotID, downloadID int64, 
 	}
 	if filepath.Clean(r.Target) != target {
 		// Placed under another name: the file in the way was never in it.
-		putTakenBack(held, target)
-		dropRow()
+		undo()
 		return r, nil
 	}
 	var ti mediafiles.Title
 	_ = database.Get(ctx, db, "titles", item.TitleID, &ti)
 	im.noteAside(ctx, ti.ID, f.ID, rel, heldRel, false, by)
+	im.dropKeptUnpack(context.WithoutCancel(ctx), downloadID)
 	if im.OnImported != nil {
 		im.OnImported(ctx, downloadID)
 	}
 	return r, nil
-}
-
-// putTakenBack returns the file in the way to where it was.
-func putTakenBack(held, target string) {
-	if err := moveFile(held, target); err != nil {
-		log.Printf("importer: putting the file in the way back from %s: %v", held, err)
-	}
 }

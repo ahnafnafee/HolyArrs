@@ -254,9 +254,12 @@ type jellyCopyItem struct {
 	}
 }
 
-func (it jellyCopyItem) ids() []string {
+func (it jellyCopyItem) ids() []string { return jellyIDs(it.ProviderIDs) }
+
+// jellyIDs are an item's ids as the Library names them (tvdb:1).
+func jellyIDs(provider map[string]string) []string {
 	var out []string
-	for k, v := range it.ProviderIDs {
+	for k, v := range provider {
 		if k = strings.ToLower(k); v != "" && (k == "tvdb" || k == "tmdb" || k == "imdb") {
 			out = append(out, k+":"+v)
 		}
@@ -324,7 +327,7 @@ func (l *Linker) jellyCopyRows(ctx context.Context, m domain.MediaServer, keys [
 func (l *Linker) jellyCopyList(ctx context.Context, m domain.MediaServer, parent, itemType, fields string, each func(jellyCopyItem)) error {
 	for start := 0; ; start += watchPage {
 		b, err := l.do(ctx, m, http.MethodGet, "/Items?Recursive=true&IncludeItemTypes="+itemType+"&ParentId="+url.QueryEscape(parent)+
-			"&Fields="+fields+"&EnableImages=false&EnableUserData=false&StartIndex="+strconv.Itoa(start)+"&Limit="+strconv.Itoa(watchPage), nil)
+			"&CollapseBoxSetItems=false&Fields="+fields+"&EnableImages=false&EnableUserData=false&StartIndex="+strconv.Itoa(start)+"&Limit="+strconv.Itoa(watchPage), nil)
 		if err != nil {
 			return err
 		}

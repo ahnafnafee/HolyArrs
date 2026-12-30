@@ -25,6 +25,8 @@
 	"settings.search.refuseEarlyHint": "Likely fakes. Choose a release still shows them, with a warning.",
 	"settings.search.refuseTiny": "Turn down fakes by size and file type",
 	"settings.search.refuseTinyHint": "Too-small Releases, empty files, cut-off videos and .wmv or .asf under HD names",
+	"settings.search.nameShowsAudio": "Skip Releases that don't name the audio language",
+	"settings.search.nameShowsAudioHint": "When a Version or its Quality Rules need an audio language, Releases named only MULTI or DUAL, or with no language, are skipped before download. Rules where the original language is fine still take them. Off: names that show the language still come first, and the file decides at import.",
 	"settings.search.wrongAudio": "Turn down downloads with the wrong audio",
 	"settings.search.wrongAudioHint": "When a language the Version asks for is missing, the Release is turned down and searched again. Tracks with no language still wait in Review.",
 	"settings.search.grace": "Hours a Release may be early",
@@ -57,5 +59,7 @@
 	"settings.search.albumsHint": "Released albums, one search each",
 	"settings.search.discographies": "Take whole discographies",
 	"settings.search.tolerance": "Tracks an album Release may lack",
-	"settings.search.toleranceHint": "0 needs every track; -1 skips the check"
+	"settings.search.toleranceHint": "0 needs every track; -1 skips the check",
+	"settings.search.groups": "Followed release groups",
+	"settings.search.groupsHint": "Follow a release group by name. Its new releases show up in History, under {tab}."
 }

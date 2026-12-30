@@ -458,7 +458,7 @@
 	.conn-tick { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(52 199 89 / 0.18); color: rgb(52 199 89); flex: none; }
 	:global(.light) .conn-tick { color: rgb(21 128 61); }
 	.conn-title { font: 600 15px/1.3 var(--font-ui); }
-	.conn-meta { margin-top: 0; font: 400 13px/1.3 var(--font-ui); opacity: 0.7; }
+	.conn-meta { margin-top: 0; font: 400 13px/1.3 var(--font-ui); opacity: 0.75; }
 	.libs-empty { display: grid; place-items: center; min-height: 160px; margin: 0; border: 1px dashed var(--g-line, var(--line)); border-radius: var(--r-card); text-align: center; }
 	.keyform { margin-top: 20px; }
 	.conn-text { flex: 1 1 auto; min-width: 0; text-align: start; }

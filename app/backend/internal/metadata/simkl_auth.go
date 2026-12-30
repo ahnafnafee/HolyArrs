@@ -470,9 +470,9 @@ func (a *SimklAuth) Seen(ctx context.Context, person int64, key string) string {
 	return a.person(ctx, person).seen[key]
 }
 
-// Mark keeps stamp for key.
-func (a *SimklAuth) Mark(ctx context.Context, person int64, key, stamp string) error {
-	return markSimklSeen(ctx, a.Secrets.Store(), person, key, stamp)
+// Mark keeps the text of each key in seen, all at once; nil drops the key.
+func (a *SimklAuth) Mark(ctx context.Context, person int64, seen map[string]any) error {
+	return markSimklSeen(ctx, a.Secrets.Store(), person, seen)
 }
 
 func (a *SimklAuth) client() *http.Client {

@@ -29,12 +29,12 @@ func (h *Handlers) musicOnEvent(ev domain.Event) {
 	if !h.PartIsOn(parts.Music) {
 		return
 	}
-	if ev.Kind == domain.EventTitleAdded || ev.Kind == domain.EventTitleRemoved {
+	if ev.Kind == domain.EventTitleAdded || ev.Kind == domain.EventTitleRemoved || ev.Kind == domain.EventMatchChanged {
 		h.exploreCache.cand.Forget("lib:")
 		// A music title changes the household's rows: drop only the day
 		// orders (chart candidates stay), once per burst of adds, so the
 		// next visit rebuilds them instead of tomorrow.
-		if ev.Kind == domain.EventTitleRemoved || ev.Data["album_types"] != nil {
+		if ev.Kind != domain.EventTitleAdded || ev.Data["album_types"] != nil {
 			h.clearMusicDaysSoon()
 		}
 	}
@@ -59,6 +59,9 @@ func (h *Handlers) clearMusicDaysSoon() {
 // Control, so they run only while Music is on and stop when it is turned off.
 func (h *Handlers) MusicLoops() []jobs.Loop {
 	return []jobs.Loop{{Name: "music_warm", Label: "Music read-ahead", Run: func(ctx context.Context) error {
+		if !h.waitMusicUsed(ctx) {
+			return nil
+		}
 		// Explore → Music v7 first: its layer 1 is read back from disk (or
 		// fetched) within seconds of start, before the slower read-ahead.
 		select {

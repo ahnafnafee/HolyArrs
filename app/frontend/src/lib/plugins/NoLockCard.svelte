@@ -12,7 +12,10 @@
 	let { ov, reload }: { ov: PluginOverview; reload: () => Promise<void> } = $props();
 	let lockBusy = $state(false);
 	let askLock = $state(false);
-	const asking = $derived(askLock || !ov?.no_file_lock_asked);
+	// Set once the save went through, so the card folds even when the re-read that follows is late, stale or fails (#2378).
+	let saved = $state<boolean | null>(null);
+	const asking = $derived(askLock || !(ov?.no_file_lock_asked || saved !== null));
+	const allowed = $derived(ov?.no_file_lock_asked ? !!ov.allow_no_file_lock : (saved ?? false));
 
 	// One choice for the whole install: signed plugins may run without the file lock, with the other limits on.
 	async function setNoLock(allow: boolean) {
@@ -20,6 +23,7 @@
 		lockBusy = true;
 		try {
 			await api.put('/plugins/file-lock', { allow_without: allow });
+			saved = allow;
 			toasts.push(t(allow ? 'plugins.noLockAllowed' : 'plugins.noLockKeptOff'), 'ok');
 			askLock = false;
 		} catch (e) {
@@ -39,11 +43,11 @@
 		<p class="small ask">{t('plugins.noLockAsk')}</p>
 		<div class="acts">
 			<Button variant="primary" busy={lockBusy} disabled={lockBusy} onclick={() => setNoLock(true)} data-testid="plugins-nolock-allow">{t('plugins.noLockAllow')}</Button>
-			<Button variant="plain" disabled={lockBusy} onclick={() => (ov?.no_file_lock_asked && !ov.allow_no_file_lock ? (askLock = false) : setNoLock(false))} data-testid="plugins-nolock-keep">{t('plugins.noLockKeepOff')}</Button>
+			<Button variant="plain" disabled={lockBusy} onclick={() => ((ov?.no_file_lock_asked || saved !== null) && !allowed ? (askLock = false) : setNoLock(false))} data-testid="plugins-nolock-keep">{t('plugins.noLockKeepOff')}</Button>
 		</div>
 	{:else}
 		<div class="lockrow">
-			<p class="small body">{ov.allow_no_file_lock ? t('plugins.noLockOnNow') : t('plugins.noLockOffNow')}</p>
+			<p class="small body">{allowed ? t('plugins.noLockOnNow') : t('plugins.noLockOffNow')}</p>
 			<Button variant="plain" onclick={() => (askLock = true)} data-testid="plugins-nolock-change">{t('plugins.noLockChange')}</Button>
 		</div>
 	{/if}

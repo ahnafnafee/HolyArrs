@@ -2,6 +2,7 @@ package readers
 
 import (
 	"encoding/hex"
+	htmlesc "html"
 	"math"
 	"net/url"
 	"regexp"
@@ -14,12 +15,15 @@ var units = map[string]float64{
 	"b": 1, "bytes": 1, "byte": 1,
 	"kb": 1e3, "mb": 1e6, "gb": 1e9, "tb": 1e12,
 	"kib": 1 << 10, "mib": 1 << 20, "gib": 1 << 30, "tib": 1 << 40,
+	// French and Russian sites write their own.
+	"ko": 1 << 10, "mo": 1 << 20, "go": 1 << 30, "to": 1 << 40,
+	"кб": 1 << 10, "мб": 1 << 20, "гб": 1 << 30, "тб": 1 << 40,
 }
 
 // Size reads "1234", "1.4 GiB", "700MB" or "1,2 GB" into bytes. Sites that
 // write GB mostly mean GiB, so GB, MB and KB count as powers of 1024 too.
 func Size(s string) int64 {
-	s = strings.TrimSpace(strings.ReplaceAll(s, " ", " "))
+	s = strings.Join(strings.Fields(htmlesc.UnescapeString(s)), " ") // also no-break spaces
 	if s == "" {
 		return 0
 	}
@@ -68,9 +72,16 @@ func plainNumber(num string) string {
 	return strings.ReplaceAll(num, ",", "")
 }
 
+// dotted is a whole number with dots between its thousands, such as "1.234".
+var dotted = regexp.MustCompile(`^\d{1,3}(\.\d{3})+$`)
+
 // Count reads a whole number such as "1,204" or "12"; nil when there is none.
 func Count(s string) *int {
-	s = strings.ReplaceAll(strings.TrimSpace(s), ",", "")
+	// "1,234" and "1 234" are both a thousand and more.
+	s = strings.Join(strings.Fields(strings.ReplaceAll(htmlesc.UnescapeString(s), ",", "")), "")
+	if dotted.MatchString(s) {
+		s = strings.ReplaceAll(s, ".", "")
+	}
 	if s == "" {
 		return nil
 	}
@@ -81,10 +92,13 @@ func Count(s string) *int {
 	return nil
 }
 
+// zonedLayouts is how many of dateLayouts, from the first, name a zone.
+const zonedLayouts = 4
+
 var dateLayouts = []string{
 	time.RFC3339Nano, time.RFC1123Z, time.RFC1123, "Mon, 2 Jan 2006 15:04:05 -0700",
 	"2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006-01-02 15:04", "2006-01-02",
-	"2006/01/02 15:04:05", "2006/01/02 15:04", "2006/01/02", "Jan 2, 2006", "2 Jan 2006",
+	"2006-01-02 03:04 PM", "2006/01/02 15:04:05", "2006/01/02 15:04", "2006/01/02", "Jan 2, 2006", "2 Jan 2006",
 }
 
 // Date reads unix seconds or a common written date, always as UTC. order
@@ -106,7 +120,31 @@ func Date(s, order string) time.Time {
 			return t.UTC()
 		}
 	}
+	if m := agoRe.FindStringSubmatch(s); m != nil {
+		return ago(m[1], strings.ToLower(m[2]))
+	}
 	return slashedDate(s, order)
+}
+
+var agoRe = regexp.MustCompile(`(?i)^(\d{1,4})\s+(minute|hour|day|week|month|year)s?\s+ago$`)
+
+// ago is the time of an age such as "3 days ago".
+func ago(count, unit string) time.Time {
+	n, _ := strconv.Atoi(count)
+	now := time.Now().UTC()
+	switch unit {
+	case "minute":
+		return now.Add(-time.Duration(n) * time.Minute)
+	case "hour":
+		return now.Add(-time.Duration(n) * time.Hour)
+	case "day":
+		return now.AddDate(0, 0, -n)
+	case "week":
+		return now.AddDate(0, 0, -7*n)
+	case "month":
+		return now.AddDate(0, -n, 0)
+	}
+	return now.AddDate(-n, 0, 0)
 }
 
 var slashed = regexp.MustCompile(`^(\d{1,2})/(\d{1,2})/(\d{4})(?:,? (\d{1,2}):(\d{2})(?::(\d{2}))?)?$`)
@@ -131,11 +169,43 @@ func slashedDate(s, order string) time.Time {
 	return t
 }
 
+// siteDate is Date for a site whose written times are offset hours ahead of
+// UTC. Unix seconds and times that name their zone are left as they are.
+func siteDate(s, order string, offset int) time.Time {
+	t := Date(s, order)
+	s = strings.TrimSpace(s)
+	if offset == 0 || t.IsZero() || agoRe.MatchString(s) {
+		return t
+	}
+	if _, err := strconv.ParseInt(s, 10, 64); err == nil {
+		return t
+	}
+	for _, l := range dateLayouts[:zonedLayouts] {
+		if _, err := time.Parse(l, s); err == nil {
+			return t
+		}
+	}
+	return t.Add(-time.Duration(offset) * time.Hour)
+}
+
+// yes reads a free mark. Only a plain yes counts: several marks joined up
+// ("false false") are not one.
+func yes(s string) bool {
+	switch strings.ToLower(s) {
+	case "1", "true", "yes":
+		return true
+	}
+	return false
+}
+
 // InfoHash returns a lowercase 40-character hex hash, or "".
 func InfoHash(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	if strings.HasPrefix(s, "magnet:") {
 		return magnetHash(s)
+	}
+	if strings.Trim(s, "0") == "" {
+		return "" // sites write all zeros for "no hash"
 	}
 	if len(s) == 40 {
 		if _, err := hex.DecodeString(s); err == nil {

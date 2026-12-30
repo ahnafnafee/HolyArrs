@@ -50,7 +50,7 @@
 	.text { display: grid; min-width: 0; flex: 1; }
 	.name { font: 600 14px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sub { font-size: 13px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.chip { flex: none; padding: 2px 8px; border-radius: var(--r-pill); font: 600 11px/1.5 var(--font-ui); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
+	.chip { display: inline-flex; align-items: center; flex: none; background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.chip.have { background: color-mix(in srgb, var(--ok, #3fb950) 24%, transparent); }
 	.chip.asked { background: color-mix(in srgb, var(--accent) 26%, transparent); }
 	.on .chip { background: rgb(255 255 255 / 0.22); color: inherit; }

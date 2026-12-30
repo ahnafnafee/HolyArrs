@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -160,6 +162,12 @@ func SetSlotHeldTx(tx *sql.Tx, slotID, releaseID int64, until time.Time) error {
 // SetSlotChosenTx records the Release a Slot picked.
 func SetSlotChosenTx(tx *sql.Tx, slotID, releaseID int64) error {
 	_, err := tx.Exec("UPDATE slots SET chosen_release_id = ? WHERE id = ?", releaseID, slotID)
+	return err
+}
+
+// FollowDownloadTx has a Slot follow a Download and the Release it came from.
+func FollowDownloadTx(tx *sql.Tx, slotID, releaseID, downloadID int64) error {
+	_, err := tx.Exec("UPDATE slots SET chosen_release_id = ?, active_download_id = ? WHERE id = ?", releaseID, downloadID, slotID)
 	return err
 }
 
@@ -441,6 +449,35 @@ func SlotsOfItem(ctx context.Context, q database.Lister, itemID int64) ([]Slot, 
 	return database.Select[Slot](ctx, q, "slots", "item_id = ? ORDER BY id", itemID)
 }
 
+// SlotOwner is the Item and Title a Slot belongs to.
+type SlotOwner struct{ Item, Title int64 }
+
+// SlotOwners is the Item and Title of each of these Slots, by Slot id.
+func SlotOwners(ctx context.Context, q database.Lister, slotIDs []int64) (map[int64]SlotOwner, error) {
+	out := map[int64]SlotOwner{}
+	if len(slotIDs) == 0 {
+		return out, nil
+	}
+	in, err := json.Marshal(slotIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.QueryContext(ctx, "SELECT s.id, i.id, i.title_id FROM slots s JOIN items i ON i.id = s.item_id WHERE s.id IN (SELECT value FROM json_each(?))", string(in))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var o SlotOwner
+		if err := rows.Scan(&id, &o.Item, &o.Title); err != nil {
+			return nil, err
+		}
+		out[id] = o
+	}
+	return out, rows.Err()
+}
+
 // SlotItems is the Item of each of these Slots, by Slot id.
 func SlotItems(ctx context.Context, q database.Lister, slotIDs []int64) (map[int64]int64, error) {
 	out := map[int64]int64{}
@@ -546,4 +583,32 @@ func TitlesBySourceID(ctx context.Context, q database.Lister) (map[string]int64,
 func HeldSlotsOfTitle(ctx context.Context, q database.Lister, titleID int64) ([]Slot, error) {
 	return database.Select[Slot](ctx, q, "slots",
 		"state = 'held' AND held_release_id IS NOT NULL AND item_id IN (SELECT id FROM items WHERE title_id = ?) ORDER BY id", titleID)
+}
+
+// AlbumEditionNames lists, per album of a title, the names of its Pressings
+// that are not dropped. Rows that keep one edition as their own album are
+// left out: they stand for that edition only, under their own name.
+func AlbumEditionNames(ctx context.Context, q database.Lister, titleID int64) (map[int64][]string, error) {
+	rows, err := q.QueryContext(ctx, `SELECT pr.part_id, pr.name
+		FROM pressings pr
+		JOIN parts p ON p.id = pr.part_id
+		WHERE p.title_id = ? AND p.kind = 'album' AND p.dropped_at IS NULL AND pr.dropped_at IS NULL
+			AND COALESCE(json_extract(p.source_ids, '$.edition'), '') = ''
+		ORDER BY pr.part_id, pr.id`, titleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64][]string{}
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		if name = strings.TrimSpace(name); name != "" && !slices.Contains(out[id], name) {
+			out[id] = append(out[id], name)
+		}
+	}
+	return out, rows.Err()
 }

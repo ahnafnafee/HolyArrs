@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	import { t, tn } from '#lib/core/i18n/i18n.svelte.ts';
-	import { libraryBrief } from '#lib/mediafiles/index.ts';
-	import { decisionName, manyWords, mergeRest, removeBody, removeFilesWords, removeDeletesFiles, removeTitle, doneLine, doneInLibrary, finishedOwn, removeStart, releaseOf, withRelease, type ReleaseChoice, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, oneByOne, type BulkAction, showsReview, mayRemove, expand, groupRows } from '#lib/downloads/index.ts';
+	import { titleArtOf } from '#lib/mediafiles/index.ts';
+	import { decisionName, manyWords, mergeRest, removeBody, removeFilesWords, removeDeletesFiles, removeTitle, doneLine, doneInLibrary, finishedOwn, removeStart, releaseOf, withRelease, type ReleaseChoice, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, oneByOne, type BulkAction, inReview, reviewReason, mayRemove, hidesOnly, skippedWords, expand, groupRows, spaceLine, type SpaceWait, SpaceWaits, hideDropsImport, hideJobs, removedWords } from '#lib/downloads/index.ts';
 	import { canClearProblem } from '#lib/downloads/status-tabs.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -14,13 +14,13 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { type Decision, type DownloadRow } from '#lib/core/types.ts';
 	type ClientHealth = { id: number; name: string; health: 'ok' | 'slow' | 'offline' | 'waiting' | 'checking' | 'degraded' | (string & {}); stale?: boolean; seen_at?: string };
-	type ViewAnswer = { downloads: DownloadRow[]; totals?: { speed: number; up_speed: number }; clients?: ClientHealth[]; outside_total?: number; outside_rest?: Rest; own_rest?: Rest; next_cursor?: string; boot?: string; revs?: Record<string, number> };
+	let spaceWaits = $state<SpaceWait[]>([]);
+	type ViewAnswer = { space_waits?: SpaceWait[]; downloads: DownloadRow[]; totals?: { speed: number; up_speed: number }; clients?: ClientHealth[]; outside_total?: number; outside_rest?: Rest; own_rest?: Rest; next_cursor?: string; boot?: string; revs?: Record<string, number> };
 	import { session } from '#lib/core/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import type { TitleView } from '#lib/core/types.ts';
 	import type { ImportRecord, Rest, SteerMode } from '#lib/downloads/index.ts';
 	
 	// Someone who may not manage the Library only watches the downloads for what they asked for.
@@ -28,11 +28,11 @@
 	// Raw: rows are only ever replaced (patches and reads build new arrays), so 2,000 rows are not wrapped in proxies on every patch.
 	let rows = $state.raw<DownloadRow[]>([]);
 	let imports = $state<ImportRecord[]>([]);
-	let titles = $state<TitleView[]>([]);
 	let loaded = $state(false);
 	// Counts the list reads, so the Confirm match banner reads again with them.
 	let reads = $state(0);
-	// The poster pictures come from the Library titles; until they arrive the rows show plain poster tiles (no initials).
+	// Posters by title id, for the rows here only, never the whole Library; until they arrive the rows show plain poster tiles (no initials).
+	let art = $state.raw<Map<number, string>>(new Map());
 	let titlesReady = $state(false);
 	let error = $state('');
 	// Calm notes for side reads that failed (posters, remove defaults, the Downloader list) and for torrent clients that are slow or down.
@@ -53,17 +53,7 @@
 	let ownRest = $state<Rest>({});
 	const ownLeft = $derived(Object.values(ownRest).some((e) => Object.values(e.stages ?? {}).some((n) => (n ?? 0) > 0)));
 	const viewQuery = (client = 0) => `/downloads/view?limit=${ownLimit}${client ? `&client=${client}` : ''}${outsideLimit > 200 ? `&outside_limit=${outsideLimit}` : ''}`;
-	const clientNotes = $derived(
-		clientHealth
-			.filter((c) => c.health !== 'ok')
-			.map((c) =>
-				c.health === 'waiting'
-					? t('downloads.page.waiting', { name: c.name })
-					: c.stale
-						? t('downloads.page.stale', { name: c.name })
-						: t('downloads.page.notAnswering', { name: c.name })
-			)
-	);
+	const clientNotes = $derived(clientHealth.filter((c) => c.health !== 'ok').map((c) => t(c.health === 'waiting' ? 'downloads.page.waiting' : c.stale ? 'downloads.page.stale' : 'downloads.page.notAnswering', { name: c.name })));
 	const notes = $derived([...Object.values(sideNotes), ...clientNotes]);
 	function note(key: string, text: string) {
 		sideNotes = { ...sideNotes, [key]: text };
@@ -80,7 +70,6 @@
 	// The torrent Downloaders a manager can add torrents to by hand.
 	let torrentClients = $state<{ id: number; name: string; category: string }[]>([]);
 	let addOpen = $state(false);
-	const titleById = $derived(new Map(titles.map((title) => [title.id, title])));
 	// Imports belong to their download's row.
 	const importOf = $derived(byDownload(imports));
 
@@ -105,7 +94,7 @@
 			phase: 'needs_a_decision',
 			state: '',
 			label: t('downloads.status.review'),
-			text: '',
+			text: '', reviewWhy: reviewReason([d]),
 			progress: 0,
 			speed: 0,
 			active: false,
@@ -135,11 +124,28 @@
 		clearTimeout(heldTimer);
 		heldTimer = setTimeout(() => (held = null), 60_000);
 	}
+	const pendingSpace = $derived(spaceWaits.filter((w) => !w.download_id || !rowIds.has(w.download_id)));
+	// Desktop shows these in the status popover, once each: two waits can read the same.
+	const popNotes = $derived([...notes, ...(watch ? [] : new Set(pendingSpace.map((w) => `${w.name} · ${spaceLine(w)}`)))]);
+	const spaceById = $derived(new Map(spaceWaits.map((w) => [w.download_id, w])));
 	const baseRows = $derived([
-		...groupRows(rows).map((r) => (showsReview(r, decisionsByDownload.has(r.id)) ? { ...r, phase: 'needs_a_decision', label: t('downloads.status.review') } : r)),
+		...groupRows(rows).map((r) => (spaceById.has(r.id) ? { ...r, spaceNote: spaceLine(spaceById.get(r.id)!) } : r)).map((r) => inReview(r, decisionsByDownload.get(r.id))),
 		...decisions.items.filter((d) => !(d.download_id && rowIds.has(d.download_id))).map(decisionRow)
 	]);
 	const allRows = $derived(held && openId === held.id && !baseRows.some((r) => r.id === held!.id) ? [...baseRows, held] : baseRows);
+	// Text, so a row that only moves on (progress, speed) does not ask again.
+	const artIds = $derived([...new Set(allRows.flatMap((r) => (!r.artwork && r.title_id ? [r.title_id] : [])))].sort((a, b) => a - b).join(','));
+	let artAsk = 0;
+	$effect(() => {
+		if (!loaded) return;
+		const ask = ++artAsk;
+		let failed = false;
+		void titleArtOf(artIds.split(',').map(Number), () => (failed = true)).then((m) => {
+			if (ask !== artAsk) return;
+			[art, titlesReady] = [m, true];
+			if (failed) note('titles', t('downloads.page.noPosters')); else clearNote('titles');
+		});
+	});
 	// The decision left and came back, or the details closed: the held row is done.
 	let heldLeft = false;
 	$effect(() => {
@@ -246,6 +252,7 @@
 			if (seq !== loadSeq) return;
 			rows = d.downloads.map(withId);
 			clientHealth = d.clients ?? [];
+			spaceWaits = d.space_waits ?? [];
 			upTotal = d.totals?.up_speed;
 			moreOutside = !!d.next_cursor;
 			outsideRest = d.outside_rest ?? {};
@@ -299,13 +306,6 @@
 
 	onMount(() => {
 		void load();
-		void libraryBrief()
-			.then((r) => {
-				titles = r;
-				clearNote('titles');
-			})
-			.catch(() => note('titles', t('downloads.page.noPosters')))
-			.finally(() => (titlesReady = true));
 		// The remove defaults are a settings read; without that permission the server's own defaults stand (no 403 in the console).
 		if (session.can('settings')) api
 				.get<DownloaderSettings>('/settings/downloaders')
@@ -437,11 +437,14 @@
 		askRemoveMany([r], withFiles);
 	}
 	function askRemoveMany(picked: DownloadRow[], withFiles = false) {
-		const ok = expand(picked).filter(mayRemove);
+		const asked = expand(picked);
+		const ok = asked.filter(mayRemove);
+		const skip = skippedWords(asked, ok);
 		if (!ok.length) {
-			toasts.push(t('downloads.page.cantRemove'), 'info', { body: t('downloads.list.notFromHere') });
+			toasts.push(t('downloads.page.cantRemove'), 'info', { body: skip || t('downloads.list.notFromHere') });
 			return;
 		}
+		if (skip) toasts.push(t('downloads.page.removeSkipped', { count: asked.length - ok.length }), 'info', { body: skip });
 		targets = ok;
 		const own = ok.length === 1 && !ok[0].client_item;
 		const start = removeStart(settings);
@@ -453,8 +456,8 @@
 			choice.delete_files = true;
 			if (choice.in_client) choice.in_client = 'remove';
 		}
-		// A removed Downloader's rows: no Downloader is left to delete files from.
-		if (ok.every((r) => r.downloader_gone)) choice.delete_files = false;
+		// A removed Downloader's rows: no Downloader is left to delete files from. A read-only one's ended jobs are only hidden: it keeps them and their files.
+		if (ok.every((r) => r.downloader_gone || hidesOnly(r))) choice = { ...choice, delete_files: false, in_client: ok.every(hidesOnly) ? undefined : choice.in_client };
 		removeError = '';
 		removeOpen = true;
 	}
@@ -483,10 +486,16 @@
 		// Removed in HolyArrs, but the Downloader refused: said at once, and HolyArrs asks it again.
 		const notes: string[] = [];
 		const left = (choice.in_client ? choice.in_client === 'remove' : choice.delete_files) ? twinsLeft.length : 0;
-		let kept = 0;
+		let kept = 0, stay = 0;
 		try {
 			// Client items go in one call per qBittorrent; HolyArrs' own each through HolyArrs.
-			const outsideRows = list.filter((r) => r.client_item);
+			const leave = choice.in_client === 'leave';
+			const toHide = (r: DownloadRow) => !!r.client_item && (leave || hidesOnly(r));
+			const outsideRows = list.filter((r) => r.client_item && !toHide(r));
+			// Jobs left in the Downloader, or ended ones of a read-only Downloader, are hidden here and the Downloader keeps them.
+			const hide = await hideJobs(list, (id, hashes) => api.post(`/downloaders/${id}/bulk`, { action: 'hide', hashes }), leave);
+			bad.push(...hide.errors.map(message));
+			hide.failed.forEach((r) => failed.add(r));
 			for (const [id, rows] of byClient(outsideRows)) {
 				try {
 					const res = await api.post<{ files_kept?: unknown[] }>(`/downloaders/${id}/bulk`, { action: 'remove', hashes: rows.map((r) => r.hash), delete_files: choice.delete_files });
@@ -508,8 +517,8 @@
 			}
 			for (const r of list.filter((x) => !x.client_item)) {
 				try {
-					const res = await api.post<{ client_note?: string }>(`/downloads/${r.id}/remove`, removeBody(list.length === 1 && !doneInLibrary(r) ? choice : { delete_files: choice.delete_files, turn_down: false, search_again: false, in_client: choice.in_client }));
-					if (res?.client_note) notes.push(`${who(r)}: ${serverWords(res.client_note)}`);
+					const res = await api.post<{ client_note?: string; left?: boolean }>(`/downloads/${r.id}/remove`, removeBody(list.length === 1 && !doneInLibrary(r) ? choice : { delete_files: choice.delete_files, turn_down: false, search_again: false, in_client: choice.in_client }));
+					if (res?.left) stay++; if (res?.client_note) notes.push(`${who(r)}: ${serverWords(res.client_note)}`);
 				} catch (err) {
 					bad.push(`${who(r)}: ${message(err)}`);
 					failed.add(r);
@@ -521,8 +530,12 @@
 			} else {
 				removeOpen = false;
 				const one = list.length === 1 && !list[0].client_item;
-				const searching = one && choice.turn_down && choice.search_again;
-				toasts.push(list.length > 1 ? t('downloads.page.nRemoved', { count: list.length }) : t('downloads.page.removed'), 'ok', searching ? { body: t('downloads.page.nextRelease') } : {});
+				const searching = one && !doneInLibrary(list[0]) && choice.turn_down && choice.search_again;
+				const leave = choice.in_client === 'leave';
+				const hid = stay + list.filter((r) => r.client_item && (leave || hidesOnly(r))).length - hide.skipped;
+				const removed = list.length - hide.skipped - hid;
+				for (const said of removedWords(removed, hid)) toasts.push(said, 'ok', searching ? { body: t('downloads.page.nextRelease') } : leave && !removed ? { body: t('downloads.hl.leftThere') } : {});
+				if (hide.running) toasts.push(t('downloads.page.removeSkipped', { count: hide.running }), 'info', { body: t('downloads.page.removeLocked', { count: hide.running }) });
 				if (notes.length) toasts.push(t('downloads.rm.clientRefused'), 'fail', { body: notes.join(' · ') });
 				if (kept || left) toasts.push(t('downloads.rm.filesKept'), 'info', { body: tn('downloads.rm.filesKeptBody', left || kept) });
 			}
@@ -699,9 +712,10 @@
 <!-- One heading in every state (loading, error, empty, list), for screen readers and the menu check. -->
 <h1 class="sr">{t('downloads.page.heading')}</h1>
 <!-- While the first read is on its way the bar and tabs stay drawn and only the list waits (the page loader inside DlSections). -->
+{#if !watch && pendingSpace.length}<SpaceWaits waits={pendingSpace} />{/if}
 {#if loaded && error && allRows.length === 0}
 	<div class="pad"><LoadError hasData={false} message={t('downloads.page.couldNotLoad')} onretry={load} /></div>
-{:else if loaded && allRows.length === 0}
+{:else if loaded && allRows.length === 0 && !spaceWaits.length}
 	<div class="pad">
 	{#if watch}
 	<EmptyState icon="download" title={t('downloads.page.nothingOnWay')} text={t('downloads.page.watchText')} />
@@ -714,7 +728,7 @@
 	{#if error}<div class="pad"><LoadError hasData message={t('downloads.page.couldNotLoad')} onretry={load} /></div>{/if}
 	{#if notes.length}<ul class="notes" aria-live="polite" data-testid="dl-notes">{#each notes as n (n)}<li>{n}</li>{/each}</ul>{/if}
 	{#if !watch && loaded}<div class="matchpad"><ConfirmMatch refresh={reads} onchange={() => void load()} /></div>{/if}
-	<DlSections loading={!loaded} changeOutside={session.can('settings')} rows={allRows} {importOf} titles={titleById} {titlesReady} {busy} {torrent} {decisionsOf} onsearch={holdSearch} bind:openId onfail={markFailed} onremove={askRemove} ondone={() => void load()} onact={act} onall={(p) => batch(() => all(p))} onlimit={openLimit} onrefresh={refreshNow} {refreshing} onadd={torrentClients.length ? () => (addOpen = true) : undefined} onbulk={(l, a) => batch(() => bulk(l, a))} onsteer={steer} onremovemany={askRemoveMany} onclearproblems={watch ? undefined : askClearProblems} onretry={(l) => batch(() => retryMany(l))} {batchBusy} {watch} {upTotal} {notes} outside={{ rest: mergeRest(outsideRest, ownRest), canMore: (moreOutside && outsideLimit < outsideMax) || (ownLeft && ownLimit < ownMax), capMax: outsideMax, onmore: showMore }} />
+	<DlSections loading={!loaded} changeOutside={session.can('settings')} rows={allRows} {importOf} titles={art} {titlesReady} {busy} {torrent} {decisionsOf} onsearch={holdSearch} bind:openId onfail={markFailed} onremove={askRemove} ondone={() => void load()} onact={act} onall={(p) => batch(() => all(p))} onlimit={openLimit} onrefresh={refreshNow} {refreshing} onadd={torrentClients.length ? () => (addOpen = true) : undefined} onbulk={(l, a) => batch(() => bulk(l, a))} onsteer={steer} onremovemany={askRemoveMany} onclearproblems={watch ? undefined : askClearProblems} onretry={(l) => batch(() => retryMany(l))} {batchBusy} {watch} {upTotal} notes={popNotes} outside={{ rest: mergeRest(outsideRest, ownRest), canMore: (moreOutside && outsideLimit < outsideMax) || (ownLeft && ownLimit < ownMax), capMax: outsideMax, onmore: showMore }} />
 {/if}
 
 <SteerSheet bind:open={steerOpen} mode={steerMode} rows={steerRows} ondone={() => void load()} />
@@ -741,11 +755,16 @@
 			{#if target}
 				<p class="who">{who(target)}</p>
 				<details class="raw"><summary>{t('downloads.page.details')}</summary><p>{target.name}</p></details>
-				{#if doneLine(target)}<p class="hint done-line" data-testid="dl-remove-done">{doneLine(target)}</p>{/if}
+				{#if doneLine(target) && !hidesOnly(target)}<p class="hint done-line" data-testid="dl-remove-done">{doneLine(target)}</p>{/if}
 			{:else}
 				<ul class="many" data-testid="dl-remove-list">{#each targets.slice(0, 6) as r (r.id)}<li>{who(r)}</li>{/each}{#if targets.length > 6}<li class="hint">{t('downloads.page.andMore', { count: targets.length - 6 })}</li>{/if}</ul>
 			{/if}
-			{#if !targets.every((r) => r.downloader_gone)}
+			{#if targets.some(hidesOnly)}
+			{@const names = [...new Set(targets.filter(hidesOnly).map((r) => r.downloader).filter(Boolean))]}
+			<p class="hint" data-testid="dl-remove-hide-only">{t(names.length > 1 ? 'downloads.rm.hideOnlyMany' : targets.filter(hidesOnly).length === 1 ? 'downloads.rm.hideOnlyOne' : 'downloads.rm.hideOnly', { name: names[0] ?? '' })}</p>
+			{#if targets.some(hideDropsImport)}<p class="hint" data-testid="dl-remove-hide-not-imported">{t('downloads.rm.hideNotImported')}</p>{/if}
+			{/if}
+			{#if !targets.every((r) => r.downloader_gone || hidesOnly(r))}
 			{#if choice.in_client}
 			<fieldset class="ask" data-testid="dl-remove-in-client">
 				<legend>{t('downloads.rm.inClient')}</legend>
@@ -753,7 +772,7 @@
 				<label class="checkline"><input type="radio" name="in-client" value="leave" bind:group={choice.in_client} /><span><b>{t('downloads.rm.leaveIt')}</b><br /><span class="hint">{t('downloads.rm.leaveItHint', { name: target?.downloader || t('downloads.rm.theDownloader') })}</span></span></label>
 			</fieldset>
 			{/if}
-			{#if targets.some((r) => r.client_item)}
+			{#if targets.some((r) => r.client_item) && choice.in_client !== 'leave'}
 			<label class="checkline">
 				<input type="checkbox" bind:checked={choice.delete_files} data-testid="dl-remove-files" />
 				<span><b>{t('downloads.page.alsoDelete')}</b><br /><span class="hint" data-testid="dl-remove-files-hint">{choice.delete_files ? (shared ? '' : removeFilesWords(targets)) : t('downloads.page.offKeeps', { name: target?.downloader || t('downloads.rm.theDownloader') })}</span></span>
@@ -779,7 +798,7 @@
 	{#snippet footer()}
 		{@const n = targets.length - blocked.length}
 		<Button variant="plain" onclick={() => (removeOpen = false)}>{t('downloads.sel.cancel')}</Button>
-		<Button variant="destructive" type="submit" form="remove-form" busy={removeBusy} disabled={removeBusy || n === 0} data-testid="dl-remove-confirm">{n > 1 ? t('downloads.page.removeCount', { count: n }) : t('downloads.act.remove')}{removeDeletesFiles(choice.in_client ? choice.in_client === 'remove' : choice.delete_files, removableTargets, shared) ? t('downloads.page.andDeleteFiles') : ''}</Button>
+		<Button variant="destructive" type="submit" form="remove-form" busy={removeBusy} disabled={removeBusy || n === 0} data-testid="dl-remove-confirm">{targets.every(hidesOnly) ? (n > 1 ? t('downloads.page.hideCount', { count: n }) : t('downloads.act.hide')) : n > 1 ? t('downloads.page.removeCount', { count: n }) : t('downloads.act.remove')}{removeDeletesFiles(choice.in_client ? choice.in_client === 'remove' : choice.delete_files, removableTargets, shared) ? t('downloads.page.andDeleteFiles') : ''}</Button>
 	{/snippet}
 </Sheet>
 
@@ -814,8 +833,8 @@
 	.pad { padding: var(--s-6) var(--gutter); }
 	.matchpad { padding: 0 var(--gutter); }
 	.notes { list-style: none; margin: 0; padding: var(--s-2) var(--gutter) 0; display: grid; gap: 2px; color: var(--text-muted); font: var(--t-footnote); }
-	/* On desktop the notes live in the status popover (DlSections), behind a dot; the bare list is for phones. */
-	@media (min-width: 641px) { .notes { display: none; } }
+	/* On desktop the notes live in the status popover (DlSections), behind a dot; the bare list is for narrower screens. */
+	@media (min-width: 768px) { .notes { display: none; } }
 	.matchpad:empty { display: none; }
 	.aside-link { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: -20px; }
 	/* Phones: one column at one width, so an odd count never leaves a short last row. */

@@ -380,15 +380,19 @@ func TestPhoneQueueRemove(t *testing.T) {
 	for _, c := range []struct {
 		query                         string
 		deleteFiles, turn, searchMore bool
+		inClient                      string
 	}{
-		{"", true, false, false},
-		{"removeFromClient=false", false, false, false},
-		{"removeFromClient=true&blocklist=true", true, true, true},
-		{"blocklist=true&skipRedownload=true", true, true, false},
-		{"blocklist=TRUE&skipRedownload=false&changeCategory=true", true, true, true},
+		{"", true, false, false, ""},
+		{"removeFromClient=nonsense", true, false, false, ""},
+		{"removeFromClient=false", false, false, false, downloads.InClientLeave},
+		{"removeFromClient=False&blocklist=true", false, true, true, downloads.InClientLeave},
+		{"changeCategory=true&removeFromClient=false&blocklist=true&skipRedownload=true", false, true, false, downloads.InClientLeave},
+		{"removeFromClient=true&blocklist=true", true, true, true, ""},
+		{"blocklist=true&skipRedownload=true", true, true, false, ""},
+		{"blocklist=TRUE&skipRedownload=false&changeCategory=true", true, true, true, ""},
 	} {
 		got := removeChoice(httptest.NewRequest("DELETE", "/queue/1?"+c.query, nil))
-		if got.DeleteFiles != c.deleteFiles || got.TurnDown != c.turn || got.SearchAgain != c.searchMore {
+		if got.DeleteFiles != c.deleteFiles || got.TurnDown != c.turn || got.SearchAgain != c.searchMore || got.InClient != c.inClient {
 			t.Errorf("%q: %+v", c.query, got)
 		}
 	}
@@ -587,26 +591,110 @@ func TestPhoneSearchLimit(t *testing.T) {
 	}
 }
 
-// removeFromClient=false keeps the files: the download is not marked for
-// file removal. The default removes them.
-func TestPhoneQueueRemoveKeepsFiles(t *testing.T) {
+// removalEngine is a Downloader that only notes what it is asked to remove.
+type removalEngine struct{ removed []string }
+
+func (e *removalEngine) Health(context.Context) (downloads.Health, error) {
+	return downloads.Health{}, nil
+}
+func (e *removalEngine) Add(context.Context, downloads.AddRequest) (string, error) { return "", nil }
+func (e *removalEngine) List(context.Context, string) ([]downloads.Job, error)     { return nil, nil }
+func (e *removalEngine) Get(context.Context, string) (downloads.Job, error) {
+	return downloads.Job{}, nil
+}
+func (e *removalEngine) Remove(_ context.Context, id string, deleteFiles bool) error {
+	e.removed = append(e.removed, fmt.Sprint(id, " ", deleteFiles))
+	return nil
+}
+
+// removeFromClient=false leaves the download in the Downloader, now and at
+// later checks, one by one and in bulk. The Release is still blocked and
+// another one searched as asked. Without it the download goes with its files.
+func TestPhoneQueueRemoveFromClient(t *testing.T) {
 	for _, c := range []struct {
-		query   string
-		pending int
-	}{{"removeFromClient=false", 0}, {"", 1}, {"removeFromClient=true", 1}} {
-		r := newPhoneRig(t)
-		_, items := r.show("Lab Show", "4242", true, 1, func(k int) string { return pinDay(-k) })
-		client := r.exec(`INSERT INTO downloaders (created_at, created_by, updated_at, updated_by, name, adapter, protocol, url) VALUES (?, '{}', ?, '{}', 'qb', 'qbittorrent', 'torrent', 'http://x')`, pinStamp, pinStamp)
-		dl := r.exec(`INSERT INTO downloads (created_at, created_by, updated_at, updated_by, downloader_id, slot_ids, external_id, progress, state, started_by)
-			VALUES (?, '{}', ?, '{}', ?, ?, 'abc123', 0.5, 'downloading', '{}')`, pinStamp, pinStamp, client, fmt.Sprintf("[%d]", r.slotOf(items[0])))
-		if st, b := r.call("sonarr", "DELETE", fmt.Sprintf("queue/%d?%s", dl*1000, c.query), ""); st != 200 {
-			t.Fatalf("%q: %d %s", c.query, st, b)
-		}
-		var pending int
-		_ = r.st.Read().QueryRow("SELECT removal_pending FROM downloads WHERE id = ?", dl).Scan(&pending)
-		if pending != c.pending {
-			t.Fatalf("%q: removal_pending %d, want %d", c.query, pending, c.pending)
-		}
+		query, state     string
+		bulk             bool
+		asked            string // "" when it stays
+		blocked, another bool
+	}{
+		{"removeFromClient=false", "downloading", false, "", false, false},
+		{"removeFromClient=false", "seeding", true, "", false, false},
+		{"removeFromClient=false&blocklist=true", "downloading", true, "", true, true},
+		{"removeFromClient=false&changeCategory=true&blocklist=true&skipRedownload=true", "downloading", false, "", true, false},
+		{"removeFromClient=false&blocklist=true", "seeding", false, "", true, false},
+		{"", "downloading", false, "abc123 true", false, false},
+		{"removeFromClient=true&blocklist=true&skipRedownload=true", "downloading", true, "abc123 true", true, false},
+	} {
+		t.Run(fmt.Sprint(c.query, " ", c.state, " bulk=", c.bulk), func(t *testing.T) {
+			ctx := context.Background()
+			r := newPhoneRig(t)
+			_, items := r.show("Lab Show", "4242", true, 1, func(k int) string { return pinDay(-k) })
+			slot := r.slotOf(items[0])
+			client := r.exec(`INSERT INTO downloaders (created_at, created_by, updated_at, updated_by, name, adapter, protocol, url, writable) VALUES (?, '{}', ?, '{}', 'qb', 'qbittorrent', 'torrent', 'http://x', 1)`, pinStamp, pinStamp)
+			rel := r.release(nil, "Lab.Show.S01E01.720p.HDTV.x264-LAB", "chosen", false, []int64{slot}, "", "")
+			dl := r.exec(`INSERT INTO downloads (created_at, created_by, updated_at, updated_by, downloader_id, release_id, slot_ids, external_id, progress, state, started_by)
+				VALUES (?, '{}', ?, '{}', ?, ?, ?, 'abc123', 1, ?, '{}')`, pinStamp, pinStamp, client, rel, fmt.Sprintf("[%d]", slot), c.state)
+			if c.state == "downloading" {
+				r.exec("UPDATE slots SET state = 'downloading', active_download_id = ? WHERE id = ?", dl, slot)
+			}
+			eng := &removalEngine{}
+			now := pinClock
+			var again []int64
+			m := &downloads.Manager{Store: r.st, Now: func() time.Time { return now },
+				Engine:   func(domain.Downloader) (downloads.Engine, error) { return eng, nil },
+				OnFailed: func(_ context.Context, id int64) { again = append(again, id) }}
+			deps := r.deps()
+			deps.Downloads = func() *downloads.Manager { return m }
+			path, body := "queue/"+itoa(dl*1000), ""
+			if c.bulk {
+				path, body = "queue/bulk", fmt.Sprintf(`{"ids":[%d]}`, dl*1000)
+			}
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest("DELETE", "/sonarr/api/v3/"+path+"?"+c.query, strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			Sonarr(deps).ServeHTTP(rec, req)
+			if rec.Code != 200 {
+				t.Fatalf("%d %s", rec.Code, rec.Body)
+			}
+			for range 3 {
+				now = now.Add(2 * time.Hour)
+				if _, err := m.SyncOnce(ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got := strings.Join(eng.removed, ","); got != c.asked {
+				t.Errorf("asked the Downloader to remove %q, want %q", got, c.asked)
+			}
+			var dlState, relState string
+			var waiting, left int
+			_ = r.st.Read().QueryRow("SELECT state, removal_pending IS NOT NULL FROM downloads WHERE id = ?", dl).Scan(&dlState, &waiting)
+			_ = r.st.Read().QueryRow("SELECT count(*) FROM dl_items WHERE key = 'abc123' AND hidden_at IS NOT NULL").Scan(&left)
+			_ = r.st.Read().QueryRow("SELECT state FROM releases WHERE id = ?", rel).Scan(&relState)
+			if dlState != "cleaned" || waiting != 0 || (left == 1) != (c.asked == "") {
+				t.Errorf("download %s, waiting %d, left %d", dlState, waiting, left)
+			}
+			if (relState == "turned_down") != c.blocked {
+				t.Errorf("release %s, want blocked %v", relState, c.blocked)
+			}
+			if c.state == "downloading" && (len(again) == 1) != c.another {
+				t.Errorf("searched again %v, want %v", again, c.another)
+			}
+		})
+	}
+}
+
+// A cut-off import that waits on its card refuses the remove and says why.
+func TestPhoneQueueRemoveCutOff(t *testing.T) {
+	r := newPhoneRig(t)
+	_, items := r.show("Lab Show", "4242", true, 1, func(k int) string { return pinDay(-k) })
+	slot := r.slotOf(items[0])
+	client := r.exec(`INSERT INTO downloaders (created_at, created_by, updated_at, updated_by, name, adapter, protocol, url) VALUES (?, '{}', ?, '{}', 'qb', 'qbittorrent', 'torrent', 'http://x')`, pinStamp, pinStamp)
+	dl := r.exec(`INSERT INTO downloads (created_at, created_by, updated_at, updated_by, downloader_id, slot_ids, external_id, progress, state, started_by)
+		VALUES (?, '{}', ?, '{}', ?, ?, 'abc123', 1, 'finished', '{}')`, pinStamp, pinStamp, client, fmt.Sprintf("[%d]", slot))
+	r.exec(`INSERT INTO imports (created_at, created_by, updated_at, updated_by, download_id, from_path, kind, mode, state) VALUES (?, '{}', ?, '{}', ?, '/x', 'show', 'auto', 'placing')`, pinStamp, pinStamp, dl)
+	r.exec(`UPDATE slots SET state = 'needs_a_decision', active_download_id = ? WHERE id = ?`, dl, slot)
+	if st, b := r.call("sonarr", "DELETE", "queue/"+itoa(dl*1000), ""); st != 409 || !strings.Contains(string(b), "Stop looking") {
+		t.Fatalf("on its card: %d %s", st, b)
 	}
 }
 

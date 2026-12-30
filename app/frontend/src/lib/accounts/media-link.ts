@@ -11,3 +11,17 @@ export const isServerLink = (provider: string): boolean => provider === 'jellyfi
 export const isPluginLink = (provider: string): boolean => provider.startsWith('plugin:') && provider.length > 7;
 /** The server's name as a person reads it: the plugin's id for a plugin server. */
 export const linkWord = (provider: string): string => (provider === 'emby' ? 'Emby' : provider === 'silo' ? 'Silo' : isPluginLink(provider) ? provider.slice(7) : 'Jellyfin');
+
+// A server whose one account counts for the owner with no link: Kodi keeps one watch state for the profile in use.
+export type OwnerServer = { id: number; name: string; kind: string; account: string; error?: string };
+
+/** The unpickable line for that account in the picker: "Master user · counts for the owner". */
+export function ownerServerChoice(s: OwnerServer, t: (key: string, vars?: Record<string, string | number>) => string): string {
+	return `${s.account || s.name} · ${t('settings.users.ownerServerChoice')}`;
+}
+
+/** The line under the picker: on the owner's row it says Kodi already counts for them; on anyone else's, that it can't be theirs. */
+export function ownerServerNote(ss: OwnerServer[], forOwner: boolean, t: (key: string, vars?: Record<string, string | number>) => string): string {
+	const names = ss.map((s) => s.name).join(', ');
+	return t(forOwner ? 'settings.users.ownerServerYours' : 'settings.users.ownerServerOthers', { servers: names });
+}

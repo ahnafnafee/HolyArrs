@@ -50,14 +50,15 @@ type TrailerSaver interface {
 	Save(ctx context.Context, kind, id, lang string, maxHeight int, dest string) (metadata.SavedTrailer, error)
 }
 
-// SavedTrailers saves trailers beside titles; one is written at a time.
+// SavedTrailers saves trailers beside titles; one at a time per title.
 type SavedTrailers struct {
 	Store  *database.Store
 	Source TrailerSaver
 	// KindOn says whether movies or shows are turned on in Parts.
 	KindOn func(kind string) bool
 
-	mu sync.Mutex
+	mu     sync.Mutex
+	saving map[int64]chan struct{}
 }
 
 // ReadTrailerSettings reads the settings; saving is off until turned on.
@@ -162,8 +163,31 @@ func (s *SavedTrailers) Pass(ctx context.Context) {
 // person's button: it replaces the saved one. The error is one the title's
 // row does not explain, or a failure the person should read in the log.
 func (s *SavedTrailers) save(ctx context.Context, titleID int64, asked bool) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	for {
+		s.mu.Lock()
+		if ch, busy := s.saving[titleID]; busy {
+			s.mu.Unlock()
+			select {
+			case <-ch:
+				continue
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
+		if s.saving == nil {
+			s.saving = map[int64]chan struct{}{}
+		}
+		ch := make(chan struct{})
+		s.saving[titleID] = ch
+		s.mu.Unlock()
+		defer func() {
+			s.mu.Lock()
+			delete(s.saving, titleID)
+			close(ch)
+			s.mu.Unlock()
+		}()
+		break
+	}
 	t, ok, err := readTrailerTitle(ctx, s.Store.Read(), titleID)
 	if err != nil {
 		return err

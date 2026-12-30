@@ -63,6 +63,7 @@ func (h *Handlers) librarySearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := map[string]any{"titles": []any{}, "albums": []LibraryAlbum{}, "people": []LibraryPerson{}}
+	webserver.CacheHeaders(w, "", false)
 	if term == "" {
 		webserver.WriteJSON(w, http.StatusOK, out)
 		return
@@ -109,6 +110,9 @@ func (h *Handlers) librarySearch(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			views = append(views, v)
+		}
+		if len(picked) > 0 && h.FillTitleViews != nil {
+			h.FillTitleViews(r, picked, views)
 		}
 		out["titles"] = views
 	}
@@ -246,6 +250,27 @@ func (h *Handlers) LibraryPeople(r *http.Request, words []string, visible func(T
 				out = append(out, LibraryPerson{Name: name, Titles: []LibraryPersonIn{}})
 			}
 			out[i].Titles = append(out[i].Titles, LibraryPersonIn{ID: t.ID, Name: t.Name, Kind: t.Kind})
+		}
+	}
+	if len(out) > 0 {
+		seen := map[int64]bool{}
+		var ids []int64
+		for _, p := range out {
+			for _, t := range p.Titles {
+				if !seen[t.ID] {
+					seen[t.ID] = true
+					ids = append(ids, t.ID)
+				}
+			}
+		}
+		if names := LocalNames(r, h.Metadata, h.Store.Read(), ids); len(names) > 0 {
+			for i := range out {
+				for j := range out[i].Titles {
+					if n, ok := names[out[i].Titles[j].ID]; ok {
+						out[i].Titles[j].Name = n
+					}
+				}
+			}
 		}
 	}
 	return out, nil

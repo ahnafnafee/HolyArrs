@@ -16,6 +16,7 @@
 	import { dateTime } from '#lib/core/format.ts';
 	import { connectionLabel, funnelProblem, publicAIAddress, remoteStateLabel, signOutNotice } from './view.ts';
 	import { to } from '#lib/core/paths.ts';
+	import { pollVisible } from '#lib/core/loader.ts';
 	import type { Plugin, TailscaleStatus } from './types.ts';
 
 	let { plugin, canRun, onchange }: { plugin: Plugin; canRun: boolean; onchange: () => Promise<void> | void } = $props();
@@ -137,8 +138,7 @@
 	onMount(() => {
 		void load();
 		if (plugin.id === 'tailscale') void loadAI();
-		const timer = setInterval(tick, 5000);
-		return () => clearInterval(timer);
+		return pollVisible(tick, 5000);
 	});
 
 	async function act(key: string, path: string, done: string, fail: string) {

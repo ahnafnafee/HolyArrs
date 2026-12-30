@@ -387,7 +387,7 @@
 	/* Visually hidden but still read by screen readers. */
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	.facts { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; overflow: hidden; font: var(--t-footnote); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-	.rating { padding: 0 5px; border: 1px solid color-mix(in srgb, var(--text) 45%, transparent); border-radius: calc(3px * var(--radius-scale, 1)); color: var(--text); font-size: 11px; line-height: 16px; }
+	.rating { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 45%, transparent); color: var(--text); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.stars { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.tags { display: flex; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; align-items: center; gap: 6px; font: var(--t-footnote); color: var(--text); }
 	.tags i { color: var(--text-muted); font-style: normal; font-size: 9px; }

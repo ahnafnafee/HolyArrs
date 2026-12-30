@@ -185,3 +185,75 @@ func TestServicePressingsSlowEditionAskedAgain(t *testing.T) {
 		}
 	})
 }
+
+// One edition is one request, whatever the album has; the others are never
+// asked for, not even when the server has no answer yet.
+func TestServicePressingsOneEdition(t *testing.T) {
+	const album = `{"mbid":"` + serviceAlbumID + `","edition_count":30,"edition":{"id":"` + serviceAlbumID + `","title":"Album","status":"Official"},"tracks":[{"title":"Song","number":"1","disc":1,"recording":"` + serviceAlbumID + `"}]}`
+	for name, tc := range map[string]struct {
+		code  int
+		body  string
+		songs int
+		want  error
+	}{
+		"kept":         {200, album, 1, ErrListCut},
+		"no songs yet": {200, `{"mbid":"` + serviceAlbumID + `"}`, 0, nil},
+		"unknown":      {404, `{}`, 0, ErrArtistNotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var asked atomic.Int32
+			s := testService(t, func(w http.ResponseWriter, r *http.Request) {
+				asked.Add(1)
+				if r.URL.Path != "/metadata/v1/music/album/"+serviceAlbumID {
+					t.Errorf("asked %s", r.URL.Path)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tc.code)
+				_, _ = io.WriteString(w, tc.body)
+			})
+			ps, err := s.Artists(&serviceDirectMusic{pressErr: ErrSourceOff}).Pressings(OneEdition(context.Background()), serviceAlbumID)
+			if !errors.Is(err, tc.want) || (tc.want == nil && err != nil) || asked.Load() != 1 {
+				t.Fatalf("%v after %d requests", err, asked.Load())
+			}
+			if got := len(ps); got != min(tc.songs, 1) || got == 1 && len(ps[0].Tracks) != tc.songs {
+				t.Fatalf("pressings %+v", ps)
+			}
+		})
+	}
+}
+
+// ownKeysMusic is MusicBrainz asked directly; it notes how it was asked.
+type ownKeysMusic struct {
+	serviceDirectMusic
+	member bool
+	limit  time.Duration
+}
+
+func (d *ownKeysMusic) Pressings(ctx context.Context, id string) ([]Pressing, error) {
+	d.member = IsMemberLookup(ctx)
+	if end, ok := ctx.Deadline(); ok {
+		d.limit = time.Until(end)
+	}
+	return []Pressing{{MBID: serviceAlbumID, Status: "official", Tracks: []Track{{Disc: 1, Number: 1, Name: "Song"}}}}, ErrListCut
+}
+
+// With the owner's own keys the server is off: MusicBrainz is asked in the
+// ordinary line, with time to wait behind a refresh.
+func TestServicePressingsOneEditionOwnKeys(t *testing.T) {
+	outbound.Reset()
+	t.Cleanup(outbound.Reset)
+	off := refusalRT(func(*http.Request) (*http.Response, error) { return nil, ErrSourceOff })
+	s, err := NewService(ServiceOptions{URL: "https://metadata.example", HTTP: &http.Client{Transport: off},
+		Access: func(context.Context) (string, error) { return "fixture-installation", nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := &ownKeysMusic{}
+	ps, err := s.Artists(d).Pressings(OneEdition(context.Background()), serviceAlbumID)
+	if len(ps) != 1 || !errors.Is(err, ErrListCut) {
+		t.Fatalf("%+v, %v", ps, err)
+	}
+	if d.member || d.limit < time.Minute {
+		t.Fatalf("asked as a member %v, with %s to wait", d.member, d.limit)
+	}
+}

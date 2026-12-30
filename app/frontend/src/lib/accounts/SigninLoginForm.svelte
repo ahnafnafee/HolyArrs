@@ -47,8 +47,8 @@
 	let picError = $state('');
 	// The picked file while the crop shows.
 	let cropping = $state<File | null>(null);
-	// The circle's size, the same while cropping (180 px on the desktop card, 150 px otherwise).
-	const picSize = typeof matchMedia === 'function' && matchMedia('(min-width: 1100px)').matches ? 164 : 150;
+	// The crop circle's size: the avatar's own (164 px on the desktop card, 150 px otherwise), or 120 px on a short desktop window, where the 84 px avatar is too small to crop in. Read when the crop opens.
+	const picSize = () => (!matchMedia('(min-width: 1100px)').matches ? 150 : matchMedia('(max-height: 890px)').matches ? 120 : 164);
 	const initials = $derived(
 		(display.trim() || name.trim())
 			.split(/\s+/)
@@ -108,9 +108,9 @@
 	{#if mode === 'setup'}
 		<div class="acct-grid">
 			<div class="pic">
-				<!-- A picked photo is cropped right here: the circle shows it, the controls take the hint's fixed space, so nothing else moves. -->
+				<!-- A picked photo is cropped right here: the circle shows it, the controls take the hint's fixed space, so nothing else moves (on a short desktop window the crop is a little taller). -->
 				{#if cropping}
-					<AvatarCrop file={cropping} size={picSize} oncancel={() => { cropping = null; refocus(); }} onfail={() => { cropping = null; picError = t('welcome.account.picType'); refocus(); }} ondone={cropped} />
+					<AvatarCrop file={cropping} size={picSize()} oncancel={() => { cropping = null; refocus(); }} onfail={() => { cropping = null; picError = t('welcome.account.picType'); refocus(); }} ondone={cropped} />
 				{:else}
 					<button bind:this={avatarBtn} type="button" class="avatar" aria-label={t('welcome.account.picture')} onclick={() => picker?.click()} data-testid="setup-avatar">
 						{#if preview}<img src={preview} alt="" />{:else}<span class="pic-empty">{#if initials}<span class="pic-ini" aria-hidden="true">{initials}</span>{:else}<Icon name="user" size={40} />{/if}</span>{/if}<span class="pic-hover" aria-hidden="true"><Icon name="image" size={28} /></span>
@@ -132,7 +132,7 @@
 					<label for="password">{t('accounts.signin.passwordLabel')}</label>
 					<div class="pw">
 						<input id="password" class="input" type={showPw ? 'text' : 'password'} bind:value={pw} autocomplete="new-password" placeholder={edit ? t('welcome.account.keepPasswordHint') : t('accounts.signin.atLeast', { n: minLength })} required={!edit} />
-						<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
+						<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} tipSide="below-end" label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
 					</div>
 				</div>
 				<div class="field">
@@ -151,7 +151,7 @@
 		<label for="password">{t('accounts.signin.passwordLabel')}</label>
 		<div class="pw">
 			<input id="password" class="input" type={showPw ? 'text' : 'password'} bind:value={pw} autocomplete="current-password" required />
-			<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
+			<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} tipSide="below-end" label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
 		</div>
 	</div>
 	</div>
@@ -224,6 +224,14 @@
 		.acct-in.acct-in .fields :global(.input) { height: 56px; min-height: 56px; font-size: 17px; }
 			.acct-in .submit { margin-top: 36px; }
 		}
+	/* Short desktop windows (the full-size step with an error showing needs 890 px): a smaller picture and closer rows, so nothing has to scroll. */
+	@media (min-width: 1100px) and (max-height: 890px) {
+		.acct .avatar { width: 84px; height: 84px; font-size: 28px; }
+		.acct .pic { padding-top: 0; }
+		.acct .fields { gap: 12px 24px; }
+		.acct.acct.acct .fields :global(.input.input) { height: 44px; min-height: 44px; }
+		.acct .form-error { margin-block: 8px 0; }
+	}
 	@media (max-width: 600px) {
 		.acct-grid { grid-template-columns: 1fr; gap: var(--gap-field, 16px); }
 		.acct-in .fields { grid-template-columns: 1fr; }

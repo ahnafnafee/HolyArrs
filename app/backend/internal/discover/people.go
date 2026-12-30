@@ -403,18 +403,15 @@ func (h *Handlers) getPerson(w http.ResponseWriter, r *http.Request) {
 	}
 	start := min((page-1)*size, total)
 	end := min(start+size, total)
-	views, err := h.peopleMovieViews(r, credits.Movies[start:end])
-	if err != nil {
-		webserver.Internal(w, "discover", err)
-		return
-	}
 	// The personal rows (In your Library, You asked for) and Known for come
 	// from every credit this member may see, so Kid limits hold here too.
+	// Build once and slice the requested page instead of querying the page twice.
 	all, err := h.peopleMovieViews(r, credits.Movies)
 	if err != nil {
 		webserver.Internal(w, "discover", err)
 		return
 	}
+	views := all[start:end]
 	now := time.Now().UTC()
 	stats := peopleStats(credits.Movies, now)
 	// TV credits only count for members without a Kid limit (a Kid sees Library movies only).

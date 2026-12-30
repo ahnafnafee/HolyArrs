@@ -1,7 +1,7 @@
 import { canImportAgain, importAgainBeside, retryMinutes, mayImportAgain, decisionFix, noMatchKind, packImportAgain, reasonKind, reasonWords, refusedLine } from './decision-fix.ts';
 import { lang } from '#lib/core/i18n/i18n.svelte.ts';
 import en from '../core/i18n/messages/en/server-lines.json';
-import { plainReason } from '../core/plain.ts';
+import { plainReason, unreadFolder } from '../core/plain.ts';
 import { describe, expect, it } from 'vitest';
 
 const dec = (o: Record<string, unknown>) => ({ kind: 'movie', why: 'conflict', download_id: 7, reason: '', ...o }) as Parameters<typeof decisionFix>[0];
@@ -95,6 +95,25 @@ describe('decision fix', () => {
 		expect(decisionFix(dec({ kind: 'show', reason: 'the copy in place is protected; choose another Version for an upgrade' }))).toBe('hand');
 		expect(decisionFix(dec({ why: 'ran_out', reason: 'no other Release passed the Pick rules' }))).toBe('search');
 		expect(reasonKind(dec({ why: 'taken', reason: 'x' }))).toBe('taken');
+	});
+	it('leads a file a check held with another Release, and keeps Import this file first on a movie', () => {
+		for (const reason of ['the file holds no audio track', 'inspected audio does not establish every language required by this Version; choose a suitable copy or review the requirement']) {
+			for (const kind of ['show', 'artist']) expect(decisionFix(dec({ kind, reason, import_folder: '/dl/x' }))).toBe('hand');
+			expect(decisionFix(dec({ reason, import_file: 'a.mkv' }))).toBe('import');
+		}
+	});
+	it('leads a download a plugin held with Import again, whatever words the plugin used', () => {
+		for (const words of ['', ': checker: 2 tracks short', ': checker: HOLYARRS_SAVE_PATH is not set', ': checker: worse than the copy in place']) {
+			const reason = `Held for review by a plugin${words}.`;
+			for (const kind of ['movie', 'show', 'artist']) expect(decisionFix(dec({ kind, reason, import_folder: '/dl/x' }))).toBe('again');
+			// A movie's one video keeps Import this file in front, with Import again beside it.
+			expect(decisionFix(dec({ reason, import_file: 'a.mkv' }))).toBe('import');
+			expect(importAgainBeside(dec({ reason, import_file: 'a.mkv' }), 'import')).toBe(true);
+			// A held album or season is imported whole.
+			expect(packImportAgain([dec({ kind: 'artist', reason }), dec({ kind: 'artist', reason })])).toBe(true);
+			expect(canImportAgain(dec({ reason, download_id: undefined }))).toBe(false);
+		}
+		expect(canImportAgain(dec({ kind: 'show', reason: 'the file could not be placed: /dl/held for review by a plugin.mkv' }))).toBe(false);
 	});
 	it('offers Import again for a reason the person fixes outside HolyArrs', () => {
 		const pair = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again";
@@ -268,5 +287,30 @@ describe('minutes until the import is tried again', () => {
 	];
 	it.each(cases)('%s', (_name, at, want) => {
 		expect(retryMinutes(at, now)).toBe(want);
+	});
+});
+
+describe('a folder HolyArrs does not read', () => {
+	const reason = "HolyArrs doesn't read the folder this download is saved in: /data/completed/Music; add a path pair for it or for a folder above it in Settings › Downloaders, or press Test there, then import again.";
+	const d = dec({ kind: 'artist', reason });
+	it('leads to the Downloaders, with Import again beside it, and keeps the folder in the line', () => {
+		expect(unreadFolder(reason)).toBe(true);
+		expect(decisionFix(d)).toBe('folder');
+		expect(importAgainBeside(d, 'folder')).toBe(true);
+		expect(packImportAgain([d, d])).toBe(true);
+		expect(canImportAgain(d)).toBe(true);
+		expect(reasonKind(d)).toBe('plain');
+		expect(reasonWords(reason)).toBe(reason);
+		expect(plainReason(reason)).toEqual({ text: reason });
+	});
+});
+
+describe('a folder an old version listed as a file', () => {
+	it('offers Import again for a movie, an episode and a track', () => {
+		for (const lead of ['the file could not be placed', 'the file for S01E01 could not be placed']) {
+			const d = dec({ reason: lead + ': the source is not a plain file (a symlink or something else).' });
+			expect(canImportAgain(d)).toBe(true);
+			expect(decisionFix(d)).toBe('again');
+		}
 	});
 });

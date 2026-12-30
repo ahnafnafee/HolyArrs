@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { changed } from './sheet-form.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Chip list with a text box that turns typed words into tags, and a list of tags already in use under it.
 	import { onMount, tick } from 'svelte';
@@ -38,8 +39,11 @@
 		value = addTags(value, text);
 		text = '';
 	}
+	// A tag added or taken off with a press counts as a change, like typing one.
+	const said = () => changed(input?.parentElement);
 	function pick(tag: string) {
 		value = addTags(value, tag);
+		said();
 		text = '';
 		close();
 	}
@@ -76,6 +80,7 @@
 			close();
 		} else if (e.key === 'Backspace' && !text && value.length) {
 			value = value.slice(0, -1);
+			said();
 		}
 	}
 
@@ -113,7 +118,7 @@
 <div class="ti" data-testid={testid}>
 	{#if value.length}
 		<div class="chips" role="group" aria-label={t('ui.tagInput.tags')}>
-			{#each value as t (t)}<Chip label={t} onremove={disabled ? undefined : () => (value = value.filter((x) => x !== t))} />{/each}
+			{#each value as t (t)}<Chip label={t} onremove={disabled ? undefined : () => ((value = value.filter((x) => x !== t)), said())} />{/each}
 		</div>
 	{/if}
 	<input

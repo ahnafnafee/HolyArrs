@@ -156,6 +156,7 @@
 	"accounts.sso.publicClient": "Public client (no secret; the provider is set up for that)",
 	"accounts.sso.callbackAddress": "Callback address",
 	"accounts.sso.callbackHint": "Register this exact address at the provider.",
+	"accounts.sso.callbackHttp": "Sign-in won't work with an http:// callback. Open HolyArrs at its https:// address (for example behind a reverse proxy), then copy the callback again.",
 	"accounts.sso.callbackFromEnv": "Set by HOLYARRS_OIDC_REDIRECT_URL. Register it at the provider; change it there and restart.",
 	"accounts.sso.callbackElsewhere": "This page is at a different address. Its callback is:",
 	"accounts.sso.callbackUse": "Use this address",
@@ -163,6 +164,8 @@
 	"accounts.sso.callbackSwitched": "Add this address at the provider, then save.",
 	"accounts.sso.copy": "Copy",
 	"accounts.sso.allowJoin": "New people the provider signs in may join, as Members who may ask for titles",
+	"accounts.sso.askEmail": "Ask for the email too",
+	"accounts.sso.askEmailHint": "Fills in the email in My account for people who have none. Allow the email scope for HolyArrs at your provider first. Without it, some providers refuse every single sign-on, and people without a password can't sign in until you turn this off.",
 	"accounts.sso.groupsClaimLabel": "Groups claim (optional)",
 	"accounts.sso.groupsClaimHint": "The claim your provider puts groups in, often groups. Leave it empty to set roles only in HolyArrs.",
 	"accounts.sso.groupRolesLabel": "Roles from groups",
@@ -234,6 +237,10 @@
 	"accounts.account.kind.movie": "Movie",
 	"accounts.account.kind.show": "Show",
 	"accounts.account.unfollowed": "Unfollowed {what}",
+	"accounts.account.searchFollows": "Filter followed titles",
+	"accounts.account.noFollowMatch": "Nothing matches.",
+	"accounts.account.showAllFollows": "Show all ({count})",
+	"accounts.account.showFewerFollows": "Show fewer",
 	"accounts.account.unfollowFailed": "Couldn't unfollow",
 	"accounts.account.recoReset": "Recommendations reset",
 	"accounts.account.resetFailed": "Couldn't reset",
@@ -980,5 +987,7 @@
 	"accounts.wetrakr.movies": "Request movies from my watchlist",
 	"accounts.wetrakr.shows": "Request TV shows from my watchlist",
 	"accounts.wetrakr.onSite": "Open WeTrakr",
-	"accounts.wetrakr.reading": "Reading WeTrakr watchlist"
+	"accounts.wetrakr.reading": "Reading WeTrakr watchlist",
+	"accounts.theme.hub.resetDone": "{name} is back to the original",
+	"accounts.theme.hub.listFailed": "Couldn't read the theme list"
 }

@@ -18,6 +18,11 @@ type Stat struct {
 	// "New" from it. It lives here, not on the signed list, so older apps
 	// that refuse unknown list fields are not affected.
 	Listed string `json:"listed,omitempty"`
+	// Author and Description are filled for themes only: the signed theme list
+	// can't carry them. Any type is taken and only text is used, so an odd
+	// value never costs the whole file.
+	Author      any `json:"author,omitempty"`
+	Description any `json:"description,omitempty"`
 }
 
 const statsEvery = time.Hour

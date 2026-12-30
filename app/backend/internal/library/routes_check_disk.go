@@ -28,11 +28,11 @@ func (h *OrganiseHandlers) fixDisk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body DiskFix
-	if !webserver.Decode(w, r, &body, `send {"missing": [<file id>, ...], "present": [<file id>, ...], "remove": [<title id>, ...]}`) {
+	if !webserver.Decode(w, r, &body, `send {"missing": [<file id>, ...], "present": [<file id>, ...], "look_again": [<file id>, ...], "remove": [<title id>, ...]}`) {
 		return
 	}
-	if n := len(body.Missing) + len(body.Present) + len(body.Remove); n == 0 || n > 3*diskListMax {
-		webserver.Fail(w, http.StatusBadRequest, `send {"missing": [<file id>, ...], "present": [<file id>, ...], "remove": [<title id>, ...]}`)
+	if n := len(body.Missing) + len(body.Present) + len(body.LookAgain) + len(body.Remove); n == 0 || n > 4*diskListMax {
+		webserver.Fail(w, http.StatusBadRequest, `send {"missing": [<file id>, ...], "present": [<file id>, ...], "look_again": [<file id>, ...], "remove": [<title id>, ...]}`)
 		return
 	}
 	res, err := h.Lib.FixDisk(r.Context(), id, body, h.actor(r))

@@ -25,7 +25,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/plugins/{id}/remote/status":            webserver.NeedOwner,
 	"POST /api/v1/plugins/{id}/remote/signout":          webserver.NeedOwner,
 	"POST /api/v1/plugins/{id}/remote/name":             webserver.NeedOwner,
-	"GET /api/v1/plugin-page-files/{token}/{path...}":   webserver.NeedPublic, // a random short-lived token is the key
+	"GET /api/v1/plugin-page-files/{token}/{path...}":   webserver.NeedPublic, // a random short-lived token names the page and who opened it
 	"GET /api/v1/plugin-stream/{token}":                 webserver.NeedSignedIn,
 	"POST /api/v1/plugin-hooks/link":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
 	"GET /api/v1/plugin-hooks/links":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
@@ -614,11 +614,11 @@ var RoutePerms = map[string]webserver.Perm{
 	"PUT /api/v1/backups/settings":             webserver.PermSettings,
 	"GET /api/v1/backups/{name}":               webserver.NeedOwner, // the whole database, password hashes included
 	"DELETE /api/v1/backups/{name}":            webserver.NeedOwner,
-	"POST /api/v1/system/key-kit":              webserver.NeedOwner, // the master key itself
-	"GET /api/v1/auth/keys":                    webserver.PermSettings,
-	"POST /api/v1/auth/keys":                   webserver.PermSettings,
-	"DELETE /api/v1/auth/keys/{id}":            webserver.PermSettings,
-	"PUT /api/v1/auth/keys/{id}":               webserver.PermSettings,
+	"POST /api/v1/system/key-kit":              webserver.NeedOwner,    // the master key itself
+	"GET /api/v1/auth/keys":                    webserver.NeedSignedIn, // each person their own keys; a key does no more than its person
+	"POST /api/v1/auth/keys":                   webserver.NeedSignedIn,
+	"DELETE /api/v1/auth/keys/{id}":            webserver.NeedSignedIn,
+	"PUT /api/v1/auth/keys/{id}":               webserver.NeedSignedIn,
 	"GET /api/v1/auth/settings":                webserver.PermSettings,
 
 	// People.

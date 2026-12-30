@@ -121,14 +121,18 @@ func (r *RTorrent) ownRow(ctx context.Context, id string) (rtRow, error) {
 	if err != nil {
 		return rtRow{}, err
 	}
-	if r.Category != "" && !r.owns(row.label) {
+	if r.Category != "" && !labelIn(row.label, oursFor(ctx, r.SentWith, row.hash, r.Category, r.Others)) {
 		return rtRow{}, ErrNotFound
 	}
 	return row, nil
 }
 
 func (r *RTorrent) owns(label string) bool {
-	return labelIs(label, r.Category) || slices.ContainsFunc(r.Others, func(c string) bool { return labelIs(label, c) })
+	return labelIs(label, r.Category) || labelIn(label, r.Others)
+}
+
+func labelIn(label string, cats []string) bool {
+	return slices.ContainsFunc(cats, func(c string) bool { return labelIs(label, c) })
 }
 
 func answerErrors(answers []any) error {
@@ -143,7 +147,7 @@ func answerErrors(answers []any) error {
 
 // deleteTarget decides whether HolyArrs may delete a torrent's files after
 // rTorrent lets go of it, through the shared rules in safeDeleteTarget.
-func (r *RTorrent) deleteTarget(row rtRow, all []rtRow, keep []string) (filesTarget, string) {
+func (r *RTorrent) deleteTarget(row rtRow, all []rtRow, ours, keep []string) (filesTarget, string) {
 	others := []string{}
 	for _, o := range all {
 		if o.hash != row.hash {
@@ -151,5 +155,5 @@ func (r *RTorrent) deleteTarget(row rtRow, all []rtRow, keep []string) (filesTar
 		}
 	}
 	return safeDeleteTarget(deleteAsk{client: "rTorrent", content: row.content(), name: row.name, others: others,
-		pathMap: r.PathMap, saveRoot: r.SaveRoot, cats: append([]string{r.Category}, r.Others...)}, keep)
+		pathMap: r.PathMap, saveRoot: r.SaveRoot, cats: ours}, keep)
 }

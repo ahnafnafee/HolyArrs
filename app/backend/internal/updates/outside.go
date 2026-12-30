@@ -30,7 +30,10 @@ func OutsideState(on bool) string {
 // outside fills the summary; Metadata and AddonUpdates come from main
 // (MetadataOn, AddonUpdatesOn), which know those parts.
 func (e *Checker) outside(ctx context.Context) *OutsideCalls {
-	o := &OutsideCalls{Offline: outbound.Offline(), UpdateCheck: OutsideState(e.updateOn(ctx))}
+	// With the person's own release feed, HolyArrs is only asked for what
+	// installs in the app.
+	asked := e.updateOn(ctx) && (e.ownFeed(ctx) == "" || e.installsOn(ctx))
+	o := &OutsideCalls{Offline: outbound.Offline(), UpdateCheck: OutsideState(asked)}
 	o.Metadata, o.AddonUpdates = OutsideState(e.MetadataOn == nil || e.MetadataOn()), OutsideState(e.AddonUpdatesOn == nil || e.AddonUpdatesOn())
 	return o
 }

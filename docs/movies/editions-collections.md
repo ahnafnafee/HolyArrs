@@ -16,7 +16,7 @@ Each Version of a movie asks for its own edition. One movie can have a Theatrica
 
 You should see the edition on the Version. Searches for that Version look for that cut, and imports check it again before HolyArrs places the file. A Version with no edition takes any cut.
 
-An upgrade keeps the cut already in place. If the copy in place names a cut, such as Director's Cut, a new file that does not name the same cut waits under **Review**. Remastered and Theatrical name the cut a plain release already has, so a copy named either one does not stop an upgrade.
+An upgrade keeps the cut already in place. If the copy in place names a cut, such as Director's Cut, a new file that does not name the same cut waits under **Review**. Remastered, Theatrical and Criterion name the cut a plain release already has, so a copy named any of them does not stop an upgrade.
 
 Upgrading HolyArrs does not relabel existing Versions or files as theatrical.
 
@@ -53,8 +53,11 @@ A collection is a movie series, such as every Dune film. HolyArrs groups movies 
 
 1. Open **Library** and pick **Movies**.
 2. Open the sort and filter panel and turn on **Group by collection**.
+3. To see the movies you lack too, turn on **Show missing movies** in the same panel and use any view but **Posters**.
 
-You should see each collection with its movies under it. A collection lists the movies you lack; **Add all** adds that collection's, and **Add all missing** at the top of the Library adds every collection's. To see one collection, pick it under **Collection** in the same panel.
+You should see each collection with its movies under it, and with step 3 the movies you lack; **Add all** adds that collection's, and **Add all missing** at the top of the Library adds every collection's. To see one collection, pick it under **Collection** in the same panel.
+
+Turn on **Keep complete** next to a collection's missing movies to have HolyArrs add its released movies you don't have, once a day. They go to the folder and Quality Rules of the collection's movie you added last and are searched for at once. A movie you removed or put on the Never-add list is not added.
 
 ## Remove a collection
 
@@ -86,6 +89,8 @@ HolyArrs records your choice. It skips no other check.
 ### Names for your media server
 
 New files with a known edition get the Plex edition tag in the name, for example `{edition-Director's Cut}`. Existing files keep their names until you [rename them](organise.md#rename-files).
+
+HolyArrs reads the tag too, on a file or on its movie folder: the text inside is the edition, as written. Files already in your library get it at the next library rescan.
 
 Plex has its own rules for showing editions. Jellyfin and Emby group versions differently and may not show the tag as a separate edition.
 

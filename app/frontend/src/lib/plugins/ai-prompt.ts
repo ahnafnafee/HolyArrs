@@ -23,12 +23,13 @@ export const INDEXER_STEPS = {
 	ask: `${INDEXERS_REPO}/issues/new?template=request-a-site.yml`
 };
 
-/** Languages: translations live in the HolyArrs-Languages repo; its how-to, word list, language folders and issues. */
+/** Languages: translations live in the HolyArrs-Languages repo; its AI guide, how-to, word list, language folders and issues. */
 export const LANGUAGES_REPO = 'https://github.com/HolyArrs/HolyArrs-Languages';
-export const LANGUAGE_AI_PROMPT = `Read https://raw.githubusercontent.com/HolyArrs/HolyArrs-Languages/main/CONTRIBUTING.md and https://raw.githubusercontent.com/HolyArrs/HolyArrs-Languages/main/glossary.md, then help me add or improve the HolyArrs translation for <language here> in ${LANGUAGES_REPO} and send it in as a pull request. What to change: <a new language, or the lines to fix>`;
+export const LANGUAGE_AI_GUIDE_URL = 'https://holyarrs.com/ai/language.md';
+export const LANGUAGE_AI_PROMPT = `Read ${LANGUAGE_AI_GUIDE_URL}, then help me add or improve the HolyArrs translation for <language here> in ${LANGUAGES_REPO} and send it in as a pull request. What to change: <a new language, or the lines to fix>`;
 export const LANGUAGE_STEPS = {
-	guide: `${LANGUAGES_REPO}/blob/main/CONTRIBUTING.md`,
+	guide: `${LANGUAGES_REPO}/blob/main/docs/making-languages.md`,
 	template: `${LANGUAGES_REPO}/tree/main/languages`,
-	glossary: `${LANGUAGES_REPO}/blob/main/glossary.md`,
+	glossary: `${LANGUAGES_REPO}/blob/main/docs/glossary.md`,
 	ask: `${LANGUAGES_REPO}/issues/new?template=language.yml`
 };

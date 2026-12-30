@@ -26,7 +26,7 @@
 		let wait: ReturnType<typeof setTimeout> | undefined;
 		const off = live.on('event', (e) => {
 			const ev = e as { Kind?: string; TitleID?: number };
-			if (ev.TitleID !== id || !/^(file_replaced|file_held|file_back|holding_cleaned)$/.test(ev.Kind ?? '')) return;
+			if (ev?.TitleID !== id || !/^(file_replaced|file_held|file_back|holding_cleaned)$/.test(ev.Kind ?? '')) return;
 			clearTimeout(wait);
 			wait = setTimeout(() => void load(id), 400);
 		});

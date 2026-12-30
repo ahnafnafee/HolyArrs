@@ -39,11 +39,15 @@ func (im *Importer) ReviewFile(ctx context.Context, downloadID int64) string {
 		return ""
 	}
 	cands, _ := candidates(root, d.FilesSeen)
+	var names []string
+	if len(d.SlotIDs) > 0 {
+		names = mediafiles.ShowOfSlot(ctx, db, d.SlotIDs[0]).Names()
+	}
 	found := ""
 	for _, c := range cands {
 		ext := candidateExt(c.Path)
 		p := releasename.Parse(filepath.Base(c.Path), releasename.Hints{Size: c.Size})
-		if !videoExt[ext] || programExt[ext] || p.Has("double_extension") || isSample(c.Path, p) {
+		if !videoExt[ext] || programExt[ext] || p.Has("double_extension") || isSample(c.Path, p, names...) {
 			continue
 		}
 		if found != "" {
@@ -51,7 +55,7 @@ func (im *Importer) ReviewFile(ctx context.Context, downloadID int64) string {
 		}
 		found = c.Path
 	}
-	if found == "" {
+	if found == "" || switchedOffAt(d, dr, root, found) {
 		return ""
 	}
 	if fi, err := os.Lstat(found); err != nil {
@@ -122,6 +126,7 @@ func (im *Importer) ImportReviewFile(ctx context.Context, slotID, downloadID int
 		}
 		return ByHandResult{Outcome: "refused", Error: ErrNoReviewFile.Error()}, nil
 	}
+	defer byHandStarts()()
 	unlock := im.Store.LockFiles()
 	defer unlock()
 	db := im.Store.Read()

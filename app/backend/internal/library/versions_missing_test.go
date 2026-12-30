@@ -31,10 +31,6 @@ func TestRemoveByHandWithFileGone(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// A Main with no file at all stays.
-	if err := RemoveVersionByHand(ctx, s, id, vs[0].ID, domain.System); !errors.Is(err, ErrMainVersion) {
-		t.Fatalf("main without a file: %v", err)
-	}
 	file(vs[0].ID, "Dune/main.mkv", "missing")
 	file(vs[2].ID, "Dune FR/fr.mkv", "present")
 	// An empty Library folder may be a drive that is not mounted.
@@ -120,8 +116,8 @@ func TestRemoveByHandWithFileGone(t *testing.T) {
 	}
 }
 
-// A Main that never held a file goes when another Version holds a file
-// present, and that Version becomes Main.
+// A Main with no file goes, whether or not another Version holds one yet; the
+// one with a file takes over.
 func TestRemoveByHandEmptyMain(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
@@ -141,10 +137,10 @@ func TestRemoveByHandEmptyMain(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// No other Version holds a file present: Main stays.
+	// While no other Version holds a file present, the oldest would take over.
 	file(vs[1].ID, "Dune 4K/4k.mkv", "missing")
-	if err := RemoveVersionByHand(ctx, s, id, vs[0].ID, domain.System); !errors.Is(err, ErrMainVersion) {
-		t.Fatalf("no file present elsewhere: %v", err)
+	if next, err := MainHandover(ctx, s.Read(), id); err != nil || next != vs[1].ID {
+		t.Fatalf("no file present elsewhere: %d %v", next, err)
 	}
 	file(vs[2].ID, "Dune FR/fr.mkv", "present")
 	// A move from another app keeps Main.
@@ -163,16 +159,28 @@ func TestRemoveByHandEmptyMain(t *testing.T) {
 			t.Fatalf("main is %+v", got)
 		}
 	}
-	// A Main with a file record, even a replaced one, is not empty.
-	file(vs[2].ID, "Dune FR/old.mkv", "replaced")
-	file(vs[1].ID, "Dune 4K/4k2.mkv", "present")
-	if err := s.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.Exec("UPDATE files SET state = 'gone' WHERE version_id = ? AND state = 'present'", vs[2].ID)
-		return err
-	}); err != nil {
-		t.Fatal(err)
+	// Records of deleted files hold nothing, except an old copy that could not
+	// be put back and still waits.
+	file(vs[2].ID, ".holyarrs-replaced/2026-01-01/Dune FR/old.mkv", "replaced")
+	set := func(change string) {
+		t.Helper()
+		if err := s.Write(ctx, func(tx *sql.Tx) error {
+			_, err := tx.Exec("UPDATE files SET "+change+" WHERE version_id = ?", vs[2].ID)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := RemoveVersionByHand(ctx, s, id, vs[2].ID, domain.System); !errors.Is(err, ErrMainVersion) {
-		t.Fatalf("main with old files: %v", err)
+	set("state = 'gone', hold_unresolved = 1")
+	if err := RemoveVersionByHand(ctx, s, id, vs[2].ID, domain.System); !errors.Is(err, ErrVersionHasFiles) {
+		t.Fatalf("an old copy not put back: %v", err)
+	}
+	set("relative_path = 'gone-for-good/' || id")
+	if err := RemoveVersionByHand(ctx, s, id, vs[2].ID, domain.System); err != nil {
+		t.Fatalf("main with old records only: %v", err)
+	}
+	// Its file is only missing: the last Version left still stays.
+	if err := RemoveVersionByHand(ctx, s, id, vs[1].ID, domain.System); !errors.Is(err, ErrMainVersion) {
+		t.Fatalf("only Version: %v", err)
 	}
 }

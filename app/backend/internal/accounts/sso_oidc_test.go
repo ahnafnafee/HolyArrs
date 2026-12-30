@@ -18,6 +18,8 @@ import (
 
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
 type fakeOIDC struct {
@@ -38,11 +40,15 @@ type fakeOIDC struct {
 	infoSub    string
 	infoName   string
 	tokenErr   string
-	authTime   *time.Time // auth_time in the ID token; nil leaves it out
-	groups     any        // groups claim in the ID token; nil leaves it out
-	infoGroups any        // groups claim in the userinfo answer
-	email      string     // email claim in the ID token; "" leaves it out
-	discIss    string     // issuer in the discovery document; "" = server URL
+	authTime   *time.Time     // auth_time in the ID token; nil leaves it out
+	groups     any            // groups claim in the ID token; nil leaves it out
+	infoGroups any            // groups claim in the userinfo answer
+	email      string         // email claim in the ID token; "" leaves it out
+	verified   any            // email_verified in the ID token; nil leaves it out
+	infoClaims map[string]any // more claims in the userinfo answer
+	infoAsked  int            // how often userinfo was asked
+	infoHangs  bool           // userinfo never answers
+	discIss    string         // issuer in the discovery document; "" = server URL
 }
 
 func newFakeOIDC(t *testing.T) *fakeOIDC {
@@ -105,7 +111,7 @@ func (f *fakeOIDC) token(w http.ResponseWriter, r *http.Request) {
 	}
 	f.mu.Lock()
 	key, kid, nonce, subject, aud, azp, expiry := f.key, f.kid, f.nonce, f.subject, append([]string(nil), f.aud...), f.azp, f.expiry
-	name, iss, tokenErr, authTime, groups, email := "Synthetic User", f.srv.URL, f.tokenErr, f.authTime, f.groups, f.email
+	name, iss, tokenErr, authTime, groups, email, verified := "Synthetic User", f.srv.URL, f.tokenErr, f.authTime, f.groups, f.email, f.verified
 	if f.name != nil {
 		name = *f.name
 	}
@@ -137,8 +143,9 @@ func (f *fakeOIDC) token(w http.ResponseWriter, r *http.Request) {
 		Auth    *jwt.NumericDate `json:"auth_time,omitempty"`
 		Groups  any              `json:"groups,omitempty"`
 		Email   string           `json:"email,omitempty"`
+		Valid   any              `json:"email_verified,omitempty"`
 	}{Issuer: iss, Subject: subject, Expiry: jwt.NewNumericDate(expiry), Issued: jwt.NewNumericDate(time.Now()),
-		Nonce: nonce, Name: name, AZP: azp, Aud: aud, Groups: groups, Email: email}
+		Nonce: nonce, Name: name, AZP: azp, Aud: aud, Groups: groups, Email: email, Valid: verified}
 	if authTime != nil {
 		claims.Auth = jwt.NewNumericDate(*authTime)
 	}
@@ -578,5 +585,65 @@ func TestOIDCIssuerTrailingSlash(t *testing.T) {
 				t.Fatalf("exchange: %v %#v", err, c)
 			}
 		})
+	}
+}
+
+func TestOIDCCallbackRedirectsOnceUnderURLBase(t *testing.T) {
+	const base = "/holyarrs"
+	const host = "127.0.0.1:18745"
+
+	provider := newFakeOIDC(t)
+	opt := provider.options()
+	opt.AllowJoin = true
+	opt.RedirectURL = "http://" + host + base + "/api/v1/auth/oidc/callback"
+	f := gated(t, Options{SSO: SSOOptions{OIDC: &opt}})
+	setupOwner(t, f, client(t))
+	baseSrv := httptest.NewServer(webserver.UnderURLBase(base, f.srv.Config.Handler))
+	t.Cleanup(baseSrv.Close)
+
+	c := client(t)
+	resp, body := oidcCall(t, c, http.MethodPost, baseSrv.URL+base+"/api/v1/auth/oidc/start", host, "", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("start: %d %s", resp.StatusCode, body)
+	}
+	var start struct {
+		AuthURL string `json:"auth_url"`
+	}
+	if err := json.Unmarshal([]byte(body), &start); err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse(start.AuthURL)
+	provider.mu.Lock()
+	provider.nonce = u.Query().Get("nonce")
+	provider.mu.Unlock()
+
+	// Success redirect must include the URL base once.
+	callback := baseSrv.URL + base + "/api/v1/auth/oidc/callback?state=" + url.QueryEscape(u.Query().Get("state")) + "&code=accepted"
+	resp, body = oidcCall(t, c, http.MethodGet, callback, host, "", nil)
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != base+"/login?sso=finish" {
+		t.Fatalf("finish redirect: %d %q %s", resp.StatusCode, resp.Header.Get("Location"), body)
+	}
+
+	// Refused browser navigation redirect must include the URL base once.
+	refusedURL := baseSrv.URL + base + "/api/v1/auth/oidc/callback?state=missing&code=accepted"
+	resp, body = oidcCall(t, client(t), http.MethodGet, refusedURL, host, "", map[string]string{"Sec-Fetch-Mode": "navigate"})
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != base+"/login?sso=elsewhere" {
+		t.Fatalf("elsewhere redirect: %d %q %s", resp.StatusCode, resp.Header.Get("Location"), body)
+	}
+
+	// Provider error redirect must include the URL base once.
+	c2 := client(t)
+	resp, body = oidcCall(t, c2, http.MethodPost, baseSrv.URL+base+"/api/v1/auth/oidc/start", host, "", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("start error case: %d %s", resp.StatusCode, body)
+	}
+	if err := json.Unmarshal([]byte(body), &start); err != nil {
+		t.Fatal(err)
+	}
+	u, _ = url.Parse(start.AuthURL)
+	errURL := baseSrv.URL + base + "/api/v1/auth/oidc/callback?state=" + url.QueryEscape(u.Query().Get("state")) + "&error=access_denied"
+	resp, body = oidcCall(t, c2, http.MethodGet, errURL, host, "", nil)
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != base+"/login?sso=failed" {
+		t.Fatalf("failed redirect: %d %q %s", resp.StatusCode, resp.Header.Get("Location"), body)
 	}
 }

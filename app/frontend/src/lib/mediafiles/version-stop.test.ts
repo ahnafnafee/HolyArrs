@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '#lib/core/api.ts';
 import { ask } from '#lib/ui/ask.svelte.ts';
-import { removeCopy, stopDelete, stopItems } from './version-stop.ts';
+import { canRemove, removeCopy, removeQuestion, stopDelete, stopItems } from './version-stop.ts';
 import type { VersionView } from '#lib/core/types.ts';
 
 vi.mock('#lib/core/api.ts', () => {
@@ -71,5 +71,22 @@ describe('removing a copy whose files wait in Recently deleted', () => {
 	it('passes any other refusal on', async () => {
 		vi.mocked(api.del).mockReset().mockRejectedValueOnce(new ApiError('busy', 409, {}));
 		await expect(removeCopy(1, version(false))).rejects.toThrow('busy');
+	});
+});
+
+describe('removing the main copy', () => {
+	const main = { id: 1, label: 'Main', main: true } as VersionView;
+	const others = [{ id: 2, label: 'HD' }, { id: 3, label: '4K' }] as VersionView[];
+
+	it('is offered only when the server names the Version that takes over', () => {
+		expect(canRemove(main)).toBe(false);
+		expect(canRemove({ ...main, hands_main_to: 3 })).toBe(true);
+		expect(canRemove({ ...main, main: false })).toBe(true);
+	});
+
+	it('says which Version becomes main, and nothing for another copy', () => {
+		const v = { ...main, hands_main_to: 3 };
+		expect(removeQuestion('Remove?', v, [v, ...others])).toBe('Remove? 4K becomes the main Version.');
+		expect(removeQuestion('Remove?', others[0], [v, ...others])).toBe('Remove?');
 	});
 });

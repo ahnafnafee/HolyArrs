@@ -3,6 +3,7 @@ package readers
 import (
 	"bytes"
 	"encoding/json"
+	htmlesc "html"
 	"strconv"
 	"strings"
 )
@@ -28,6 +29,24 @@ func jsonRows(raw []byte, path []string) ([]row, error) {
 		return nil, ErrNotList
 	}
 	return out, nil
+}
+
+// SiteError is the site's own reason for not giving results.
+type SiteError struct{ Reason string }
+
+func (e *SiteError) Error() string { return "the site says: " + e.Reason }
+
+// reasonAt is the text at path, on one line.
+func reasonAt(v any, path string) string {
+	for _, seg := range strings.Split(path, ".") {
+		var ok bool
+		if v, ok = step(v, seg); !ok {
+			return ""
+		}
+	}
+	s, _ := v.(string)
+	s = strings.Join(strings.Fields(htmlesc.UnescapeString(s)), " ")
+	return s
 }
 
 // walk follows the items path; "*" goes into every entry of a list or object.

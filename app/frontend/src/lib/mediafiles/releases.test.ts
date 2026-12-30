@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allChosen, chooseWarnings, facts, feedMinutesOk, keyReasons, languagesOf, listedName, pager, releaseAge, sortReleases, sourcesOf, verdict, verdictTone } from './releases.ts';
+import { allChosen, chooseWarnings, facts, feedMinutesOk, keyReasons, languagesOf, listedName, pager, releaseAge, sortReleases, sourcesOf, verdict, verdictTone, withForced } from './releases.ts';
 import type { ReleaseView } from '../core/types.ts';
 import type { SearchView } from '../core/types.ts';
 
@@ -72,6 +72,15 @@ describe('choosing', () => {
 		expect(listedName({ title_name: 'Dune', state: 'held' })).toBe('Dune');
 		expect(listedName({ title_name: 'Copper Valley', episode: 'S01E02', state: 'held' })).toBe('Copper Valley S01E02');
 		expect(listedName({ title_name: 'Copper Valley', episode: 'S01 (10 episodes)', turned_down_for: 'S01E04', state: 'turned_down' })).toBe('Copper Valley S01E04');
+	});
+});
+
+describe('withForced', () => {
+	it('adds what the server says once, as a failed rule, and ignores anything else', () => {
+		const was = [{ code: 'step.not_allowed', effect: 'fail', text: 'cam is not allowed' }];
+		const why = 'Indexer Owl is at its pick limit: 1 of 1 in the last 1h';
+		expect(withForced(was, ['cam is not allowed', why, 3])).toEqual([...was, { code: 'force', effect: 'fail', text: why }]);
+		expect(withForced(was, undefined)).toEqual(was);
 	});
 });
 

@@ -73,7 +73,7 @@ func (l *Linker) libraryCount(ctx context.Context, m domain.MediaServer, lib Lib
 		return 0, false
 	}
 	types := map[string]string{"movie": "Movie", "show": "Series", "music": "MusicArtist"}[lib.Kind]
-	b, err := l.do(ctx, m, http.MethodGet, "/Items?ParentId="+url.QueryEscape(lib.Key)+"&Recursive=true&IncludeItemTypes="+types+"&Limit=0", nil)
+	b, err := l.do(ctx, m, http.MethodGet, "/Items?ParentId="+url.QueryEscape(lib.Key)+"&Recursive=true&IncludeItemTypes="+types+"&CollapseBoxSetItems=false&Limit=0", nil)
 	if err != nil {
 		return 0, false
 	}

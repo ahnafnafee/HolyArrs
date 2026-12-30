@@ -6,13 +6,31 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
+
+// FullPath reports whether p is a full folder path HolyArrs can use: a
+// Linux container path (/data/media/movies, on any host) or a full path of
+// the host it runs on. A path Git Bash mangled ("C:/Program Files/Git/data/...",
+// made when a container is set up without MSYS_NO_PATHCONV=1) never is.
+func FullPath(p string) bool {
+	slash := strings.ToLower(filepath.ToSlash(p))
+	if len(slash) > 2 && slash[1] == ':' && strings.HasPrefix(slash[2:], "/program files/git/") {
+		return false
+	}
+	if path.IsAbs(filepath.ToSlash(p)) && filepath.VolumeName(p) == "" {
+		return true
+	}
+	return filepath.IsAbs(p)
+}
 
 // ErrFolderFilesChanged says files in the folder changed while the new path
 // was being checked, so the check no longer holds.
@@ -43,6 +61,11 @@ func (e *PathFileError) Error() string {
 func ChangeFolderPath(ctx context.Context, s *database.Store, id int64, newPath string, downloadPaths []string, by domain.Actor) (mediafiles.LibraryFolder, error) {
 	var lf mediafiles.LibraryFolder
 	if err := database.Get(ctx, s.Read(), "library_folders", id, &lf); err != nil {
+		return lf, err
+	}
+	oldPath := lf.Path
+	oldMarker, err := mediafiles.FolderMarker(ctx, s.Read(), id)
+	if err != nil {
 		return lf, err
 	}
 	if newPath == "" || !filepath.IsAbs(newPath) {
@@ -89,6 +112,11 @@ func ChangeFolderPath(ctx context.Context, s *database.Store, id int64, newPath 
 	})
 	if err != nil {
 		return lf, err
+	}
+	// A person chose this path, so the drive there now is the right one.
+	if !lf.LookOnly {
+		markDrive(ctx, s, lf, importer.MarkFolder)
+		importer.DropMarker(oldPath, oldMarker)
 	}
 	lf, _, err = RecheckFolder(ctx, s, id, downloadPaths, by, false)
 	return lf, err

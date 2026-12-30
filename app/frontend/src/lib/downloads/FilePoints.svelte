@@ -8,10 +8,17 @@
 	let { titleId, slotId }: { titleId: number; slotId: number } = $props();
 	let fp = $state<FilePointsView | null>(null);
 
+	// The callers' copy of the title is replaced on every live update, so this runs again each time: that is how an upgrade
+	// or changed Quality Rules reach the scores. Only another Slot empties them first; emptying them each time would make the
+	// file card shrink and grow back, moving everything under it.
+	let shown = '';
 	$effect(() => {
 		const url = `/titles/${titleId}/points?slot=${slotId}`;
-		fp = null;
-		void api.get<FilePointsView>(url).then((r) => (fp = r), () => (fp = null));
+		if (url !== shown) fp = null;
+		shown = url;
+		const ask = new AbortController();
+		void api.alone<FilePointsView>(url, ask.signal).then((r) => (fp = r), () => { if (!ask.signal.aborted) fp = null; });
+		return () => ask.abort();
 	});
 
 	const total = $derived(fp ? (fp.good_enough_points != null ? t('downloads.filePoints.ofNeed', { n: fp.points, need: fp.good_enough_points }) : t('mediafiles.release.points', { n: fp.points })) : '');
@@ -38,10 +45,10 @@
 	.fp { display: grid; gap: 6px; min-width: 0; }
 	.fp p { margin: 0; }
 	.fp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 13px/1.3 var(--font-ui); }
-	.fp-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--accent-soft); color: var(--accent-text); font: 700 11px/1 var(--font-ui); }
+	.fp-verdict { display: inline-flex; align-items: center; background: var(--accent-soft); color: var(--accent-text); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.fp-verdict.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-text); }
 	.fp-why { color: var(--text-muted); font: 500 12px/1.4 var(--font-ui); overflow-wrap: anywhere; }
 	.fp-traits { display: flex; flex-wrap: wrap; gap: 5px; }
-	.fp-trait { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 22px; padding: 0 8px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 600 11px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.fp-trait { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.fp-trait b { color: var(--text); font-variant-numeric: tabular-nums; }
 </style>

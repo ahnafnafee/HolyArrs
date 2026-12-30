@@ -31,7 +31,8 @@ func postRemove(t *testing.T, w *world, m *Manager, id int64, body string) *http
 }
 
 // The Downloader's refusal reaches the answer's client_note; a read-only
-// Downloader and a running import answer 409.
+// Downloader ends HolyArrs' record and leaves the job there (#2547); a
+// running import answers 409.
 func TestRemoveDoneRouteSaysClientNoteAndConflicts(t *testing.T) {
 	w, m, id, se := seededDownload(t, "qbittorrent", `{}`, Job{Detail: "uploading"})
 	m.Engine = func(domain.Downloader) (Engine, error) {
@@ -51,7 +52,7 @@ func TestRemoveDoneRouteSaysClientNoteAndConflicts(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Forget(w.download(t, id).DownloaderID)
-	if rec := postRemove(t, w, m, id, `{}`); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "read-only") {
+	if rec := postRemove(t, w, m, id, `{}`); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"state":"cleaned"`) {
 		t.Fatalf("read-only: %d %s", rec.Code, rec.Body.String())
 	}
 

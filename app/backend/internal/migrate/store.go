@@ -318,3 +318,10 @@ func libraryFolderPaths(ctx context.Context, st *database.Store) []string {
 	}
 	return out
 }
+
+// titleTMDB is the TMDB id a title here has, "" when it has none.
+func titleTMDB(ctx context.Context, db database.Querier, id int64) string {
+	var tmdb sql.NullString
+	_ = db.QueryRowContext(ctx, "SELECT json_extract(source_ids, '$.tmdb') FROM titles WHERE id = ?", id).Scan(&tmdb)
+	return tmdb.String
+}

@@ -52,4 +52,15 @@ describe('welcome qBittorrent sign-in way', () => {
 		expect(s.qbitWay).toBe('key');
 		expect(s.dlEditing).toBeNull();
 	});
+
+	it('offers all four HolyArrs Built-in kinds with default ports', () => {
+		const s = createWelcomeDownloader({ error: '', busy: false });
+		for (const kind of ['holyarrs-torrent', 'holyarrs-usenet', 'holyarrs-soulseek', 'holyarrs-direct'] as const) {
+			expect(s.dlKinds).toContain(kind);
+			expect(s.dlPorts[kind]).toBe('8090');
+			s.pickDl(kind);
+			expect(s.dl.kind).toBe(kind);
+			expect(s.dlUser).toBe(false);
+		}
+	});
 });

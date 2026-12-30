@@ -106,7 +106,7 @@
 	.nc-h { margin: 0; color: var(--text-muted); font: 600 12.5px/1.2 var(--font-ui); }
 	.nc-name { font: 600 15px/1.35 var(--font-ui); overflow-wrap: anywhere; }
 	.nc-tags, .nc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-	.nc-tag, .nc-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 700 11px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; }
+	.nc-tag, .nc-verdict { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.nc-verdict { border: 0; color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
 	.nc-verdict.ok { color: var(--ok-text); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 	.nc-verdict.fail { color: var(--fail-text); background: color-mix(in srgb, var(--fail) 12%, transparent); }

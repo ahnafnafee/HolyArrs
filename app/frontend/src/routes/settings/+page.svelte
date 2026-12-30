@@ -11,7 +11,7 @@
 	import { homeArt } from './(home)/art.svelte.ts';
 	import { cancelOpen, push, settingsNav, zoomBack, zoomOpen, clearFlight } from './(home)/zoom.ts';
 	import { partsNow, offPartName } from '#lib/mediafiles/index.ts';
-	import { settingsNow, groupState, stateWords, type GroupState } from '#lib/alerts/index.ts';
+	import { settingsNow, groupState, isBroken, stateWords, type GroupState } from '#lib/alerts/index.ts';
 	import { page } from '$app/state';
 	import { goto, preloadData } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
@@ -43,7 +43,7 @@
 	});
 	const answer = $derived(settingsNow.answer);
 
-	const tone = (s: GroupState) => (s === 'attention' ? 'fail' : s === 'unset' ? 'wait' : s === 'ok' ? 'ok' : '');
+	const tone = (s: GroupState, hrefs: string[]) => (isBroken(answer, hrefs) ? 'fail' : s === 'attention' || s === 'unset' ? 'wait' : s === 'ok' ? 'ok' : '');
 	// Cards that moved to their own Profile page, and Logs on Status.
 	const moved: Record<string, string> = { 'twofactor-me': '/settings/account', 'sessions-me': '/settings/account', 'alerts-me': '/settings/my-alerts' };
 	const link = (r: SettingEntry) => (r.href === '/settings/logs' ? to('/health') + '?tab=logs' : to(moved[r.anchor] ?? r.href) + (r.anchor ? `#${r.anchor}` : ''));
@@ -174,7 +174,7 @@
 							<h2 class="nm">{group.label}</h2>
 							<span class="pp" id="line-{group.id}">{group.line}</span>
 						</span>
-						{#if gs && (gs.state === 'attention' || gs.state === 'unset') && stateWords(gs)}<span class="chip {tone(gs.state)}" data-testid="group-status">{stateWords(gs)}</span>{/if}
+						{#if gs && (gs.state === 'attention' || gs.state === 'unset') && stateWords(gs)}<span class="chip {tone(gs.state, items.map((i) => i.href))}" data-testid="group-status">{stateWords(gs)}</span>{/if}
 						{#if ART[group.id]}<span class="art-hold"><GroupArt group={ART[group.id]} posters={homeArt.posters} /></span>{:else}<span class="art-icon" aria-hidden="true"><Icon name={group.icon} size={56} stroke={1.4} /></span>{/if}
 					</span>
 				</a>
@@ -187,7 +187,7 @@
 					<a href={to(groupPath(group.id))} data-testid="settings-list-item">
 						<Icon name={group.icon} size={20} />
 						<span class="li-txt"><strong>{group.label}</strong><span>{group.line}</span></span>
-						{#if gs && (gs.state === 'attention' || gs.state === 'unset') && stateWords(gs)}<span class="chip {tone(gs.state)}">{stateWords(gs)}</span>{/if}
+						{#if gs && (gs.state === 'attention' || gs.state === 'unset') && stateWords(gs)}<span class="chip {tone(gs.state, items.map((i) => i.href))}">{stateWords(gs)}</span>{/if}
 						<Icon name="chevronRight" size={16} />
 					</a>
 				</li>
@@ -242,6 +242,8 @@
 		transition: transform var(--dur-slow) var(--ease-out);
 		will-change: transform;
 	}
+	/* Nothing drawn behind the cards: the blur would show nothing, and without a graphics card it slows the page down. */
+	:global(html:not([data-pattern]):not(:has([data-poster-wall], [data-testid='theme-backdrop'], [data-testid='theme-particles'], [data-testid='own-particles']))) .sx-face { -webkit-backdrop-filter: none; backdrop-filter: none; }
 	/* The deeper shadow is its own layer that fades in: no shadow repaint on hover. */
 	.lift { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 2px 4px color-mix(in srgb, var(--shade, #000) 10%, transparent), 0 14px 32px color-mix(in srgb, var(--shade, #000) 20%, transparent); opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); pointer-events: none; }
 	.words { position: relative; z-index: 2; display: block; }
@@ -250,11 +252,11 @@
 	.sx-card[data-group='libraries'] .nm { font-size: 30px; letter-spacing: -0.022em; }
 	.chip { position: absolute; z-index: 2; top: 20px; right: 20px; }
 	/* Every width: words first, the drawing fills what is left under them, so text never sits on the animation.
-	   The title shrinks with the card to stay on one line. */
+	   The title shrinks with the card; one that is still too long takes a second line. */
 	.sx-face { display: flex; flex-direction: column; }
 	.art-hold { position: relative; flex: 1 1 0; min-height: 0; margin: 10px -24px -24px; }
 	.art-hold :global(.sx-art) { top: 0; }
-	.nm { white-space: nowrap; font-size: clamp(13px, 8.8cqi, 22px); }
+	.nm { overflow-wrap: anywhere; font-size: clamp(13px, 8.8cqi, 22px); }
 	.sx-card[data-group='libraries'] .nm { font-size: clamp(18px, 9cqi, 30px); }
 	.chip { position: static; align-self: flex-start; margin-top: 8px; }
 	.art-hold :global(.sx-art) { transition: transform 700ms var(--ease-out); }

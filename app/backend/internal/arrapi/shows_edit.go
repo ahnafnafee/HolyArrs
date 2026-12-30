@@ -20,6 +20,7 @@ import (
 type seriesIn struct {
 	ID               int64   `json:"id"`
 	TvdbID           int64   `json:"tvdbId"`
+	TmdbID           looseID `json:"tmdbId"`
 	Title            string  `json:"title"`
 	QualityProfileID looseID `json:"qualityProfileId"`
 	Seasons          []struct {
@@ -79,16 +80,20 @@ func (h *handler) addSeries(w http.ResponseWriter, r *http.Request) {
 // addOneSeries adds one show. A refusal the app can show comes back as a
 // failure; anything else as an error.
 func (h *handler) addOneSeries(ctx context.Context, in seriesIn, by domain.Actor) (int64, *failure, error) {
-	if in.TvdbID <= 0 {
-		return 0, &failure{PropertyName: "TvdbId", ErrorMessage: "send the show's TVDB id", AttemptedValue: in.TvdbID}, nil
+	idKey, prop, idVal, label := "tvdb", "TvdbId", in.TvdbID, "TVDB"
+	if idVal <= 0 && in.TmdbID > 0 {
+		idKey, prop, idVal, label = "tmdb", "TmdbId", int64(in.TmdbID), "TMDB"
+	}
+	if idVal <= 0 {
+		return 0, &failure{PropertyName: "TvdbId", ErrorMessage: "send the show's TVDB or TMDB id", AttemptedValue: in.TvdbID}, nil
 	}
 	if in.QualityProfileID < 0 {
 		return 0, &failure{PropertyName: "QualityProfileId", ErrorMessage: "send the Pick rules id as a number"}, nil
 	}
-	if id, err := library.ShowByIDs(ctx, h.Store.Read(), map[string]string{"tvdb": itoa(in.TvdbID)}); err != nil {
+	if id, err := library.ShowByIDs(ctx, h.Store.Read(), map[string]string{idKey: itoa(idVal)}); err != nil {
 		return 0, nil, err
 	} else if id != 0 {
-		return 0, &failure{PropertyName: "TvdbId", ErrorMessage: showAlreadyAdded, AttemptedValue: in.TvdbID, ErrorCode: "AlreadyInLibrary"}, nil
+		return 0, &failure{PropertyName: prop, ErrorMessage: showAlreadyAdded, AttemptedValue: idVal, ErrorCode: "AlreadyInLibrary"}, nil
 	}
 	folder, ok := h.folderByPath(ctx, in.RootFolderPath, int64(in.QualityProfileID))
 	if !ok {
@@ -123,15 +128,15 @@ func (h *handler) addOneSeries(ctx context.Context, in seriesIn, by domain.Actor
 			}
 		}
 	}
-	id, _, err := shows.New(h.Library).AddShow(ctx, "tvdb:"+itoa(in.TvdbID), opt, by)
+	id, _, err := shows.New(h.Library).AddShow(ctx, idKey+":"+itoa(idVal), opt, by)
 	var dup *shows.ShowAlreadyAddedError
 	switch {
 	case errors.As(err, &dup):
-		return 0, &failure{PropertyName: "TvdbId", ErrorMessage: showAlreadyAdded, AttemptedValue: in.TvdbID, ErrorCode: "AlreadyInLibrary"}, nil
+		return 0, &failure{PropertyName: prop, ErrorMessage: showAlreadyAdded, AttemptedValue: idVal, ErrorCode: "AlreadyInLibrary"}, nil
 	case errors.Is(err, shows.ErrShowNeverAdd):
-		return 0, &failure{PropertyName: "TvdbId", ErrorMessage: "this show is on HolyArrs' Never-add list", AttemptedValue: in.TvdbID}, nil
+		return 0, &failure{PropertyName: prop, ErrorMessage: "this show is on HolyArrs' Never-add list", AttemptedValue: idVal}, nil
 	case errors.Is(err, metadata.ErrShowNotFound), errors.Is(err, metadata.ErrNoTVDBKey):
-		return 0, &failure{PropertyName: "TvdbId", ErrorMessage: "no show with this TVDB id was found", AttemptedValue: in.TvdbID}, nil
+		return 0, &failure{PropertyName: prop, ErrorMessage: "no show with this " + label + " id was found", AttemptedValue: idVal}, nil
 	case err != nil:
 		if f, ok := addFailure(err, int64(in.QualityProfileID), in.RootFolderPath); ok {
 			return 0, &f, nil

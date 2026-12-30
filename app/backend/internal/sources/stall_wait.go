@@ -97,7 +97,7 @@ func (s *Searcher) keepLooking(ctx context.Context, slotIDs []int64, releaseID i
 		}
 		return nil
 	})
-	s.settleLost(ctx, err, releaseID, by)
+	s.settleLost(ctx, err, releaseID, slotIDs, by)
 	if err != nil {
 		return err
 	}

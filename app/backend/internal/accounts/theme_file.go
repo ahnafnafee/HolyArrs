@@ -77,9 +77,11 @@ type ThemeFile struct {
 	Version string `json:"version"`
 	// From is the theme pack a copy takes its pictures and videos from.
 	From string `json:"from,omitempty"`
-	// Description is the About text; Contact an https link or an email.
+	// Description is the About text; Contact an https link or an email;
+	// GitHub the maker's GitHub name, which their name links to.
 	Description string            `json:"description,omitempty"`
 	Contact     string            `json:"contact,omitempty"`
+	GitHub      string            `json:"github,omitempty"`
 	Light       map[string]string `json:"light,omitempty"`
 	Dark        map[string]string `json:"dark,omitempty"`
 	Type        themeType         `json:"type"`
@@ -240,6 +242,9 @@ func CheckTheme(b []byte) (ThemeFile, []ThemeNudge, error) {
 	}
 	if c, _ := raw["contact"].(string); themeContactRe.MatchString(c) {
 		t.Contact = string([]rune(c)[:min(len([]rune(c)), 200)])
+	}
+	if g, _ := raw["github"].(string); themeGitHubRe.MatchString(g) {
+		t.GitHub = g
 	}
 	var nudged []ThemeNudge
 	if m, ok := raw["light"].(map[string]any); ok {
@@ -497,6 +502,12 @@ func themeText(v any, max int) string {
 	return strings.TrimSpace(string(r))
 }
 
+// ThemeCredit cleans an author and description that came from outside a
+// theme file, by the same rules as the ones inside it.
+func ThemeCredit(author, description any) (string, string) {
+	return themeText(author, themeRules.AuthorMax), themeText(description, themeDescriptionMax)
+}
+
 func themePick(v any, list []string) string {
 	s, _ := v.(string)
 	for _, x := range list {
@@ -660,6 +671,9 @@ func loadBuiltIns() []ThemeFile {
 
 // themeDescriptionMax is the longest About text a theme may carry.
 const themeDescriptionMax = 300
+
+// themeGitHubRe is a GitHub name, never an address.
+var themeGitHubRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
 
 var themeContactRe = regexp.MustCompile(`^(https://\S+|[^\s@]+@[^\s@]+\.[^\s@]+)$`)
 

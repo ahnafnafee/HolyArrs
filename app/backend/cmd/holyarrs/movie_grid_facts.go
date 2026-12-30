@@ -46,10 +46,7 @@ type movieStatuses map[string]bool
 
 func (s movieStatuses) mark(slot mediafiles.MovieGridSlot) {
 	switch slot.State {
-	case "in_library":
-		s["have"] = true
 	case "better_wanted":
-		s["have"] = true
 		s["better"] = true
 	case "not_out_yet":
 		s["not_out_yet"] = true
@@ -58,6 +55,10 @@ func (s movieStatuses) mark(slot mediafiles.MovieGridSlot) {
 	}
 	if slot.FileState == "missing" {
 		s["file_missing"] = true
+		return
+	}
+	if slot.State == "in_library" || slot.State == "better_wanted" {
+		s["have"] = true
 	}
 }
 func (s movieStatuses) matches(key string) bool { return key == "" || key == "all" || s[key] }
@@ -170,21 +171,62 @@ func (m *movieRecord) number(key string) (float64, bool) {
 	return 0, false
 }
 
-func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieRecord) (map[int64]string, error) {
+func (m *movieRecord) markSlot(s mediafiles.MovieGridSlot, manage bool) {
+	if m.statuses == nil {
+		m.statuses = movieStatuses{}
+		m.folders = map[int64]movieStatuses{}
+	}
+	m.statuses.mark(s)
+	if manage {
+		if m.folders[s.FolderID] == nil {
+			m.folders[s.FolderID] = movieStatuses{}
+		}
+		m.folders[s.FolderID].mark(s)
+	}
+}
+
+func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieRecord, hasVisible, narrowed bool) (map[int64]string, error) {
 	ctx := r.Context()
 	db := a.s.Store.Reader(ctx)
 	all := q.Get("mode") == "facets"
 	selecting := q.Get("mode") == "ids"
 	sortKey := q.Get("sort")
 	manage := discover.SeesLibraryDetail(ctx)
-	ids := make(map[int64]*movieRecord, len(records))
-	for i := range records {
-		ids[records[i].ID] = &records[i]
-	}
 	who, signed := webserver.From(ctx)
 	names := map[int64]string{}
+	if !hasVisible {
+		return names, nil
+	}
+	if !manage {
+		q.Del("folder")
+		q.Del("codec")
+	}
+	if q.Get("requester") == "me" {
+		q.Set("requester", strconv.FormatInt(who.UserID, 10))
+	}
+	canWatchAnyone := !signed || routeUsable(r, "GET /api/v1/library/watched-by-anyone") && a.kidMax(r).Max == ""
+	if !canWatchAnyone || (q.Has("watched") && !mediaservers.WatchHistoryOn(ctx, db)) {
+		q.Del("watched")
+	}
 	if len(records) == 0 {
 		return names, nil
+	}
+	ids := make(map[int64]*movieRecord, len(records))
+	var idList []int64
+	if narrowed {
+		idList = make([]int64, len(records))
+	}
+	for i := range records {
+		ids[records[i].ID] = &records[i]
+		if narrowed {
+			idList[i] = records[i].ID
+		}
+	}
+	var slotSelection mediafiles.TitleSelection
+	kindSelection := mediafiles.SelectTitleKind("movie")
+	if narrowed {
+		slotSelection = mediafiles.SelectTitleIDList(idList)
+		kindSelection = slotSelection
 	}
 	if all || q.Has("series") || q.Get("group") == "series" {
 		sets, err := movies.ListCollections(ctx, db)
@@ -201,7 +243,7 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 		}
 	}
 	if all || selecting || sortKey == "status" || q.Has("folder") || q.Has("show") || q.Has("copies") || q.Has("resolution") || q.Has("length") || q.Get("kept") == "later" {
-		slots, err := mediafiles.MovieGridSlots(ctx, db)
+		slots, err := mediafiles.MovieGridSlots(ctx, db, slotSelection)
 		if err != nil {
 			return nil, err
 		}
@@ -223,20 +265,12 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 			if m == nil {
 				continue
 			}
-			if m.statuses == nil {
-				m.statuses = movieStatuses{}
+			m.markSlot(s, manage)
+			if m.resolutions == nil {
 				m.resolutions = map[int]bool{}
-				m.folders = map[int64]movieStatuses{}
 			}
 			if sortKey == "status" {
 				m.slots = append(m.slots, movieRankSlot{s, downloadStates[s.DownloadID]})
-			}
-			m.statuses.mark(s)
-			if manage {
-				if m.folders[s.FolderID] == nil {
-					m.folders[s.FolderID] = movieStatuses{}
-				}
-				m.folders[s.FolderID].mark(s)
 			}
 			if s.FileState == "present" {
 				if s.Resolution > 0 {
@@ -256,7 +290,7 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 					first[m.ID] = s.VersionID
 				}
 			}
-			extras, err := discover.MovieExtraCopies(ctx, db)
+			extras, err := discover.MovieExtraCopies(ctx, db, kindSelection)
 			if err != nil {
 				return nil, err
 			}
@@ -268,7 +302,7 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 		}
 	}
 	if manage && (all || selecting || q.Has("codec")) {
-		copies, err := mediafiles.TitleCopies(ctx, db, mediafiles.SelectTitleKind("movie"))
+		copies, err := mediafiles.TitleCopies(ctx, db, kindSelection)
 		if err != nil {
 			return nil, err
 		}
@@ -279,7 +313,7 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 		}
 	}
 	if manage && sortKey == "rules" {
-		rules, err := mediafiles.MovieGridRules(ctx, db)
+		rules, err := mediafiles.MovieGridRules(ctx, db, slotSelection)
 		if err != nil {
 			return nil, err
 		}
@@ -290,7 +324,7 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 		}
 	}
 	if sortKey == "size" {
-		sizes, err := mediafiles.MovieGridSizes(ctx, db)
+		sizes, err := mediafiles.MovieGridSizes(ctx, db, slotSelection)
 		if err != nil {
 			return nil, err
 		}
@@ -330,7 +364,7 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 		}
 	}
 	if manage && a.partIsOn(parts.Subtitles) && (all || q.Has("subs")) {
-		titles, err := subtitles.MissingTitles(ctx, db)
+		titles, err := subtitles.MissingTitlesFor(ctx, db, slotSelection)
 		if err != nil {
 			return nil, err
 		}
@@ -362,30 +396,16 @@ func (a *handlers) movieFacts(r *http.Request, q url.Values, records []movieReco
 			}
 		}
 	}
-	if all || q.Has("watched") {
-		if !signed || routeUsable(r, "GET /api/v1/library/watched-by-anyone") && a.kidMax(r).Max == "" {
-			w, err := mediaservers.WatchedByAnyone(ctx, db)
-			if err != nil {
-				return nil, err
-			}
-			if !w.Enabled {
-				q.Del("watched")
-			}
-			for _, id := range w.Titles {
-				if m := ids[id]; m != nil {
-					m.watched = true
-				}
-			}
-		} else {
-			q.Del("watched")
+	if canWatchAnyone && (all || q.Has("watched")) {
+		w, err := mediaservers.WatchedByAnyone(ctx, db)
+		if err != nil {
+			return nil, err
 		}
-	}
-	if !manage {
-		q.Del("folder")
-		q.Del("codec")
-	}
-	if q.Get("requester") == "me" {
-		q.Set("requester", strconv.FormatInt(who.UserID, 10))
+		for _, id := range w.Titles {
+			if m := ids[id]; m != nil {
+				m.watched = true
+			}
+		}
 	}
 	return names, nil
 }

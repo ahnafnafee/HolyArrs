@@ -26,33 +26,13 @@ func Stranded(ctx context.Context, st *database.Store) (n int, text string, err 
 	if err != nil {
 		return 0, "", err
 	}
-	titles, err := database.Select[mediafiles.Title](ctx, db, "titles", "state = 'active' AND keep_up_to_date = 1")
-	if err != nil || len(titles) == 0 {
-		return 0, "", err
-	}
-	versions, err := database.Select[mediafiles.Version](ctx, db, "versions", "keep_up_to_date = 1")
-	if err != nil {
-		return 0, "", err
-	}
-	rules, err := database.Select[mediafiles.PickRules](ctx, db, "pick_rules", "1=1")
-	if err != nil {
-		return 0, "", err
-	}
-	folder, err := mediafiles.FolderSourceTags(ctx, db, 0)
-	if err != nil {
-		return 0, "", err
-	}
-	ruleTags := make(map[int64][]string, len(rules))
-	for _, pr := range rules {
-		ruleTags[pr.ID] = pr.Body.Tags
-	}
-	copies := map[int64][]mediafiles.Version{}
-	for _, v := range versions {
-		copies[v.TitleID] = append(copies[v.TitleID], v)
-	}
 	// The Sources an automatic search may ask for each kind, and the tags of
 	// every Source of the kind (copyOf reads those for a folder's tags).
+	// Worked out first: a kind no Source searches for on its own is never
+	// counted, so its titles are not read at all (on a big library with no
+	// such Source, that skips every title, copy and folder tag).
 	usable, kinds := map[string][]domain.Source{}, map[string][][]string{}
+	searched := []any{}
 	for _, kind := range []string{"movie", "show", "artist"} {
 		kinds[kind] = kindTags(srcs, kind)
 		for _, src := range srcs {
@@ -60,13 +40,35 @@ func Stranded(ctx context.Context, st *database.Store) (n int, text string, err 
 				usable[kind] = append(usable[kind], src)
 			}
 		}
+		if len(usable[kind]) > 0 {
+			searched = append(searched, kind)
+		}
+	}
+	if len(searched) == 0 {
+		return 0, "", nil
+	}
+	titles, err := mediafiles.ListStrandedTitles(ctx, db, searched)
+	if err != nil || len(titles) == 0 {
+		return 0, "", err
+	}
+	copies, err := mediafiles.ListStrandedCopies(ctx, db)
+	if err != nil {
+		return 0, "", err
+	}
+	ruleTags, err := mediafiles.ListStrandedRuleTags(ctx, db)
+	if err != nil {
+		return 0, "", err
+	}
+	folder, err := mediafiles.FolderSourceTags(ctx, db, 0)
+	if err != nil {
+		return 0, "", err
 	}
 	for _, ti := range titles {
 		asks := usable[ti.Kind]
 		if len(asks) == 0 {
 			continue
 		}
-		stuck := slices.ContainsFunc(copies[ti.ID], func(v mediafiles.Version) bool {
+		stuck := slices.ContainsFunc(copies[ti.ID], func(v mediafiles.StrandedCopy) bool {
 			cp := copyOf(ti.Tags, folder[ti.ID][v.ID], kinds[ti.Kind])
 			rt := ruleTags[v.PickRulesID]
 			return !slices.ContainsFunc(asks, func(src domain.Source) bool {

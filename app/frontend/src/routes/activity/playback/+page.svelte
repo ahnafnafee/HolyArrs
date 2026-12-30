@@ -12,6 +12,7 @@
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 
 	const owner = $derived(session.s.role === 'owner');
+	const viewer = $derived(owner || session.s.role === 'admin');
 	// With more than one server the page opens on all of them together.
 	const choices = $derived([
 		...(playbackSources.servers.length > 1 ? [{ id: 'all' as const, name: t('settings.mediaServers.playback.allServers') }] : []),
@@ -38,7 +39,7 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if owner}
+	{#if viewer}
 		{#if playbackSources.error && !selected}
 			<LoadError hasData={false} message={playbackSources.error} onretry={refreshPlaybackSources} />
 		{:else}

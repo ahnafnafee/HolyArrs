@@ -21,3 +21,11 @@ export function boxWidth(node: Element, set: (width: number) => void) {
 		}
 	};
 }
+
+/** The page's content width before anything is measured, so the first frame is already laid out for this screen and nothing jumps when the measured width arrives. */
+export function startWidth(folded = false): number {
+	if (typeof window === 'undefined') return 1000;
+	const w = document.documentElement.clientWidth;
+	const sidebar = w >= 1120 && !folded ? 260 : w >= 768 ? 72 : 0;
+	return Math.round(w - sidebar - 2 * Math.min(40, Math.max(16, w * 0.03)));
+}

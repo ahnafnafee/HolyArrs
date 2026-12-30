@@ -1,6 +1,7 @@
 // New & Popular > Music: the answer and the notes over its hero and rows.
 import type { MusicCardData, MusicRowData } from './music-trending.ts';
 import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+import { serverWords } from '#lib/core/i18n/server-words.ts';
 
 /** explicit: explicit lyrics (the "E" mark). track: a Fresh tracks song, whose card asks for its album. */
 export type NewMusicCard = MusicCardData & { badge?: string; following?: boolean; explicit?: boolean; track?: string };
@@ -46,8 +47,8 @@ export function heroNote(c: NewMusicCard, now = new Date()): string {
 export function eyebrow(c: NewMusicCard, now = new Date()): string {
 	const d = c.date ? daysAgo(c.date, now) : null;
 	if (d !== null && d < 0 && d >= -6) return t('music.out2', { day: new Date(`${c.date}T00:00:00Z`).toLocaleDateString(appLocale(), { weekday: 'long', timeZone: 'UTC' }) });
-	if (isNewRelease(c.date, now)) return c.badge?.startsWith('New') ? c.badge : t('music.newAlbum2');
-	if (c.kicker && !/^new\b/i.test(c.kicker)) return c.kicker;
+	if (isNewRelease(c.date, now)) return c.badge?.startsWith('New') ? serverWords(c.badge) : t('music.newAlbum2');
+	if (c.kicker && !/^new\b/i.test(c.kicker)) return serverWords(c.kicker);
 	return t('music.popularNow');
 }
 
@@ -59,7 +60,7 @@ export function rowNote(row: Pick<MusicRowData, 'type'>, c: NewMusicCard, now = 
 	}
 	const d = c.date ? daysAgo(c.date, now) : null;
 	const when = d === null || !c.date ? '' : d <= 0 ? t('music.today2') : d === 1 ? t('music.yesterday') : d <= NEW_DAYS ? t('music.daysAgo', { n: d }) : d <= 365 ? shortDate(c.date) : c.date.slice(0, 4);
-	return [c.artist, row.type === 'np_music_climbing' ? (c.note ?? '') : when].filter(Boolean).join(' · ');
+	return [c.artist, row.type === 'np_music_climbing' ? (serverWords(c.note) ?? '') : when].filter(Boolean).join(' · ');
 }
 
 function daysAgo(date: string, now: Date): number | null {

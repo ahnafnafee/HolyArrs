@@ -170,6 +170,8 @@
 		f.id = `${slug}-${Math.random().toString(36).slice(2, 8)}`;
 		f.name = name.trim().slice(0, NAME_MAX);
 		f.author = '';
+		delete f.github;
+		delete f.contact;
 		f.version = '1.0.0';
 		if (desc.trim()) f.description = desc.trim().slice(0, DESC_MAX);
 		else delete f.description;

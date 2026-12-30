@@ -45,3 +45,43 @@ func TestRenameFolderIndexFindsTheSameSubtitles(t *testing.T) {
 		t.Errorf("missing folder: %v", got)
 	}
 }
+
+func TestCheckRenamePathsUsesCachedListings(t *testing.T) {
+	root := t.TempDir()
+	from := filepath.Join(root, "a.mkv")
+	taken := filepath.Join(root, "taken.mkv")
+	broken := filepath.Join(root, "broken.mkv")
+	nonASCII := filepath.Join(root, "Amélie.mkv")
+	for _, p := range []string{from, taken, nonASCII} {
+		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(root, "nowhere.mkv"), broken); err != nil {
+		t.Skip(err)
+	}
+
+	var rows planRows
+	cases := []struct {
+		name string
+		from string
+		to   string
+		want string
+	}{
+		{name: "ok_new_target", from: "a.mkv", to: "b.mkv", want: ""},
+		{name: "missing_source", from: "missing.mkv", to: "b.mkv", want: "the file is not on disk"},
+		{name: "target_exists", from: "a.mkv", to: "taken.mkv", want: "a file named taken.mkv is already there"},
+		{name: "broken_symlink", from: "broken.mkv", to: "b.mkv", want: "the file is not on disk"},
+		{name: "non_ascii_source", from: "Amélie.mkv", to: "b.mkv", want: ""},
+		{name: "same_file_case_check", from: "a.mkv", to: "a.mkv", want: ""},
+		{name: "missing_target_dir", from: "a.mkv", to: "newdir/b.mkv", want: ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := rows.checkRenamePaths(root, tc.from, tc.to)
+			if got != tc.want {
+				t.Fatalf("checkRenamePaths(%q, %q) = %q, want %q", tc.from, tc.to, got, tc.want)
+			}
+		})
+	}
+}

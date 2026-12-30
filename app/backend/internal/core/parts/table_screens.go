@@ -160,6 +160,7 @@ var jobOwners = map[string]Owner{
 	"search_missing":     Media,
 	"feed_check":         Media,
 	"grab_held":          Media,
+	"send_group":         Media,
 	"sync_outside_lists": Media,
 	"rename_files":       Media,
 	"clean_holding":      Media,

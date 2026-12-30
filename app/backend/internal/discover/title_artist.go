@@ -24,6 +24,7 @@ type ArtistInfo struct {
 	Included        int        `json:"included"` // albums the kinds include
 	Tracks          int        `json:"tracks"`
 	InLibrary       int        `json:"in_library"`
+	FileMissing     int        `json:"file_missing,omitempty"` // tracks whose file is recorded as missing
 	Missing         int        `json:"missing"`
 	NotOutYet       int        `json:"not_out_yet"`
 	BetterWanted    int        `json:"better_wanted"`
@@ -44,6 +45,6 @@ func (h *ViewHandlers) artistInfo(ctx context.Context, t mediafiles.Title) (*Art
 	return &ArtistInfo{MBID: t.SourceIDs["musicbrainz"], Type: strOr(t.ArtistType), Disambiguation: strOr(t.Disambiguation), Status: t.Status,
 		AlbumChoice: strOr(t.AlbumChoice), NewAlbums: library.NewAlbumsOf(t.NewPartsPolicy), AlbumTypes: music.ListOr(t.MusicTypes),
 		SecondaryTypes: music.ListOr(t.MusicSecondary), ReleaseStatuses: music.ListOr(t.MusicStatuses), Albums: n.Albums, Included: n.Included,
-		Tracks: n.Tracks, InLibrary: n.InLibrary, Missing: n.Missing, NotOutYet: n.NotOutYet, BetterWanted: n.BetterWanted,
+		Tracks: n.Tracks, InLibrary: n.InLibrary, FileMissing: n.FileMissing, Missing: n.Missing, NotOutYet: n.NotOutYet, BetterWanted: n.BetterWanted,
 		Downloading: n.Downloading, Failed: n.Failed, NextRelease: n.NextRelease, LastRelease: n.LastRelease}, nil
 }

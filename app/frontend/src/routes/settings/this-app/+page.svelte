@@ -222,7 +222,7 @@
 						{#each storage.app as p (p.name)}
 							<li data-testid="storage-path">
 								<span class="grow small">
-									<b>{p.name}</b>{#if p.bytes} <span class="xs muted">· {bytes(p.bytes)}</span>{/if}
+									<b>{p.name}</b>{#if p.bytes}{' '}<span class="xs muted">· {bytes(p.bytes)}</span>{/if}
 									<br /><code class="xs">{p.path}</code>
 								</span>
 								<span class="xs muted">{freeWords(p.free_bytes)}</span>
@@ -273,7 +273,7 @@
 						{#each storage.app as p (p.name)}
 							<li data-testid="storage-path">
 								<span class="grow small">
-									<b>{p.name}</b>{#if p.bytes} <span class="xs muted">· {bytes(p.bytes)}</span>{/if}
+									<b>{p.name}</b>{#if p.bytes}{' '}<span class="xs muted">· {bytes(p.bytes)}</span>{/if}
 									<br /><code class="xs">{p.path}</code>
 								</span>
 								<span class="xs muted">{freeWords(p.free_bytes)}</span>

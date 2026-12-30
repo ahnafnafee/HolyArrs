@@ -93,7 +93,7 @@
 	let showOnly = $state<'all' | 'installed'>('all');
 	let chip = $state('all');
 	let picked = $state<Record<string, string>>({});
-	let vw = $state(1200);
+	let vw = $state(typeof window === 'undefined' ? 1200 : window.innerWidth);
 	let width = $state(1200);
 	const phone = $derived(width < 640);
 	let refreshing = $state(false);
@@ -199,7 +199,7 @@
 				{@const now = picked[d.id] ?? 'all'}
 				{#if d.seg}
 					{@const opts = [{ id: 'all', label: t('plugins.tabAll') } as (typeof d.options)[number], ...d.options]}
-					<span class="drop seg-drop"><span class="dlabel" aria-hidden="true">{d.label}</span><span class="seg ui-seg" role="group" aria-label={d.label}>{#each opts as o (o.id)}<button type="button" class:on={now === o.id} class:ic={o.icon || o.flag || o.path || o.sq} title={o.label} aria-label={o.label} aria-pressed={now === o.id} onclick={() => (picked = { ...picked, [d.id]: o.id })}>{#if o.icon}<Icon name={o.icon} size={15} />{:else if o.flag}<svg class="sflag" viewBox="0 0 30 20" aria-hidden="true">{@html o.flag}</svg>{:else if o.path}<svg class="spath" viewBox="0 0 24 24" aria-hidden="true">{@html o.path}</svg>{:else if o.sq}<span class="ssq {o.sq}" aria-hidden="true"></span>{/if}<span class="slabel">{o.label}</span></button>{/each}</span><span class="pick seg-pick"><select aria-label={d.label} value={now} onchange={(e) => (picked = { ...picked, [d.id]: e.currentTarget.value })}>{#each [{ id: 'all', label: t('plugins.tabAll') }, ...d.options] as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></span></span>
+					<span class="drop seg-drop"><span class="dlabel" aria-hidden="true">{d.label}</span><span class="seg addon-seg" role="group" aria-label={d.label}>{#each opts as o (o.id)}<button type="button" class:on={now === o.id} class:ic={o.icon || o.flag || o.path || o.sq} title={o.label} aria-label={o.label} aria-pressed={now === o.id} onclick={() => (picked = { ...picked, [d.id]: o.id })}>{#if o.icon}<Icon name={o.icon} size={15} />{:else if o.flag}<svg class="sflag" viewBox="0 0 30 20" aria-hidden="true">{@html o.flag}</svg>{:else if o.path}<svg class="spath" viewBox="0 0 24 24" aria-hidden="true">{@html o.path}</svg>{:else if o.sq}<span class="ssq {o.sq}" aria-hidden="true"></span>{/if}<span class="slabel">{o.label}</span></button>{/each}</span><span class="pick seg-pick"><select aria-label={d.label} value={now} onchange={(e) => (picked = { ...picked, [d.id]: e.currentTarget.value })}>{#each [{ id: 'all', label: t('plugins.tabAll') }, ...d.options] as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></span></span>
 				{:else}
 				<span class="drop"><span class="dlabel" aria-hidden="true">{d.label}</span><Menu label={d.label} variant="button" align="start" width={200} text={[{ id: 'all', label: t('plugins.tabAll') }, ...d.options].find((o) => o.id === now)?.label} items={[{ id: 'all', label: t('plugins.tabAll') }, ...d.options].map((o) => ({ label: o.label, checked: now === o.id, onselect: () => (picked = { ...picked, [d.id]: o.id }) }))} /></span>
 				{/if}
@@ -223,7 +223,7 @@
 	{#if sel}
 		<div class="win" data-testid="{testid}-detail" data-id={sel.key}>
 			{@render mark(sel, 64)}
-			<div class="who"><h2 dir="auto">{@render own(sel)}</h2><p class="small muted">{sel.about}</p></div>
+			<div class="who"><h2 dir="auto">{@render own(sel)}</h2><p class="small muted">{sel.about}</p>{#if sel.note}<p class="small">{sel.note}</p>{/if}</div>
 			<dl>
 				{#if sel.group}<div><dt>{groupLabel}</dt><dd>{sel.group}</dd></div>{/if}
 				{#if sel.fact}<div><dt>{factLabel}</dt><dd>{sel.fact}</dd></div>{/if}

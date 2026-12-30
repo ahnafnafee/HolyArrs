@@ -6,7 +6,7 @@
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 		import { MusicGenreTiles } from '#lib/music/index.ts';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { CATALOG_COUNTRIES, CATALOG_LANGS, MAX_LANG, cyclePick, emptyFilter, type CatalogFilter, type CatalogSort } from './catalog.ts';
 	import { countryName, langName } from './title-words.ts';
 	import { genreTilesFor, loadBrowseArt } from './genre-art.svelte.ts';
@@ -37,7 +37,7 @@
 	const countries = $derived([...new Set([...CATALOG_COUNTRIES, ...(draft.origin ? [draft.origin] : [])])].map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name)));
 	// Sort cards (S2): a hint line under each name.
 	const sortCards = $derived(
-		sorts.map((s, i) => ({ ...s, icon: (['people', 'star', 'clock'] as IconName[])[i], hint: ['What people watch most right now', 'Highest rated by viewers first', 'Latest releases first'][i] }))
+		sorts.map((s, i) => ({ ...s, icon: (['people', 'star', 'clock'] as IconName[])[i], hint: [t('discover.catalog.hintPopular'), t('discover.catalog.hintScore'), t('discover.catalog.hintNewest')][i] }))
 	);
 	// Released (R4): Any / Out now / Upcoming, then decades and years. Dates are plain YYYY-MM-DD.
 	const pad = (n: number) => String(n).padStart(2, '0');
@@ -45,17 +45,17 @@
 	const today = `${nowDate.getFullYear()}-${pad(nowDate.getMonth() + 1)}-${pad(nowDate.getDate())}`;
 	const thisYear = nowDate.getFullYear();
 	const status = $derived(draft.from === today ? 'upcoming' : draft.to === today ? 'out' : 'any');
-	const statuses = [{ value: 'any', label: 'Any' }, { value: 'out', label: 'Out now' }, { value: 'upcoming', label: 'Upcoming' }];
+	const statuses = $derived([{ value: 'any', label: t('discover.catalog.any') }, { value: 'out', label: t('home.outNow') }, { value: 'upcoming', label: t('mediafiles.filter.upcoming') }]);
 	function setStatus(v: string) {
 		if (draft.from === today) draft.from = '';
 		if (draft.to === today) draft.to = '';
 		if (v === 'out') draft.to = today;
 		if (v === 'upcoming') draft.from = today;
 	}
-	const decades = [
-		...[2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950].map((y) => ({ label: `${y}s`, from: `${y}-01-01`, to: `${y + 9}-12-31` })),
-		{ label: 'Older', from: '', to: '1949-12-31' }
-	];
+	const decades = $derived([
+		...[2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950].map((y) => ({ label: t('ui.people.decade', { decade: y }), from: `${y}-01-01`, to: `${y + 9}-12-31` })),
+		{ label: t('discover.catalog.older'), from: '', to: '1949-12-31' }
+	]);
 	const decadeOn = $derived(decades.map((d) => !!(draft.from || draft.to) && status === 'any' && (draft.from || '0000') <= (d.from || '0000') && (draft.to || '9999') >= d.to));
 	function decade(i: number) {
 		const on = decadeOn.map((v, j) => (j === i ? !v : v));
@@ -95,7 +95,7 @@
 	const voteAt = $derived(Math.max(0, VOTE_STEPS.findLastIndex((n) => n <= draft.votes)));
 	const fmtScore = (n: number) => (n >= 10 ? '10' : n.toFixed(1));
 	const half = (n: number) => Math.min(10, Math.max(0, Math.round(n * 2) / 2));
-	const scoreRange = $derived(draft.min <= 0 && draft.max >= 10 ? 'Any score' : `${fmtScore(draft.min)} – ${fmtScore(draft.max)}`);
+	const scoreRange = $derived(draft.min <= 0 && draft.max >= 10 ? t('discover.catalog.anyScore') : `${fmtScore(draft.min)} – ${fmtScore(draft.max)}`);
 	function stepFrom(by: number) { draft.min = Math.min(half(draft.min + by), draft.max); }
 	function stepTo(by: number) { draft.max = Math.max(half(draft.max + by), draft.min); }
 	const tiles = $derived(genreTilesFor(artType, genres));
@@ -118,20 +118,22 @@
 	}
 
 	const sortName = $derived(sorts.find((s) => s.value === draft.sort)?.label ?? '');
-	const genreNote = $derived([draft.with.length ? `${draft.with.length} on` : '', draft.without.length ? `${draft.without.length} hidden` : ''].filter(Boolean).join(', '));
+	// The line around the sort's name, which stands out in it.
+	const showing = $derived(t('discover.catalog.showingFirst', { sort: '\n' }).split('\n'));
+	const genreNote = $derived([draft.with.length ? t('discover.catalog.nOn', { n: draft.with.length }) : '', draft.without.length ? t('discover.catalog.nHidden', { n: draft.without.length }) : ''].filter(Boolean).join(', '));
 	const releasedNote = $derived(draft.from || draft.to ? `${draft.from.slice(0, 4) || '…'} – ${draft.to.slice(0, 4) || '…'}` : '');
-	const scoreNote = $derived([draft.min > 0 && draft.max < 10 ? `${draft.min}–${draft.max}` : draft.min > 0 ? `${draft.min}+` : draft.max < 10 ? `Up to ${draft.max}` : '', draft.votes > 0 ? `${draft.votes.toLocaleString()}+ votes` : ''].filter(Boolean).join(' · '));
+	const scoreNote = $derived([draft.min > 0 && draft.max < 10 ? `${draft.min}–${draft.max}` : draft.min > 0 ? `${draft.min}+` : draft.max < 10 ? t('discover.catalog.upTo', { max: draft.max }) : '', draft.votes > 0 ? t('discover.catalog.nVotes', { n: draft.votes.toLocaleString(appLocale()) }) : ''].filter(Boolean).join(' · '));
 	const scoreOn = $derived(!!scoreNote || draft.rated);
-	const scoreRail = $derived(scoreNote || 'Any');
-	const languageNote = $derived([draft.lang.length ? `${draft.lang.length} on` : '', draft.nolang.length ? `${draft.nolang.length} hidden` : '', draft.origin ? countryName(draft.origin) : ''].filter(Boolean).join(', '));
+	const scoreRail = $derived(scoreNote || t('discover.catalog.any'));
+	const languageNote = $derived([draft.lang.length ? t('discover.catalog.nOn', { n: draft.lang.length }) : '', draft.nolang.length ? t('discover.catalog.nHidden', { n: draft.nolang.length }) : '', draft.origin ? countryName(draft.origin) : ''].filter(Boolean).join(', '));
 	const rail = $derived(
 		music ? ([{ id: 'genres', icon: 'list', label: t('discover.explore.genres'), note: '', on: false }] as { id: Section; icon: IconName; label: string; note: string; on: boolean }[]) : [
-			{ id: 'sort', icon: 'sliders', label: 'Sort', note: sortName, on: draft.sort !== 'popular' },
+			{ id: 'sort', icon: 'sliders', label: t('mediafiles.sortFilter.sort'), note: sortName, on: draft.sort !== 'popular' },
 			...(services > 0 ? [{ id: 'where', icon: 'tv', label: t('discover.catalog.whereToWatch'), note: draft.mine ? t('discover.catalog.onMyServices') : '', on: draft.mine }] : []),
 			{ id: 'genres', icon: 'list', label: t('discover.explore.genres'), note: genreNote, on: !!genreNote },
 			{ id: 'released', icon: 'calendar', label: t('discover.catalog.released'), note: releasedNote, on: !!releasedNote },
-			{ id: 'score', icon: 'star', label: 'Score', note: scoreRail, on: scoreOn },
-			{ id: 'language', icon: 'globe', label: 'Language', note: languageNote, on: !!languageNote }
+			{ id: 'score', icon: 'star', label: t('mediafiles.sort.score'), note: scoreRail, on: scoreOn },
+			{ id: 'language', icon: 'globe', label: t('accounts.language.label'), note: languageNote, on: !!languageNote }
 		].filter((r) => !sections || sections.includes(r.id)) as { id: Section; icon: IconName; label: string; note: string; on: boolean }[]
 	);
 
@@ -178,7 +180,7 @@
 							</button>
 						{/each}
 					</div>
-					<p class="pv">Showing <strong>{sortName.toLowerCase()}</strong> first</p>
+					<p class="pv">{showing[0]}<strong>{sortName.toLocaleLowerCase(appLocale())}</strong>{showing[1]}</p>
 				{:else if section === 'where'}
 					<h3>{t('discover.catalog.whereToWatch')}</h3>
 					<div class="chips"><Chip icon="tv" label={t('discover.catalog.onMyServices')} selected={draft.mine} onclick={() => (draft.mine = !draft.mine)} /></div>
@@ -193,57 +195,57 @@
 				{:else if section === 'released'}
 					<div class="ph"><h3>{t('discover.catalog.released')}</h3>{#if releasedNote}<em>{releasedNote}</em>{/if}</div>
 					{#if !lean}<div>
-						<span class="cap">Status</span>
-						<div class="seg" role="radiogroup" aria-label="Status" data-testid="catalog-status">
+						<span class="cap">{t('discover.titlePage.status')}</span>
+						<div class="seg" role="radiogroup" aria-label={t('discover.titlePage.status')} data-testid="catalog-status">
 							{#each statuses as st (st.value)}<button type="button" role="radio" aria-checked={status === st.value} class:on={status === st.value} onclick={() => setStatus(st.value)}>{st.label}</button>{/each}
 						</div>
 					</div>{/if}
 					<div>
-						<span class="cap">Decades</span>
+						<span class="cap">{t('discover.catalog.decades')}</span>
 						<div class="chips">{#each decades as d, i (d.label)}<Chip label={d.label} selected={decadeOn[i]} onclick={() => decade(i)} />{/each}</div>
 					</div>
 					<div class="fy">
-						{#each [['from', t('discover.catalog.from')], ['to', t('discover.catalog.to')]] as [w, cap], k (w)}
+						{#each [['from', t('discover.catalog.from'), 'fromYear'], ['to', t('discover.catalog.to'), 'toYear']] as [w, cap, year_], k (w)}
 							{#if k}<span class="dash" aria-hidden="true">–</span>{/if}
 							<div class="yc">
 								<span class="cap">{cap}</span>
 								<div class="st">
-									<button type="button" aria-label="{cap} year, earlier" onclick={() => step(w as 'from' | 'to', -1)}>−</button>
-									<input type="number" inputmode="numeric" min="1900" max={thisYear + 5} placeholder="Any" aria-label="{cap} year" value={yearOf(draft[w as 'from' | 'to'])} onchange={(e) => year(w as 'from' | 'to', e.currentTarget.value)} />
-									<button type="button" aria-label="{cap} year, later" onclick={() => step(w as 'from' | 'to', 1)}>+</button>
+									<button type="button" aria-label={t(`discover.catalog.${year_}Earlier`)} onclick={() => step(w as 'from' | 'to', -1)}>−</button>
+									<input type="number" inputmode="numeric" min="1900" class:long={t('discover.catalog.any').length > 5} max={thisYear + 5} placeholder={t('discover.catalog.any')} aria-label={t(`discover.catalog.${year_}`)} value={yearOf(draft[w as 'from' | 'to'])} onchange={(e) => year(w as 'from' | 'to', e.currentTarget.value)} />
+									<button type="button" aria-label={t(`discover.catalog.${year_}Later`)} onclick={() => step(w as 'from' | 'to', 1)}>+</button>
 								</div>
 							</div>
 						{/each}
 					</div>
 				{:else if section === 'score'}
 					{#if !lean}<div class="tg">
-						<div>Hide titles with no score<em>Skip titles nobody has rated yet</em></div>
-						<button type="button" class="sw" class:on={draft.rated} role="switch" aria-checked={draft.rated} aria-label="Hide titles with no score" data-testid="catalog-rated" onclick={() => (draft.rated = !draft.rated)}></button>
+						<div>{t('discover.catalog.hideNoScore')}<em>{t('discover.catalog.hideNoScoreHint')}</em></div>
+						<button type="button" class="sw" class:on={draft.rated} role="switch" aria-checked={draft.rated} aria-label={t('discover.catalog.hideNoScore')} data-testid="catalog-rated" onclick={() => (draft.rated = !draft.rated)}></button>
 					</div>{/if}
 					<div class="sc">
-						<div><h4>Score</h4><div class="src">Score from TMDB users, out of 10</div></div>
-						<div class="val"><strong>{scoreRange}</strong><span>score range</span></div>
+						<div><h4>{t('mediafiles.sort.score')}</h4><div class="src">{t('discover.catalog.scoreHint')}</div></div>
+						<div class="val"><strong>{scoreRange}</strong><span>{t('discover.catalog.scoreRangeWord')}</span></div>
 						<div class="srow" data-testid="catalog-score-range">
-							<div class="stp"><button type="button" aria-label="From score, lower" onclick={() => stepFrom(-0.5)}>−</button><div><small>From</small><strong data-testid="catalog-from">{fmtScore(draft.min)}</strong></div><button type="button" aria-label="From score, higher" onclick={() => stepFrom(0.5)}>+</button></div>
-							<div class="stp"><button type="button" aria-label="To score, lower" onclick={() => stepTo(-0.5)}>−</button><div><small>To</small><strong data-testid="catalog-to">{fmtScore(draft.max)}</strong></div><button type="button" aria-label="To score, higher" onclick={() => stepTo(0.5)}>+</button></div>
+							<div class="stp"><button type="button" aria-label={t('discover.catalog.fromLower')} onclick={() => stepFrom(-0.5)}>−</button><div><small>{t('discover.catalog.from')}</small><strong data-testid="catalog-from">{fmtScore(draft.min)}</strong></div><button type="button" aria-label={t('discover.catalog.fromHigher')} onclick={() => stepFrom(0.5)}>+</button></div>
+							<div class="stp"><button type="button" aria-label={t('discover.catalog.toLower')} onclick={() => stepTo(-0.5)}>−</button><div><small>{t('discover.catalog.to')}</small><strong data-testid="catalog-to">{fmtScore(draft.max)}</strong></div><button type="button" aria-label={t('discover.catalog.toHigher')} onclick={() => stepTo(0.5)}>+</button></div>
 						</div>
-						<div class="cw" role="group" aria-label="Minimum score" data-testid="catalog-score">
-							{#each quick as n (n)}<button type="button" class="c" class:on={draft.min === n} aria-pressed={draft.min === n} onclick={() => lowest(n)}>{n === 0 ? 'Any' : `${n}+`}</button>{/each}
+						<div class="cw" role="group" aria-label={t('discover.catalog.minScore')} data-testid="catalog-score">
+							{#each quick as n (n)}<button type="button" class="c" class:on={draft.min === n} aria-pressed={draft.min === n} onclick={() => lowest(n)}>{n === 0 ? t('discover.catalog.any') : `${n}+`}</button>{/each}
 						</div>
 					</div>
 					{#if !lean}<div class="sc">
-						<div><h4>Minimum voters</h4><div class="src">How many people rated it</div></div>
-						<div class="val"><strong data-testid="catalog-votes-value">{draft.votes === 0 ? 'Any' : `${VOTE_STEPS[voteAt].toLocaleString()}+`}</strong><span>votes</span></div>
+						<div><h4>{t('discover.catalog.minVoters')}</h4><div class="src">{t('discover.catalog.minVotersHint')}</div></div>
+						<div class="val"><strong data-testid="catalog-votes-value">{draft.votes === 0 ? t('discover.catalog.any') : `${VOTE_STEPS[voteAt].toLocaleString(appLocale())}+`}</strong>{#if draft.votes > 0}<span>{t('discover.catalog.votes')}</span>{/if}</div>
 						<div class="rg" data-testid="catalog-votes">
 							<div class="tr"></div><div class="fl" style="width:{voteAt * 25}%"></div><div class="th" style="left:{voteAt * 25}%"></div>
-							<input type="range" min="0" max={VOTE_STEPS.length - 1} step="1" value={voteAt} aria-label="Minimum votes" aria-valuetext={draft.votes === 0 ? 'Any number of votes' : `${VOTE_STEPS[voteAt].toLocaleString()} or more votes`} oninput={(e) => (draft.votes = VOTE_STEPS[Number(e.currentTarget.value)])} />
+							<input type="range" min="0" max={VOTE_STEPS.length - 1} step="1" value={voteAt} aria-label={t('discover.catalog.minVoters')} aria-valuetext={draft.votes === 0 ? t('discover.catalog.anyVotes') : t('discover.catalog.orMoreVotes', { n: VOTE_STEPS[voteAt].toLocaleString(appLocale()) })} oninput={(e) => (draft.votes = VOTE_STEPS[Number(e.currentTarget.value)])} />
 						</div>
-						<div class="tk">{#each VOTE_STEPS as n, i (n)}<span class:on={i === voteAt} style="left:{i * 25}%">{n === 0 ? 'Any' : n.toLocaleString()}</span>{/each}</div>
+						<div class="tk">{#each VOTE_STEPS as n, i (n)}<span class:on={i === voteAt} style="left:{i * 25}%">{n === 0 ? t('discover.catalog.any') : n.toLocaleString(appLocale())}</span>{/each}</div>
 					</div>{/if}
 				{:else}
 					<div class="lg" data-testid="catalog-lang">
 						<h3>{t('discover.catalog.originalLanguage')}</h3>
-						<label class="se"><Icon name="search" size={16} /><input type="search" placeholder="Search languages" aria-label="Search languages" autocomplete="off" bind:value={langQ} /></label>
+						<label class="se"><Icon name="search" size={16} /><input type="search" placeholder={t('plugins.searchLanguages')} aria-label={t('plugins.searchLanguages')} autocomplete="off" bind:value={langQ} /></label>
 						<div class="ls">
 							{#each langRows as l (l.code)}
 								{@const on = draft.lang.includes(l.code)}
@@ -254,12 +256,12 @@
 									{#if l.native && l.native !== l.name}<span class="nv">{l.native}</span>{/if}
 									<span class="ck" class:on class:x={off} aria-hidden="true">{#if on}<Icon name="check" size={14} />{:else if off}<Icon name="x" size={14} />{/if}</span>
 								</button>
-							{:else}<p class="none">No language matches</p>{/each}
+							{:else}<p class="none">{t('discover.catalog.noLanguage')}</p>{/each}
 						</div>
 					</div>
 					<div class="lg" data-testid="catalog-origin">
 						<h3>{t('discover.catalog.originCountry')}</h3>
-						<label class="se"><Icon name="search" size={16} /><input type="search" placeholder="Search countries" aria-label="Search countries" autocomplete="off" bind:value={countryQ} /></label>
+						<label class="se"><Icon name="search" size={16} /><input type="search" placeholder={t('discover.catalog.searchCountries')} aria-label={t('discover.catalog.searchCountries')} autocomplete="off" bind:value={countryQ} /></label>
 						<div class="ls">
 							{#each countryRows as c (c.code)}
 								{@const on = draft.origin === c.code}
@@ -268,7 +270,7 @@
 									<span class="nm">{c.name}</span>
 									<span class="ck" class:on aria-hidden="true">{#if on}<Icon name="check" size={14} />{/if}</span>
 								</button>
-							{:else}<p class="none">No country matches</p>{/each}
+							{:else}<p class="none">{t('discover.catalog.noCountry')}</p>{/each}
 						</div>
 					</div>
 				{/if}
@@ -323,7 +325,7 @@
 	.ph em { margin-inline-start: auto; font: var(--t-footnote); font-style: normal; color: var(--accent); }
 	.cap { display: block; margin-bottom: 8px; font: var(--t-footnote); color: var(--text-muted); }
 	.seg { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: calc(12px * var(--radius-scale, 1)); background: var(--surface-2); }
-	.seg button { flex: 1; height: 32px; border: 0; border-radius: calc(9px * var(--radius-scale, 1)); background: transparent; color: var(--text-muted); font: 500 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.seg button { flex: 1; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; height: 32px; border: 0; border-radius: calc(9px * var(--radius-scale, 1)); background: transparent; color: var(--text-muted); font: 500 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.seg button.on { background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); font-weight: 600; }
 	.fy { display: flex; align-items: flex-end; gap: 12px; }
 	.fy .yc { flex: 1; min-width: 0; }
@@ -331,6 +333,8 @@
 	.st { display: flex; align-items: center; height: 44px; border: 1px solid var(--line); border-radius: calc(12px * var(--radius-scale, 1)); background: var(--surface-2); overflow: hidden; }
 	.st button { flex: none; width: 40px; height: 100%; border: 0; background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text-2); font-size: 18px; cursor: pointer; }
 	.st input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text); text-align: center; font: 600 18px/1 var(--font-ui); font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+	.st input { text-overflow: ellipsis; }
+	.st input.long::placeholder { font-size: 12px; }
 	.st input::-webkit-outer-spin-button, .st input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 	.st input::placeholder { color: var(--text-muted); font-weight: 500; }
 	.st input:focus { outline: none; }
@@ -389,6 +393,8 @@
 	.rg:has(input:focus-visible) .th { box-shadow: var(--focus-ring); }
 	.tk { position: relative; height: 18px; margin: 0 26px 0 11px; font: 400 13px/1.2 var(--font-ui); color: var(--text-muted); }
 	.tk span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+	/* The first word may be long ("Cualquiera"): it starts under the thumb's edge instead of being cut off. */
+	.tk span:first-child { transform: translateX(max(-50%, -12px)); }
 	.tk .on { color: var(--text); font-weight: 600; }
 	.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; }
 	/* A phone: the rail turns into a row of tabs above the section; the section scrolls, the footer stays. */

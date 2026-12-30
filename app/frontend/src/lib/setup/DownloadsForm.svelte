@@ -86,15 +86,16 @@
 			{#each downloaderStep.dlList as d (d.id)}
 				{@const test = downloaderStep.dlTests[d.id]}
 				<li>
-					<div class="conn-row"><div class="conn-text"><b>{d.name}</b><span class="addr" dir="ltr">{d.url.replace(/^https?:\/\//, '')}</span>{#if downloaderStep.found[d.id]}<span class="found">{t('welcome.foundIn', { app: appName(downloaderStep.found[d.id]) })}</span>{/if}</div>
+					<div class="conn-row"><div class="conn-text"><b>{d.name}</b><span class="addr" dir="ltr">{d.url.replace(/^https?:\/\//, '')}</span>{#if downloaderStep.found[d.id]}<span class="found">{t('welcome.foundIn', { app: appName(downloaderStep.found[d.id]) })}</span>{/if}{#if test?.paused}<span class="found" data-testid="dl-row-paused">{t('settings.downloaders.state.paused')}</span>{/if}</div>
 					{#if test}<TestTag ok={test.ok} text={test.text} app={kindWords[d.kind]} />{/if}</div>
 					{#if test && !test.ok && downloaderStep.hidden[d.id]}<BroughtKey id={d.id} kind={d.kind} app={appName(downloaderStep.found[d.id])} needs={downloaderStep.hidden[d.id].needs} onsaved={(r) => downloaderStep.keySaved(d.id, r)} />
-					{:else if test && !test.ok && downloaderStep.found[d.id] && d.kind === 'sabnzbd'}<p class="hint" data-testid="dl-row-not-brought">{t('welcome.dl.keyNotBrought', { app: appName(downloaderStep.found[d.id]) })}{#if rowKeyPage(d.url)} <a href={rowKeyPage(d.url)} target="_blank" rel="noopener noreferrer">{t('welcome.link.getKey')}</a>{/if}</p>
+					{:else if test && !test.ok && downloaderStep.found[d.id] && d.kind === 'sabnzbd'}<p class="hint" data-testid="dl-row-not-brought">{t('welcome.dl.keyNotBrought', { app: appName(downloaderStep.found[d.id]) })}{#if rowKeyPage(d.url)}{' '}<a href={rowKeyPage(d.url)} target="_blank" rel="noopener noreferrer">{t('welcome.link.getKey')}</a>{/if}</p>
 					{:else if test && !test.ok && downloaderStep.found[d.id]}<p class="hint">{t('welcome.cantReachYet')}</p>
 					{:else if test && !test.ok}<p class="form-error" role="alert">{test.text}</p>{/if}
 					{#if test?.ok && !downloaderStep.dlForm}<KindCategories id={d.id} name={d.name} main={d.category} movies={d.category_movies} shows={d.category_shows} music={d.category_music} save />{/if}
 					{#if !downloaderStep.dlForm}
 						<div class="row-acts">
+							{#if test?.ok && test.paused}<button type="button" class="quiet" disabled={busy} onclick={() => downloaderStep.resumeDl(d.id)} aria-label={`${t('settings.downloaders.resume')}: ${d.name}`}>{t('settings.downloaders.resume')}</button>{/if}
 							<button type="button" class="quiet" disabled={busy} onclick={() => downloaderStep.editDl(d)} aria-label={t('welcome.edit', { name: d.name })}>{t('welcome.edit2')}</button>
 							<button type="button" class="quiet danger" disabled={busy} onclick={() => downloaderStep.removeDl(d)} aria-label={t('welcome.remove', { name: d.name })}>{t('welcome.remove2')}</button>
 						</div>
@@ -331,11 +332,11 @@
 	.conn .row-acts { padding: 0 0 12px; }
 	:global(.glass) .field > label, :global(.glass) .way legend { font: 600 13px/1.3 var(--font-ui); color: rgb(var(--ink-rgb) / 0.85); }
 	:global(.glass) .way legend { width: 100%; text-align: center; }
-	:global(.glass) .hint { color: rgb(var(--ink-rgb) / 0.55); }
+	:global(.glass) .hint { color: var(--ink-2); }
 	:global(.glass) .conn { border-color: rgb(var(--ink-rgb) / 0.1); }
 	:global(.glass) .conn > li { border-color: rgb(var(--ink-rgb) / 0.1); }
 	:global(.glass) .conn-text b { color: var(--ink); }
-	:global(.glass) .conn-text .addr, :global(.glass) .conn-text .found { color: rgb(var(--ink-rgb) / 0.6); }
+	:global(.glass) .conn-text .addr, :global(.glass) .conn-text .found { color: var(--ink-2); }
 	:global(.glass) .add-row { border-color: rgb(var(--ink-rgb) / 0.18); color: rgb(var(--ink-rgb) / 0.7); }
 	/* Choice tiles: outlined, see-through, a faint fill on hover. */
 	:global(.glass) .tile { border-color: rgb(var(--ink-rgb) / 0.14); background: transparent; color: rgb(var(--ink-rgb) / 0.75); }

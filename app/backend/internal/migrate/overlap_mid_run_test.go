@@ -109,7 +109,7 @@ func TestImportLinksShowAddedMidRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	id, _, err := shows.New(l.mv.Library).AddShow(ctx, "tmdb:211", shows.ShowAddOptions{LibraryFolderID: lf.ID, WhyAdded: "list", Seasons: library.SeasonsAll,
-		Adopt: &shows.ShowAdoption{FolderName: "Cunk on Earth (2022)", LibraryPath: tv}}, by)
+		Adopt: &shows.ShowAdoption{FolderName: "Cunk on Earth (2022)"}}, by)
 	if err != nil {
 		t.Fatal(err)
 	}

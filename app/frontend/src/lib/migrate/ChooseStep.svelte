@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import { ltr, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
+	import { session } from '#lib/core/session.svelte.ts';
 	let keepOpen = false;
 </script>
 
@@ -88,7 +89,7 @@
 	// The word beside a count (the number is its own element), one and many.
 	const counted = (): Record<string, [string, string]> => ({ titles: [t('migrate.title2'), t('migrate.titles3')], wishlist: [t('migrate.request2'), t('migrate.requests3')], people: [t('migrate.person2'), t('migrate.people3')] });
 	// Read in "Also: folders, naming and alerts".
-	const named = (): Record<string, string> => ({ folders: t('migrate.folders2'), pick_rules: t('migrate.pickRules2'), never_add: t('migrate.neverAddList2'), outside_lists: t('migrate.outsideLists3'), naming: t('migrate.naming2'), subtitles: t('migrate.subtitles2'), sources: t('migrate.sources3'), downloaders: t('migrate.downloaders3'), alerts: t('migrate.alerts3'), other: t('migrate.otherSettings2') });
+	const named = (): Record<string, string> => ({ folders: t('migrate.folders2'), pick_rules: t('migrate.pickRules2'), never_add: t('migrate.neverAddList2'), outside_lists: t('migrate.outsideLists3'), collections: t('migrate.movieCollections2'), naming: t('migrate.naming2'), subtitles: t('migrate.subtitles2'), sources: t('migrate.sources3'), downloaders: t('migrate.downloaders3'), alerts: t('migrate.alerts3'), other: t('migrate.otherSettings2') });
 	const clean = (n: string) => n.replace(/\s*\((Prowlarr|Jackett)\)$/i, '');
 
 	const kindOf = $derived(new Map((plan?.groups.find((g) => g.name === 'folders')?.items ?? []).map((it) => [it.folder?.old_path ?? '', it.folder?.kind ?? ''])));
@@ -101,7 +102,8 @@
 	// People who keep their Plex, Jellyfin or Emby sign-in need no invite.
 	const invitees = $derived(peopleItems.filter((it) => !it.person?.sign_in));
 	const inviteOn = $derived(peopleOn && invitees.length > 0);
-	const asked = $derived(peopleItems.filter((it) => it.person?.was_owner || it.person?.was_admin));
+	// Only the owner makes admins or says "This is me", so an admin is not asked.
+	const asked = $derived(session.s.role === 'admin' ? [] : peopleItems.filter((it) => it.person?.was_owner || it.person?.was_admin));
 	const pathRules = $derived(!!plan && oldRows.length === 0 && (extra.length > 0 || plan.not_moved.some((n) => n.group === 'titles')));
 	const needFolders = $derived(oldRows.filter((p) => held.includes(p) || !picks[p]));
 	const shared = $derived(sharedTargets(picks, others));

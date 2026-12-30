@@ -9,8 +9,9 @@ export function startOldRadarrFake() {
 	// people and one open ask. Secrets are masked as the apps mask them.
 	const oldRoutes = {
 		'/api/v3/system/status': { appName: 'Radarr', version: '6.4.4', migrationVersion: 242 },
-		'/api/v3/movie': [{ id: 1, tmdbId: 900016, imdbId: 'tt9000160', title: 'Lodestone Ferry', year: 2010, path: '/old/movies/Lodestone Ferry (2010)', rootFolderPath: '/old/movies', monitored: true, qualityProfileId: 1, tags: [1] }],
+		'/api/v3/movie': [{ id: 1, tmdbId: 900016, imdbId: 'tt9000160', title: 'Lodestone Ferry', year: 2010, collection: { title: 'Lodestone Collection', tmdbId: 900100 }, path: '/old/movies/Lodestone Ferry (2010)', rootFolderPath: '/old/movies', monitored: true, qualityProfileId: 1, tags: [1] }],
 		'/api/v3/tag': [{ id: 1, label: 'family' }],
+		'/api/v3/collection': [{ id: 1, tmdbId: 900100, title: 'Lodestone Collection', monitored: true, movies: [] }, { id: 2, tmdbId: 900101, title: 'Quiet Collection', monitored: false, movies: [] }],
 		'/api/v3/rootfolder': [{ id: 1, path: '/old/movies', accessible: true }],
 		'/api/v3/qualityprofile': [{ id: 1, name: 'HD-1080p', upgradeAllowed: true, cutoff: 7, items: [{ quality: { id: 7, name: 'Bluray-1080p' }, items: [], allowed: true }], formatItems: [] }],
 		'/api/v3/config/naming': { id: 1, renameMovies: true, standardMovieFormat: '{Movie Title} ({Release Year}) {Quality Full}' },

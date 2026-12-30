@@ -6,6 +6,7 @@
   "Missing": 2,
   "NotOutYet": 0,
   "BetterWanted": 1,
+  "FileMissing": 0,
   "Downloading": 0,
   "Failed": 1,
   "NextRelease": "2099-01-01T00:00:00Z",

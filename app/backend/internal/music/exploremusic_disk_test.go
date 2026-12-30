@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"reflect"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -50,6 +51,29 @@ func planPageRows(t *testing.T, b []byte) []byte {
 	}
 	out, _ := json.Marshal(a.Rows)
 	return out
+}
+
+// The daily packing of lookup_cache leaves kept artist data and similar
+// artists readable, so they are not fetched again.
+func TestMusicDiskReadAfterPacking(t *testing.T) {
+	t.Parallel()
+	a := storeAPI(t)
+	ctx, now := context.Background(), time.Now()
+	want := map[string]any{
+		"lb:d:": &metadata.MusicArtistData{MBID: "a", Albums: make([]metadata.MusicTopAlbum, 50)},
+		"lb:s:": make([]metadata.MusicSimilarScore, 200),
+	}
+	for prefix, v := range want {
+		a.musicDiskWrite(ctx, prefix, map[string]any{"a": v}, now)
+	}
+	if n, err := (metadata.LookupCache{Store: a.Store}).PackOld(ctx, 500); err != nil || n != len(want) {
+		t.Fatalf("packed %d rows: %v", n, err)
+	}
+	for prefix, v := range want {
+		if got := a.musicDiskRead(ctx, prefix, []string{"a"}, now)["a"]; !reflect.DeepEqual(got, v) {
+			t.Errorf("%s row not readable after packing: %v", prefix, got)
+		}
+	}
 }
 
 // route: GET /api/v1/explore/music (music_rows_v7 restart from disk)

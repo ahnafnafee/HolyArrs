@@ -19,7 +19,7 @@ func PersonOf(r *http.Request, kidMax func(*http.Request) metadata.View, ownerNa
 		}
 		return Person{UserID: 1, Name: name, AutoApprove: true, AutoApproveShows: true, AutoApproveFourK: true, NoLimit: true, Owner: true}
 	}
-	p := Person{UserID: who.UserID, Name: who.Name, AutoApprove: who.Has(webserver.PermAutoApprove), AutoApproveShows: who.Has(webserver.PermAutoApproveShows), AutoApproveFourK: who.Has(webserver.PermAutoApproveFourK), NoFourK: !who.Has(webserver.PermAskFourK), NoLimit: who.Has(webserver.PermApprove), Owner: who.Role == webserver.RoleOwner}
+	p := Person{UserID: who.UserID, Name: who.Name, AutoApprove: who.Has(webserver.PermAutoApprove), AutoApproveShows: who.Has(webserver.PermAutoApproveShows), AutoApproveFourK: who.Has(webserver.PermAutoApproveFourK), NoFourK: !who.Has(webserver.PermAskFourK), NoLimit: who.Has(webserver.PermApprove), Owner: who.IsOwner()}
 	if kidMax != nil {
 		v := kidMax(r)
 		p.MaxRating, p.Hidden = v.Max, v.Hidden

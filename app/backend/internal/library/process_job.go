@@ -342,7 +342,7 @@ func (p *Processor) swap(ctx context.Context, t mediafiles.ProcessTarget, live, 
 	if err := os.Rename(newFile, live); err != nil {
 		return res, putBack(held, live, fmt.Errorf("the new file could not be put in place: %w", err))
 	}
-	facts := importer.InspectFacts(live)
+	facts := importer.InspectFacts(live, mediafiles.OriginalLanguageOf(ctx, p.Store.Read(), t.File.VersionID))
 	f := t.File
 	f.MediaInfo = maps.Clone(f.MediaInfo)
 	if f.MediaInfo == nil {

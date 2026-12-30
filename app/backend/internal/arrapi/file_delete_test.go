@@ -347,3 +347,77 @@ func TestDeleteFileHooks(t *testing.T) {
 		t.Fatalf("episodes: %v", got["/sonarr EpisodeFileDelete"]["episodes"])
 	}
 }
+
+func TestDeleteFileAfterUnlink(t *testing.T) {
+	for _, side := range []string{"sonarr", "radarr"} {
+		for _, state := range []string{"missing", "present"} {
+			t.Run(side+"/"+state, func(t *testing.T) {
+				r := newFileRig(t)
+				ver, slot, route := r.lib.mainVer, r.lib.slots["e1"], "episodefile/"
+				if side == "radarr" {
+					ver, slot, route = r.lib.movieVer, r.lib.slots["movie"], "moviefile/"
+				}
+				rel := "Title/video.mkv"
+				id := r.file(ver, rel, slot)
+				path := route + itoa(id)
+				full := filepath.Join(r.root(ver), rel)
+				r.exec("UPDATE files SET state = ? WHERE id = ?", state, id)
+				r.exec("UPDATE slots SET good_enough = 1 WHERE id = ?", slot)
+				if st, b := r.call(side, "GET", path); st != 200 {
+					t.Fatalf("file lookup: %d %s", st, b)
+				}
+				if state == "missing" {
+					if side == "radarr" {
+						st, b := r.call(side, "GET", "movie/"+itoa(r.lib.movie))
+						var m struct {
+							MovieFileID int64
+							HasFile     *bool
+							SizeOnDisk  *int64
+						}
+						if st != 200 || json.Unmarshal([]byte(b), &m) != nil || m.MovieFileID != id || m.HasFile == nil || *m.HasFile || m.SizeOnDisk == nil || *m.SizeOnDisk != 0 {
+							t.Fatalf("missing movie: %d %s", st, b)
+						}
+					}
+					r.on = true
+					if st, _ := r.call(side, "DELETE", path); st != 409 || !r.onDisk(ver, rel) {
+						t.Fatalf("returned file: %d", st)
+					}
+				}
+				if err := os.Remove(full); err != nil {
+					t.Fatal(err)
+				}
+				r.on = false
+				if st, _ := r.call(side, "DELETE", path); st != 409 {
+					t.Fatalf("disabled: %d", st)
+				}
+				r.on = true
+				r.exec("UPDATE files SET protected = 1 WHERE id = ?", id)
+				if st, _ := r.call(side, "DELETE", path); st != 409 {
+					t.Fatalf("protected: %d", st)
+				}
+				r.exec("UPDATE files SET protected = 0 WHERE id = ?", id)
+				r.exec("UPDATE library_folders SET look_only = 1")
+				if st, _ := r.call(side, "DELETE", path); st != 409 {
+					t.Fatalf("look only: %d", st)
+				}
+				r.exec("UPDATE library_folders SET look_only = 0")
+				if st, b := r.call(side, "DELETE", path); st != 200 {
+					t.Fatalf("unlink: %d %s", st, b)
+				}
+				if s, f := r.slotFile(slot); s != "wanted" || f.Valid {
+					t.Fatalf("slot: %s %v", s, f)
+				}
+				var good bool
+				if err := r.st.Read().QueryRow("SELECT good_enough FROM slots WHERE id = ?", slot).Scan(&good); err != nil || good {
+					t.Fatalf("cutoff: %v %v", good, err)
+				}
+				if st, _ := r.call(side, "GET", path); st != 404 {
+					t.Fatalf("stale lookup: %d", st)
+				}
+				if _, err := os.Stat(filepath.Join(r.root(ver), importer.HoldingDir)); !os.IsNotExist(err) {
+					t.Fatal("unexpected holding folder")
+				}
+			})
+		}
+	}
+}

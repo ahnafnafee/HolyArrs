@@ -143,3 +143,16 @@ func FolderRescanVersions(ctx context.Context, q database.Lister, libraryFolderI
 func VersionRescanFiles(ctx context.Context, q database.Lister, versionID int64) ([]File, error) {
 	return database.Select[File](ctx, q, "files", "version_id = ? AND state IN ('present', 'missing')", versionID)
 }
+
+// VersionFilePlaces lists where the present and missing Files of versionID
+// belong and how big they are.
+func VersionFilePlaces(ctx context.Context, q database.Querier, versionID int64) ([]KnownFile, error) {
+	var raw string
+	if err := q.QueryRowContext(ctx, `SELECT json_group_array(json_object('Path', relative_path, 'Size', size)) FROM
+		(SELECT relative_path, size FROM files WHERE version_id = ? AND state IN ('present', 'missing') ORDER BY id)`, versionID).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var out []KnownFile
+	err := json.Unmarshal([]byte(raw), &out)
+	return out, err
+}

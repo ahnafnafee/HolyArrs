@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.8: færre fastlåste nedlastinger.** Døde og stoppede torrenter, Usenet-importer og metadatabanneret er fikset. [Se hva som er nytt](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: manglende filmer og sesongpakker blir funnet oftere.** Søket prøver årene rundt filmens år, single sign-on fyller inn e-postadressen din, og store biblioteker holder seg raske. [Se hva som er nytt](https://holyarrs.com/whats-new/)
 
 > Hver eneste plakat, trailer og vurdering i HolyArrs kommer fra en server jeg drifter og betaler for selv, slik at det forblir gratis for alle. Hvis HolyArrs har gjort filmkvelden din litt bedre, holder en sponsor lyset på for oss alle 💛
 >

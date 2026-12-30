@@ -36,7 +36,7 @@
 	.app-tile.on { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); }
 	.app-tile.on:has(input:focus-visible) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text, #fff) 35%, transparent), var(--focus-ring); }
 	.app-tile:has(input:focus-visible) { box-shadow: var(--focus-ring); }
-	.badge { flex: none; width: 32px; height: 32px; border-radius: calc(8px * var(--radius-scale, 1)); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: hsl(var(--h) 55% 42%); }
+	.badge { flex: none; width: 32px; height: 32px; border-radius: calc(8px * var(--radius-scale, 1)); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: hsl(var(--h) 55% 30%); }
 	.words { display: grid; min-width: 0; line-height: 1.25; }
 	.words b { overflow-wrap: break-word; }
 	.app-tile.on .words b { color: var(--text); }

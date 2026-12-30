@@ -271,7 +271,7 @@
 	@media (prefers-reduced-motion: reduce) { .clip, .art { transition: none; } }
 	.vctl { position: absolute; top: 16px; right: var(--gutter); z-index: 4; display: flex; gap: 8px; }
 	@media (max-width: 767px) { .vctl { top: 12px; right: 16px; } }
-	.vexit { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 18%); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); color: #fff; cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
+	.vexit { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 18%); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); color: #fff; cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
 	.vexit:hover { background: rgb(255 255 255 / 26%); }
 	.vexit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 	.hero.full { height: auto; background: #000; -webkit-mask-image: none; mask-image: none; }

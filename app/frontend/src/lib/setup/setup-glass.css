@@ -23,7 +23,7 @@
 	--g-h: 44px;
 }
 .sheet.glass .input { min-height: var(--g-h); height: var(--g-h); border-radius: var(--g-r); background: var(--g-bg); border: 1px solid var(--g-line); color: #fff; }
-.sheet.glass .input::placeholder { color: rgb(255 255 255 / 0.45); }
+.sheet.glass .input::placeholder { color: var(--ink-ph); opacity: 1; }
 .sheet.glass .input:hover { border-color: var(--g-line-hover); }
 .sheet.glass select.input { color-scheme: dark; }
 .sheet.glass select.input option { background: #1b1b1f; color: #fff; }
@@ -46,8 +46,14 @@
 	--setup-fr: 18px;
 	--setup-w: min(1180px, calc(100vw - 2 * (var(--setup-fr) + 120px)));
 	/* Never taller than the tallest step needs (Downloads, about 930 px), so a tall window does not leave big gaps. */
-	--setup-h: min(940px, calc(100dvh - 2 * (var(--setup-fr) + clamp(20px, 3.5vh, 40px))));
+	--setup-h: min(940px, calc(100dvh - 2 * (var(--setup-fr) + var(--setup-air))));
+	--setup-air: clamp(20px, 3.5vh, 40px);
+	/* The card's space above and below, and from the step bar to the title: the same on both pages, so titles never jump. */
+	--setup-pad: 34px;
+	--setup-top: clamp(24px, 4vh, 56px);
 }
+/* A laptop's window (a MacBook's, or a PC's at 125% or 150% scaling): less empty space round the header, so every step opens with its button in view. */
+@media (min-width: 1100px) and (max-height: 880px) { :root { --setup-air: 8px; --setup-pad: 20px; --setup-top: 8px; } }
 @media (min-width: 1280px) { :root { --setup-fr: 22px; } }
 @media (min-width: 1440px) { :root { --setup-fr: 24px; } }
 @media (min-width: 1920px) { :root { --setup-fr: 32px; } }
@@ -66,6 +72,8 @@ html:has([data-signin-panel]) { scrollbar-gutter: auto; }
 
 /* The card's ink: white on the dark glass, near-black on the light glass. Every wizard text, box and line is drawn from it, so light mode never shows white-on-light. */
 .welcome.over-art { --ink: #fff; --ink-rgb: 255 255 255; --ink-inv: #111; }
+/* Its small grey words, example text, and green, amber and red words, on the dark glass: each keeps 4.5:1 over the brightest pictures, and at least 4:1 over a plain white one. The first three steps (the sign-in page) use them too. */
+.welcome.over-art, .panel.setup { --ink-2: #c9c9ce; --ink-ph: #c2c2c8; --text-muted: var(--ink-2); --ok-text: #7cd698; --wait-text: #ffbe5c; --fail-text: #ffb3ad; --accent-text: #ffb3ad; }
 .welcome.over-art[data-theme='light'] {
 	--ink: var(--text);
 	--ink-rgb: 29 29 31;
@@ -91,10 +99,16 @@ html:has([data-signin-panel]) { scrollbar-gutter: auto; }
 .welcome.over-art[data-theme='light'] .sheet.glass .ui-seg button { color: rgb(var(--ink-rgb) / 0.72); }
 .welcome.over-art[data-theme='light'] .sheet.glass .ui-seg .thumb { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 .welcome.over-art[data-theme='light'] .sheet.glass .bridges > li { border-color: rgb(0 0 0 / 0.1); }
-/* Light glass: secondary text (hints, descriptions, quiet buttons, placeholders) in one darker grey, so it keeps 4.5:1 over bright posters too. */
-.welcome.over-art[data-theme='light'] { --ink-2: #3a3a3c; --ink-ph: #5c5c60; }
+/* Light glass: secondary text (hints, descriptions, quiet buttons, placeholders) in one darker grey, so it keeps 4.5:1 over bright posters too.
+   The card is grey, not white, so the app's own grey, green, amber and red words need darker shades here as well: each keeps 4.5:1 on the bare card, even with no pictures behind it (the link red only on the lighter boxes, where it is used). */
+.welcome.over-art[data-theme='light'], .panel.setup.light { --ink-2: #363638; --ink-ph: #5c5c60; --text-muted: var(--ink-2); --ok-text: #0a461a; --wait-text: #622e00; --fail-text: #800008; --accent-text: #a8201a; }
 .welcome.over-art[data-theme='light'] .sheet.glass .input::placeholder { color: var(--ink-ph); opacity: 1; }
 .welcome.over-art[data-theme='light'] .sheet.glass :is(.hint, .muted, .alt, .tile-desc, .link, .quiet, .head p, .import-text span, .done-note, .app-count, .app-hint) { color: var(--ink-2); }
-@media (hover: hover) { .welcome.over-art[data-theme='light'] .sheet.glass :is(.alt, .quiet, .link):hover:not(:disabled) { color: var(--ink); } }
+.welcome.over-art[data-theme='light'] .sheet.glass :is(.skip-setup, .import-note, .tiles .sub, .wants .none, .add-row, .conn-text .addr, .conn-text .found) { color: var(--ink-2); }
+.welcome.over-art[data-theme='light'] .sheet.glass .key-get { background: var(--accent-fill); }
+@media (hover: hover) {
+	.welcome.over-art[data-theme='light'] .sheet.glass .key-get:hover { background: var(--accent-fill-hover); filter: none; }
+	.welcome.over-art[data-theme='light'] .sheet.glass :is(.alt, .quiet, .link, .skip-setup, .add-row):hover:not(:disabled) { color: var(--ink); }
+}
 .welcome.over-art[data-theme='light'] .sheet.glass .tile { color: var(--ink-2); }
-.welcome.over-art[data-theme='light'] .sheet.glass .tile-label, .welcome.over-art[data-theme='light'] .sheet.glass .tile.on { color: var(--ink); }
+.welcome.over-art[data-theme='light'] .sheet.glass .tile-label, .welcome.over-art[data-theme='light'] .sheet.glass .tile.on, .welcome.over-art[data-theme='light'] .sheet.glass .tile.on .tile-desc { color: var(--ink); }

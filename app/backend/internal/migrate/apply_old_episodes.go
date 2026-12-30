@@ -35,5 +35,21 @@ func placedWords(placed, freed int) string {
 // placeWaiting places the waiting files of a show already here, in the
 // folder the old app has for it.
 func (r *run) placeWaiting(id int64, t *TitlePlan) string {
-	return placedWords(r.placeByOldEpisodes(id, r.folderAt(filepath.Clean(filepath.FromSlash(t.Library))), t, false))
+	return placedWords(r.placeByOldEpisodes(id, r.folderAt(filepath.Clean(filepath.FromSlash(t.Library))), t, false)) + r.aliasNote(id, t)
+}
+
+// aliasNote gives the episodes of a show the numbers the old app gave them,
+// where its list and the source here agree on which episode is which, and
+// says in the report what was made. A show with no list, or a failed write,
+// comes over as it would have: the numbers here stand alone.
+func (r *run) aliasNote(id int64, t *TitlePlan) string {
+	if t.Kind != "show" || len(t.numbering) == 0 || r.dry {
+		return ""
+	}
+	rep, err := r.m.Library.SetEpisodeAliases(r.ctx, id, t.numbering, r.by)
+	if err != nil {
+		slog.Warn("import: the old app's episode numbers were not kept", "title", id, "error", err)
+		return ""
+	}
+	return rep.Note()
 }

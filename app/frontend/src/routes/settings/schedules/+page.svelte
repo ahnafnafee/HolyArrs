@@ -316,20 +316,17 @@
 	.groups { display: grid; gap: 22px; }
 	.groups + .sched-group { margin-top: 22px; }
 	/* The same section label as every Settings sheet header. */
-	.group-head { padding: 0 6px 6px; font: 600 13px/1.2 var(--font-ui); letter-spacing: 0.02em; color: var(--text-muted); }
+	.group-head { padding: 0 0 6px; font: 600 18px/1.3 var(--font-ui); color: var(--text); }
 	.group-about { margin: -2px 6px 8px; color: var(--text-muted); font: var(--t-footnote); font-weight: 400; }
 	.group-about :global(a) { color: var(--accent-text); font-weight: 600; }
 	.s-card { margin: 0; padding: 0; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
 	/* Same sheet as every other Settings section. */
 	.sched-card { container-type: inline-size; overflow: hidden; border: var(--sheet-edge); border-radius: var(--sheet-r); background: var(--sheet-bg); box-shadow: var(--sheet-shadow); }
 	.sched-card ul { margin: 0; padding: 0; list-style: none; }
-	/* Lined look: job tables lose their own frame; the column names keep their line and rows run to the page edge. */
-	:global(.settings-shell.settings-shell) .s-card, :global(.settings-shell.settings-shell) .sched-card, :global(.settings-shell.settings-shell) .now-card { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-	:global(.settings-shell.settings-shell) .cols { padding-inline: 0; }
-	:global(.settings-shell.settings-shell) .group-head { margin-inline: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-	:global(.settings-shell.settings-shell) .line { padding-inline: 0; }
-	:global(.settings-shell.settings-shell) .now-card li { padding-inline: 0; }
-	:global(.settings-shell.settings-shell) li + li::before { left: 0; }
+	/* In Settings each group of jobs is a card under its heading, as Folders groups its folders: the heading on the start edge, the table in the card's frame. */
+	:global(.settings-shell.settings-shell) .group-head { margin: 0 0 10px; padding: 0; border: 0; color: var(--text); font: 600 15px/1.3 var(--font-ui); letter-spacing: normal; }
+	:global(.settings-shell.settings-shell) .group-about { margin: -6px 0 10px; }
+	:global(.settings-shell.settings-shell) .sched-card { border: var(--sheet-edge, 1px solid var(--line)); border-radius: var(--sheet-r, calc(20px * var(--radius-scale, 1))); background: var(--sheet-bg, var(--surface-1)); box-shadow: var(--sheet-shadow, none); }
 
 	.now { margin-bottom: 22px; }
 	.now-card { padding: 4px 0; list-style: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 40%, var(--line)); }
@@ -347,13 +344,13 @@
 	}
 	.cols { padding: 9px 16px 7px; border-bottom: 1px solid var(--line); color: var(--text-muted); font: var(--t-caption); letter-spacing: 0.01em; }
 	li { position: relative; }
-	li + li::before { content: ''; position: absolute; top: 0; left: 36px; right: 0; border-top: 1px solid var(--line); }
+	li + li::before { content: ''; position: absolute; top: 0; inset-inline-start: 36px; inset-inline-end: 0; border-top: 1px solid var(--line); }
 	.line { min-height: 52px; padding: 7px 12px 7px 16px; }
 	.name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 	.name-copy { display: grid; min-width: 0; }
 	.name-copy b { font: var(--t-callout); font-weight: 600; color: var(--text); }
 	.about { color: var(--text-muted); font: var(--t-footnote); font-weight: 400; overflow-wrap: anywhere; }
-	.cell { min-width: 0; font: var(--t-subhead); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.cell { min-width: 0; font: var(--t-subhead); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; }
 	.cell time { text-decoration: underline dotted color-mix(in srgb, var(--text-muted) 50%, transparent); text-underline-offset: 3px; cursor: help; }
 	.k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	.faint { color: var(--text-muted); }
@@ -387,27 +384,27 @@
 	.ed-about { margin-bottom: 6px; color: var(--text-muted); font: var(--t-footnote); font-weight: 400; }
 	.ed-copy label, .ed-copy b { font: var(--t-callout); font-weight: 600; }
 	.ed-row .input { width: 110px; flex: none; }
-	.its { display: inline-flex; align-items: center; gap: 2px; margin-right: auto; color: var(--accent-text); font: var(--t-callout); font-weight: 600; }
+	.its { display: inline-flex; align-items: center; gap: 2px; margin-inline-end: auto; color: var(--accent-text); font: var(--t-callout); font-weight: 600; }
 
 	/* Narrow cards (phones, small windows): name and actions on top, the times on one line under them with their labels showing. */
 	@container (max-width: 640px) {
 		.cols { display: none; }
 		.line { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'meta' 'acts'; row-gap: 4px; padding: 10px 12px 10px 14px; }
 		.name { grid-area: name; }
-		.acts { grid-area: acts; justify-content: flex-start; padding-left: 20px; margin-top: 2px; }
+		.acts { grid-area: acts; justify-content: flex-start; padding-inline-start: 20px; margin-top: 2px; }
 		.acts:empty { display: none; }
 		.cell.empty { display: none; }
 		.loop .line { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name acts' 'meta meta'; }
-		.loop .acts { padding-left: 0; margin-top: 0; }
-		.meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 2px 14px; padding-left: 20px; }
+		.loop .acts { padding-inline-start: 0; margin-top: 0; }
+		.meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 2px 14px; padding-inline-start: 20px; }
 		.cell { font: var(--t-footnote); font-weight: 400; color: var(--text-muted); }
 		.cell time { color: var(--text); }
 		.k { position: static; width: auto; height: auto; clip: auto; }
 		.k::after { content: ' '; }
 		.meta .cell:first-child .k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 		.about { display: none; }
-		li + li::before { left: 34px; }
-		.failed, .stale-note, .why, .editor { margin-left: 34px; }
+		li + li::before { inset-inline-start: 34px; }
+		.failed, .stale-note, .why, .editor { margin-inline-start: 34px; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.dot.busy::after, .editor { animation: none; }

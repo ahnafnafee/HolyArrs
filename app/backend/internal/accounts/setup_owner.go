@@ -58,10 +58,11 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	if !a.hostAllowed(r) {
 		out["host_refused"] = echoHost(r.Host)
 	}
-	if ok && (a.resetLinkOn(r.Context()) || a.envReset) {
+	reset := !onRequestsAddress(r.Context()) // the owner reset is off there
+	if ok && reset && (a.resetLinkOn(r.Context()) || a.envReset) {
 		out["owner_reset"] = true
 	}
-	if a.envReset {
+	if reset && a.envReset {
 		out["owner_reset_env"] = true
 	}
 	// The owner exists but has not finished first-run setup: sign-in stays the setup step.

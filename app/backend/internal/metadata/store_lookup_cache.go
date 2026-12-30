@@ -76,9 +76,10 @@ func (c LookupCache) GetMany(ctx context.Context, keys []string, now time.Time) 
 }
 
 // Put stores body under key until expires, and drops a few expired rows so
-// the table does not grow without end.
+// the table does not grow without end. Home does not show these rows, so the
+// save keeps its revision.
 func (c LookupCache) Put(ctx context.Context, key string, body []byte, now, expires time.Time) error {
-	return c.Store.Write(ctx, func(tx *sql.Tx) error {
+	return c.Store.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`INSERT INTO lookup_cache (key, body, fetched_at, expires_at) VALUES (?, ?, ?, ?)
 			ON CONFLICT (key) DO UPDATE SET body = excluded.body, fetched_at = excluded.fetched_at, expires_at = excluded.expires_at`,
 			key, pack(body), database.FormatTime(now), database.FormatTime(expires)); err != nil {
@@ -117,7 +118,7 @@ func (c LookupCache) TrimKind(ctx context.Context, kind string, keep int) error 
 		return err
 	}
 	for part := range slices.Chunk(old, trimBatch) {
-		if err := c.Store.Write(ctx, func(tx *sql.Tx) error {
+		if err := c.Store.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 			for _, r := range part {
 				// An answer saved again since it was listed stays.
 				if _, err := tx.Exec("DELETE FROM lookup_cache WHERE key = ? AND fetched_at = ?", r[0], r[1]); err != nil {

@@ -53,11 +53,12 @@ const (
 	EventFileMissing       = "file_missing"               // a rescan did not see a File
 	EventFileBack          = "file_back"                  // a missing File is there again
 	EventTitleRemoved      = "title_removed"              // a movie was deleted from the Library
+	EventMatchChanged      = "match_changed"              // a title is matched to another movie, show or artist now
 	EventFileHeld          = "file_held"                  // a File went to the holding folder
 	EventMovieFileRemoved  = "movie_file_removed"         // one file of a movie was deleted; the movie stays
 	EventHoldingCleaned    = "holding_cleaned"            // old files left the holding folder
 	EventCleanupMarked     = "cleanup_marked"             // clean-up rules put titles on the Leaving soon list
-	EventCleanupStopped    = "cleanup_stopped"            // a clean-up rule picked too much and was held back
+	EventCleanupStopped    = "cleanup_stopped"            // a clean-up rule was held back: it picked too much, or the watch history is too old
 )
 
 // Event kinds for History, Alerts and health (5.1.10 to 5.1.14).

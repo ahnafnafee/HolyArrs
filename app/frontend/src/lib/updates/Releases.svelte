@@ -64,7 +64,7 @@
 						<div class="body">
 							<ul class="sx-notes">{#each full ? r.lines : r.lines.slice(0, NOTES) as line}<li>{line}</li>{/each}</ul>
 							<div class="sx-notes-ft">
-								{#if r.lines.length > NOTES}<button type="button" class="sx-b q" onclick={() => (all[r.version] = !full)}>{full ? 'Show less' : `Show all ${r.lines.length}`}</button>{/if}
+								{#if r.lines.length > NOTES}<button type="button" class="sx-b q" onclick={() => (all[r.version] = !full)}>{full ? t('music.showLess') : t('music.showAll', { n: r.lines.length })}</button>{/if}
 								{#if r.link}<a class="sx-b q" href={r.link} target="_blank" rel="noopener noreferrer">{t('updates.releases.page')}</a>{/if}
 							</div>
 						</div>

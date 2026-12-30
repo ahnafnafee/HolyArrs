@@ -296,6 +296,7 @@ func labReplace(t *testing.T, base, key, nzbBase string) {
 				t.Fatal("the failed NZB is still in SABnzbd 10 s later")
 			}
 			if disk {
+				w.exec(t, "UPDATE slots SET state = 'in_library', active_download_id = NULL") // as its import leaves it
 				labClearFinishedDisk(t, m, s, w.download(t, next))
 			}
 			return

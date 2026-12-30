@@ -115,6 +115,20 @@ func TestCheckThemeHostileInput(t *testing.T) {
 	}
 }
 
+// The maker's GitHub name is a name only: an address or markup is dropped, and
+// a theme without one still reads (#3174).
+func TestThemeMakerGitHub(t *testing.T) {
+	for in, want := range map[string]string{
+		`"stanley-k"`: "stanley-k", `"A1"`: "A1", `""`: "", `5`: "", `["a"]`: "", `"-a"`: "", `"a b"`: "", `"a/b"`: "",
+		`"https://github.com/a"`: "", `"a?x=1"`: "", `"<b>a"`: "", `"` + strings.Repeat("a", 40) + `"`: "",
+	} {
+		th, _, err := CheckTheme([]byte(`{"format":1,"id":"x","name":"X","author":"Stanley","github":` + in + `,"contact":"a@example.com","dark":{"bg":"#000000","text":"#ffffff"}}`))
+		if err != nil || th.GitHub != want || th.Author != "Stanley" || th.Contact != "a@example.com" {
+			t.Errorf("%s: %q, author %q, contact %q, %v; want %q", in, th.GitHub, th.Author, th.Contact, err, want)
+		}
+	}
+}
+
 func TestCheckThemeNudgesFaintText(t *testing.T) {
 	d, _ := json.Marshal(map[string]any{"id": "faint", "name": "Faint",
 		"dark":  merge(builtIn[0].Dark, map[string]string{"text-muted": "#333333", "accent-text": "#550000"}),

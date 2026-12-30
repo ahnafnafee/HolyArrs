@@ -102,7 +102,7 @@
 		padding: 0 var(--gutter); background: var(--sidebar-bg); border-bottom: 1px solid var(--line);
 	}
 	/* The blur sits on a layer behind the bar, not on the bar itself: a backdrop-filter on the bar would make it a backdrop root, so the search dropdown's own glass could not see the page below and the page showed through it. */
-	.ui-topbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+	.ui-topbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 	/* Kept solid over a page hero too. */
 	/* Glides with the pills (--bar-glide, app.css): transform only, no fade. */
 	.ui-topbar { will-change: transform; }

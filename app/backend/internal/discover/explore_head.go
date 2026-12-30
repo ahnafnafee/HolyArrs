@@ -12,6 +12,8 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	engine "github.com/HolyArrs/holyarrs/app/backend/internal/suggest"
 )
@@ -59,6 +61,10 @@ func (h *Handlers) explorePage(ctx context.Context, r *http.Request, member int6
 		if pool, _, err = h.Explore.ReadPool(ctx, member, sw, day, true); err != nil {
 			return engine.Page{}, false, err
 		}
+	}
+	if pool != nil && pool.Version != engine.PoolVersion {
+		// Its cards may name another show. The Library's own head stands in.
+		pool = nil
 	}
 	if pool != nil {
 		got, ok := e.Page(key)
@@ -204,16 +210,55 @@ func (h *Handlers) seedNames(r *http.Request, rows []engine.Row) map[string]stri
 			refs = append(refs, [2]string{kind, id})
 		}
 	}
-	out := map[string]string{}
-	for ref, n := range metadata.KeptNames(r.Context(), h.Metadata, refs, lang) {
-		var own bool
-		err := h.Store.Read().QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM titles WHERE custom_name IS NOT NULL AND kind = ?
-			AND CAST(json_extract(source_ids, '$.tmdb') AS TEXT) = ?)`, ref[0], ref[1]).Scan(&own)
-		if err == nil && !own {
-			out[ref[0]+":"+ref[1]] = n
+	kept := metadata.KeptNames(r.Context(), h.Metadata, refs, lang)
+	if len(kept) == 0 {
+		return map[string]string{}
+	}
+	// One read per kind; without a CAST the titles_tmdb index is used. When
+	// it fails, the kind's names are left out: the user may have set one.
+	idsByKind := map[string][]string{}
+	for ref := range kept {
+		idsByKind[ref[0]] = append(idsByKind[ref[0]], ref[1])
+	}
+	for kind, ids := range idsByKind {
+		own, err := h.ownNamed(r.Context(), kind, ids)
+		if err != nil {
+			own = ids
+		}
+		for _, id := range own {
+			delete(kept, [2]string{kind, id})
 		}
 	}
+	out := map[string]string{}
+	for ref, n := range kept {
+		out[ref[0]+":"+ref[1]] = n
+	}
 	return out
+}
+
+// ownNamed are the TMDB ids among ids whose title keeps its stored name: the
+// user set it, or it is a show whose TMDB id is copied (TrustedTMDB).
+func (h *Handlers) ownNamed(ctx context.Context, kind string, ids []string) ([]string, error) {
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := h.Store.Read().QueryContext(ctx, `SELECT json_extract(source_ids, '$.tmdb') FROM titles
+		WHERE kind = ? AND json_extract(source_ids, '$.tmdb') IN (SELECT value FROM json_each(?)) AND (custom_name IS NOT NULL
+		OR kind = 'show' AND json_extract(source_ids, '$.tmdb') IN (COALESCE(json_extract(source_ids, '$.tvdb'), ''), COALESCE(json_extract(source_ids, '$.tvmaze'), '')))`, kind, string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
 }
 
 // exploreCount adds to the member's measuring counts for row types.
@@ -225,6 +270,41 @@ func (h *Handlers) exploreCount(ctx context.Context, member int64, field string,
 	_ = h.Store.Write(ctx, func(tx *sql.Tx) error {
 		return accounts.AddRowCounts(ctx, tx, member, day, field, types)
 	})
+}
+
+// exploreShown counts the rows and title layers an answer shows in one
+// background write.
+func (h *Handlers) exploreShown(ctx context.Context, member int64, types, layers []string) {
+	var keep []string
+	if startup.FeatureOn(startup.RowTitleStats) {
+		keep = validTitleLayers(layers)
+	}
+	if len(types) == 0 && len(keep) == 0 {
+		return
+	}
+	day := engine.Day(h.Explore.Now())
+	writeBehind(ctx, h.Store, func(ctx context.Context, tx *sql.Tx) error {
+		if len(types) > 0 {
+			if err := accounts.AddRowCounts(ctx, tx, member, day, "shown", types); err != nil {
+				return err
+			}
+		}
+		if len(keep) > 0 {
+			return accounts.AddLayerCounts(ctx, tx, member, day, "shown", keep)
+		}
+		return nil
+	})
+}
+
+// writeBehind writes what a page can do without in the background, so the
+// page never waits for another write or fails with it. A write still waiting
+// after 5 seconds is dropped.
+func writeBehind(ctx context.Context, store *database.Store, fn func(context.Context, *sql.Tx) error) {
+	go func() {
+		bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = store.Write(bg, func(tx *sql.Tx) error { return fn(bg, tx) })
+	}()
 }
 
 func rowTypes(rows []ExploreRowView) []string {
@@ -301,8 +381,7 @@ func (h *Handlers) exploreHead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st.Mark("views")
-	h.exploreCount(r.Context(), me, "shown", rowTypes(head))
-	ExploreTitleCount(r.Context(), h.Store, h.Explore.Now(), me, "shown", RowLayers(head))
+	h.exploreShown(r.Context(), me, rowTypes(head), RowLayers(head))
 	st.Mark("counts")
 	for i := range head {
 		h.FillTrailerKeys(r, head[i].Items)
@@ -344,8 +423,7 @@ func (h *Handlers) exploreTail(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	h.exploreCount(r.Context(), me, "shown", rowTypes(rows))
-	ExploreTitleCount(r.Context(), h.Store, h.Explore.Now(), me, "shown", RowLayers(rows))
+	h.exploreShown(r.Context(), me, rowTypes(rows), RowLayers(rows))
 	for i := range rows {
 		h.FillTrailerKeys(r, rows[i].Items)
 	}

@@ -41,6 +41,6 @@
 
 <style>
 	.fpop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; }
-	.fback { position: absolute; inset: 0; border: 0; background: rgb(0 0 0 / 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: default; }
-	.fpanel { position: relative; width: min(600px, 100%); padding: 24px; border-radius: calc(24px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface, #141416) 82%, transparent); backdrop-filter: blur(28px) saturate(1.2); -webkit-backdrop-filter: blur(28px) saturate(1.2); border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); box-shadow: 0 24px 80px color-mix(in srgb, var(--shade, #000) 50%, transparent); }
+	.fback { position: absolute; inset: 0; border: 0; background: rgb(0 0 0 / 0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: default; }
+	.fpanel { position: relative; width: min(600px, 100%); padding: 24px; border-radius: calc(24px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1-solid, var(--surface-1)) 82%, transparent); -webkit-backdrop-filter: blur(28px) saturate(1.2); backdrop-filter: blur(28px) saturate(1.2); border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); box-shadow: 0 24px 80px color-mix(in srgb, var(--shade, #000) 50%, transparent); }
 </style>

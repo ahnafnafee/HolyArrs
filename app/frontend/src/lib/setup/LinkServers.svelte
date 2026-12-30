@@ -252,7 +252,7 @@
 					{:else}<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="#52B54B" /><path d="M10 8.5v7l6-3.5z" fill="#fff" /></svg>{/if}</span>
 					<span class="lwords">
 						<span class="lname" id="lname-{k}">{word[k]}</span>
-						{#if linked[k]}<small class="lstate">{t('welcome.link.linkedAs', { name: linked[k] })}{#if loaded && !ready[k] && !libs[k]} · {t('welcome.link.finish')}{/if}</small>
+						{#if linked[k]}<small class="lstate">{t('welcome.link.linkedAs', { name: linked[k] })}{#if loaded && !ready[k] && !libs[k]}{' · '}{t('welcome.link.finish')}{/if}</small>
 						{:else}<small class="desc" id="desc-{k}">{t('welcome.way.server', { name: word[k] })}</small>{/if}
 					</span>
 					{#if linked[k]}<span class="lpills"><button class="pb" type="button" disabled={busy} onclick={() => ((error = ''), (lastKind = k), (connecting = k))} aria-describedby="lname-{k}" data-testid="edit-{k}">{t('welcome.link.edit')}</button><button class="pb" type="button" disabled={busy} onclick={() => unlink(k)} aria-describedby="lname-{k}" data-testid="unlink-{k}">{t('welcome.link.unlink')}</button></span>{/if}
@@ -267,7 +267,7 @@
 <style>
 	/* Same tiles as the sign-in ways (48 px mark, 20 px name, one plain line), three across. */
 	.lname { font: 600 20px/1.2 var(--font-ui); color: #fff; }
-	.desc { max-width: 30ch; font: 400 15px/1.35 var(--font-ui); opacity: 0.72; text-wrap: pretty; }
+	.desc { max-width: 30ch; font: 400 15px/1.35 var(--font-ui); text-wrap: pretty; }
 	/* The whole card is the button while not linked. */
 	.lhit { position: absolute; inset: 0; z-index: 2; border: 0; border-radius: inherit; background: none; cursor: pointer; }
 	.lhit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -280,8 +280,6 @@
 	.link-form { --gap-field: 28px; --gap: 32px; max-width: 900px; width: 100%; margin-inline: auto; box-sizing: border-box; overflow-x: hidden; }
 	.link-form :global(label) { font-size: 15px; }
 	:global(.light) .lname { color: #1d1d1f; }
-	/* Light glass: dark ink that passes 4.5:1, and a hover that gets whiter instead of grey. */
-	:global(.light) .desc { opacity: 1; color: rgb(29 29 31 / 0.78); }
 	:global(.light) .lstate { color: rgb(21 128 61); }
 	.plex-first { display: flex; flex-direction: column; }
 	.plex-mark { display: grid; place-items: center; min-height: 160px; }
@@ -304,7 +302,7 @@
 	.lhit { position: absolute; inset: 0; border: 0; background: none; border-radius: inherit; cursor: pointer; }
 	.lhit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (hover: hover) { .lrow:has(.lhit:hover:not(:disabled)) { background: var(--g-bg-hover, transparent); border-color: var(--g-line-hover, var(--line-strong)); } }
-	.ltick { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-text); color: #fff; }
+	.ltick { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; }
 	.ltick.todo { background: none; border: 1.5px solid rgb(var(--ink-rgb, 255 255 255) / 0.3); }
 	.llogo { flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
 	.llogo svg,
@@ -317,21 +315,22 @@
 	.lpills .pb { min-height: 40px; height: 40px; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid var(--g-line-hover, var(--line-strong)); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.lpills .pb:disabled { opacity: 0.5; cursor: not-allowed; }
 	@media (hover: hover) { .lpills .pb:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); } }
-	/* One column that always fits: the rows share the card's free height (82 px at most, smaller on shorter screens), so the step never scrolls. */
+	/* One column that always fits: the rows share the card's free height (82 px at most, smaller on shorter screens). Below about 640 px the list scrolls, so no row ever lies over Continue; it keeps room for one whole row. */
 	@media (min-width: 641px) {
 		.card[data-testid='welcome-link'] { display: flex; flex-direction: column; min-height: 0; }
-		.card.card[data-testid='welcome-link'] > .lrows { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: clamp(4px, 1vh, 10px); margin-bottom: clamp(10px, 2.5vh, 24px); }
+		.card.card[data-testid='welcome-link'] > .lrows { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 96px; overflow-y: auto; gap: clamp(4px, 1vh, 10px); margin-bottom: clamp(10px, 2.5vh, 24px); }
 		.lrow { flex: 0 1 82px; min-height: 40px; padding-block: 0; overflow: hidden; }
 		.llogo { width: clamp(28px, 5.5vh, 56px); height: clamp(28px, 5.5vh, 56px); }
 		.llogo svg, .llogo img { width: 85%; height: 85%; }
 		.lwords .lname { font-size: clamp(16px, 2.3vh, 20px); }
-		.lwords .desc { max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.lwords .desc { max-width: none; white-space: nowrap; min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	}
 	/* Short screens: less room around the heading and step bar, and below 740 px only the names. */
 	@media (min-width: 641px) and (max-height: 820px) {
 		:global(.welcome:has([data-testid='welcome-link']) .head) { margin-top: 8px !important; margin-bottom: 10px !important; }
-		:global(.welcome:has([data-testid='welcome-link']) .stepbar) { margin-top: 6px; margin-bottom: 8px; }
 	}
+	/* From 1100 px wide the bar has its own short-window size, the same on every step, so it doesn't jump. */
+	@media (min-width: 641px) and (max-width: 1099px) and (max-height: 820px) { :global(.welcome:has([data-testid='welcome-link']) .stepbar) { margin-top: 6px; margin-bottom: 8px; } }
 	@media (min-width: 641px) and (max-height: 740px) { .lwords .desc { display: none; } }
 	@media (max-width: 640px) { .lrow { flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; min-height: 60px; } .llogo, .llogo svg, .llogo img { width: 32px; height: 32px; } .lwords .lname { font-size: 16px; } .lpills { width: 100%; } }
 </style>

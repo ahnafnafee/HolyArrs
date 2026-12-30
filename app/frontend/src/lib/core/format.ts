@@ -1,6 +1,6 @@
 // Display helpers that turn raw numbers, dates and states into short text.
 
-import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+import { t, appLocale, relativeLocale } from '#lib/core/i18n/i18n.svelte.ts';
 export type Tone = 'ok' | 'wait' | 'fail' | 'idle';
 
 // Which tone each backend state shows as; unlisted states read as idle.
@@ -82,7 +82,7 @@ export function agoLong(s: string | null | undefined, now = Date.now()): string 
 	// From a month on: "3 months ago", "4 years ago", in the app's language (never "1409 days ago").
 	const [m, big] = n < 365 ? [Math.max(1, Math.round(n / 30.44)), 'month' as const] : [Math.round(n / 365.25), 'year' as const];
 	try {
-		return new Intl.RelativeTimeFormat(appLocale(), { numeric: 'always' }).format(-m, big);
+		return new Intl.RelativeTimeFormat(relativeLocale(), { numeric: 'always' }).format(-m, big);
 	} catch {
 		return t('core.format.dayAgoOther', { n });
 	}
@@ -120,7 +120,14 @@ export function folderHealth(health: string): string {
 			return t('core.format.cannotWrite');
 		case 'no_hardlink':
 			return t('core.format.copiedNoHardlinks');
+		case 'unknown':
+			return t('core.format.hardlinksNotChecked');
 		default:
 			return t('core.format.notChecked');
 	}
+}
+
+/** A protocol's name on screen; one a plugin brings shows as its own word. */
+export function protocolWord(p: string): string {
+	return p === 'direct' ? 'HTTP / HTTPS' : words(p);
 }

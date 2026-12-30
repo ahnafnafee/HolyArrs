@@ -165,7 +165,7 @@ type jellyEntry struct {
 func (l *Linker) jellyList(ctx context.Context, m domain.MediaServer, query string) ([]jellyEntry, error) {
 	var out []jellyEntry
 	for start := 0; ; start += watchPage {
-		b, err := l.do(ctx, m, http.MethodGet, "/Items?"+query+"&EnableImages=false&EnableUserData=false"+
+		b, err := l.do(ctx, m, http.MethodGet, "/Items?"+query+"&CollapseBoxSetItems=false&EnableImages=false&EnableUserData=false"+
 			"&StartIndex="+strconv.Itoa(start)+"&Limit="+strconv.Itoa(watchPage), nil)
 		if err != nil {
 			return nil, err
@@ -202,12 +202,19 @@ func jellyTitle(it jellyEntry, keys map[string]int64) int64 {
 	if it.Type == "Series" {
 		kind = "show"
 	}
-	for k, v := range it.ProviderIDs {
-		if title := keys[kind+"|"+strings.ToLower(k)+":"+v]; title != 0 {
-			return title
+	return titleOfIDs(kind, jellyIDs(it.ProviderIDs), keys)
+}
+
+// titleOfIDs is the Library title that ids (tvdb:1, tmdb:2, imdb:tt3) name, or
+// 0. When they name two, the tvdb id decides, then the tmdb id, on every read.
+func titleOfIDs(kind string, ids []string, keys map[string]int64) int64 {
+	title, by := int64(0), ""
+	for _, id := range ids {
+		if t := keys[kind+"|"+id]; t != 0 && id > by {
+			title, by = t, id
 		}
 	}
-	return 0
+	return title
 }
 
 // leavingBox is the id of the Leaving soon collection, "" when there is none.

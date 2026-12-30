@@ -51,6 +51,17 @@ const maxAnswer = 16 << 20
 // DefaultMusicBrainzURL is used when no base URL is set.
 const DefaultMusicBrainzURL = "https://musicbrainz.org"
 
+// OnPublicMusicBrainz says whether an address leads to musicbrainz.org
+// itself. A blank one or one without a host does, as the default is used then.
+func OnPublicMusicBrainz(address string) bool {
+	u, err := url.Parse(strings.TrimSpace(address))
+	if err != nil {
+		return true
+	}
+	host := strings.ToLower(strings.TrimRight(u.Hostname(), "."))
+	return host == "" || host == "musicbrainz.org" || strings.HasSuffix(host, ".musicbrainz.org")
+}
+
 // Artist is one looked-up artist. Albums are empty in search answers.
 type Artist struct {
 	MBID           string  `json:"mbid"`

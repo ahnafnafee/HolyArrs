@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,6 +91,10 @@ func (m *Manager) MoveReplacedFiles(ctx context.Context, files []ReplacedFile) {
 	primaryReady := map[int64]map[string]bool{}
 	primaryBlocked := map[int64]map[string]bool{}
 	alreadyHandled := map[int64]map[string]bool{}
+	left, err := readHidden(ctx, m.Store.Read())
+	if err != nil {
+		return // which ones were left there is not known: better not moved than wrongly
+	}
 
 	for _, dlID := range primaryOrder {
 		g := primaries[dlID]
@@ -112,7 +117,8 @@ func (m *Manager) MoveReplacedFiles(ctx context.Context, files []ReplacedFile) {
 		}
 		primaryReady[dr.ID][hash] = true
 
-		if moved, err := m.replacedMoved(ctx, g.dl.ID); err != nil || moved {
+		// Its cross-seeds may move; a torrent the person left there stays.
+		if moved, err := m.replacedMoved(ctx, g.dl.ID); err != nil || moved || left[clientKey{dr.ID, hash}] {
 			if alreadyHandled[dr.ID] == nil {
 				alreadyHandled[dr.ID] = map[string]bool{}
 			}
@@ -155,7 +161,14 @@ func (m *Manager) MoveReplacedFiles(ctx context.Context, files []ReplacedFile) {
 		if readOnlyFor(dr) {
 			continue
 		}
-		m.moveExtraReplaced(ctx, dr, valid, primaryReady[dr.ID], primaryBlocked[dr.ID], alreadyHandled[dr.ID])
+		handled := map[string]bool{}
+		maps.Copy(handled, alreadyHandled[dr.ID])
+		for k := range left {
+			if k.downloader == dr.ID {
+				handled[k.hash] = true
+			}
+		}
+		m.moveExtraReplaced(ctx, dr, valid, primaryReady[dr.ID], primaryBlocked[dr.ID], handled)
 	}
 }
 

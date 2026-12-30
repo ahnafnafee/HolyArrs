@@ -123,6 +123,14 @@ def running(app, version):
     return lambda: (lambda v: (v.get("running") == version, v))(app.view())
 
 
+def proved(version):
+    """The new version found itself healthy, so it is not stopped after the time limit."""
+    def look():
+        r = sh("docker", "logs", APP, check=False)
+        return f"updates: {version} started well" in r.stdout + r.stderr, "no \"started well\" in the log"
+    wait(look, f"{version} to prove itself")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lab", required=True)
@@ -198,10 +206,10 @@ def main():
         if st >= 300:
             raise SystemExit(f"FAIL: Update now {st} {b}")
         wait(running(app, "1.2.92"), "switch to 1.2.92")
-        ok("Ask me: 1.2.92 downloaded and checked, waited for Update now, switched in place")
+        proved("1.2.92")
+        ok("Ask me: 1.2.92 downloaded and checked, waited for Update now, switched in place and stays")
 
         # 3. Go back: the image's own 1.2.91 runs again.
-        time.sleep(40)  # marked healthy first
         st, b = app.call("POST", "/api/v1/app/update/go-back")
         if st >= 300:
             raise SystemExit(f"FAIL: go back {st} {b}")
@@ -225,8 +233,8 @@ def main():
         publish(lab, files, "1.2.94", 30, safe=True)
         app.call("POST", "/api/v1/app/update/check")
         wait(running(app, "1.2.94"), "Automatic installs 1.2.94")
-        ok("Automatic: 1.2.94 marked safe installed by itself")
-        time.sleep(40)
+        proved("1.2.94")
+        ok("Automatic: 1.2.94 marked safe installed by itself and stays")
 
         # 6. A release that does not start goes back by itself.
         publish(lab, files, "1.2.95", 40, safe=True)

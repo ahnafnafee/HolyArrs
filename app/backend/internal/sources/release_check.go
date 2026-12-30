@@ -182,6 +182,18 @@ func (s *Searcher) CheckResult(jobID int64) ([]ReleaseView, bool) {
 	return r.views, true
 }
 
+// CheckRelease is one release a check found, as a Release that is not
+// stored: its Source, name, protocol and link. False when the check is not
+// kept or has no such release.
+func (s *Searcher) CheckRelease(jobID, releaseID int64) (domain.Release, bool) {
+	r, ok := s.checks.get(jobID)
+	if !ok || releaseID < 1 || releaseID > int64(len(r.all)) {
+		return domain.Release{}, false
+	}
+	f := r.all[releaseID-1]
+	return domain.Release{SourceID: f.src.ID, Name: f.item.Title, LinkRef: cleanLink(f.item.Link, f.keys), Protocol: f.item.Protocol}, true
+}
+
 // CheckPick stores one checked release for the added movie's Slot whose
 // Version uses the Pick rules the check judged with, and chooses it.
 func (s *Searcher) CheckPick(ctx context.Context, jobID, releaseID, titleID int64, force bool, by domain.Actor) (Choice, error) {

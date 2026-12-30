@@ -2,8 +2,12 @@ package mediafiles
 
 import (
 	"fmt"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/dlclark/regexp2"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
@@ -128,4 +132,112 @@ func BenchmarkBigGroupList(b *testing.B) {
 		})
 	}
 	SetOwnTraits(nil)
+}
+
+// BenchmarkLongPattern: what a release group list at the old bound and at
+// the group bound costs. match runs it against the groups of typical
+// Release names (none in it, so every name in the list is tried, and the
+// last one, so the whole list is walked to a fit); compile is what reading
+// it costs once; retained-B is the memory one compiled list keeps.
+func BenchmarkLongPattern(b *testing.B) {
+	groups := []string{"NTb", "FLUX", "FraMeSToR", "SPARKS", "playWEB", "CtrlHD", "DON", "SubsPlease", "YTS", "HDHOME"}
+	for _, size := range []int{SpecMaxPattern, SpecMaxGroupPattern} {
+		// Anchored, and the unanchored word form many formats use.
+		anchored := groupList(size)
+		words := `\b(` + anchored[len(`^(?:`):len(anchored)-len(`)$`)] + `)\b`
+		for _, shape := range []struct{ name, pattern string }{{"anchored", anchored}, {"words", words}} {
+			re, err := CompileSpecPattern("group", shape.pattern)
+			if err != nil {
+				b.Fatal(err)
+			}
+			id := fmt.Sprintf("bytes=%d/%s", size, shape.name)
+			for _, in := range []struct {
+				name   string
+				groups []string
+				want   bool
+			}{{"miss", groups, false}, {"last", []string{"LASTGRP"}, true}} {
+				b.Run(id+"/match/"+in.name, func(b *testing.B) {
+					b.ReportAllocs()
+					i := 0
+					for b.Loop() {
+						ok, err := re.MatchString(in.groups[i%len(in.groups)])
+						if err != nil || ok != in.want {
+							b.Fatal(ok, err)
+						}
+						i++
+					}
+				})
+			}
+			b.Run(id+"/compile", func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					if _, err := CompileSpecPattern("group", shape.pattern); err != nil {
+						b.Fatal(err)
+					}
+				}
+			})
+			b.Run(id+"/retained", func(b *testing.B) {
+				const n = 500
+				var before, after runtime.MemStats
+				keep := make([]*regexp2.Regexp, n)
+				for b.Loop() {
+					clear(keep)
+					runtime.GC()
+					runtime.ReadMemStats(&before)
+					for i := range keep {
+						keep[i], _ = CompileSpecPattern("group", shape.pattern)
+					}
+					runtime.GC()
+					runtime.ReadMemStats(&after)
+				}
+				b.ReportMetric(float64(after.HeapAlloc-before.HeapAlloc)/n, "retained-B")
+				runtime.KeepAlive(keep)
+			})
+		}
+	}
+}
+
+// BenchmarkLookbehindPattern is the shape Dictionarry's group tiers use, a
+// list behind a lookbehind for a separator, run as a group test runs it:
+// against the parsed group only. miss and last are ordinary groups. prefix
+// is the slow case: a long leading [bracket], which the parser reads as
+// the group, where every word starts like each listed name.
+func BenchmarkLookbehindPattern(b *testing.B) {
+	// A leading bracket of about size bytes, as the parser reads it.
+	bracket := func(b *testing.B, size int) string {
+		text := strings.TrimSpace(strings.Repeat("Grp1 ", size/5))
+		g := releasename.Parse("["+text+"] Show - 01 (1080p).mkv", releasename.Hints{}).Group.Value
+		if g != text {
+			b.Fatalf("parsed group of %d bytes, want %d", len(g), len(text))
+		}
+		return g
+	}
+	for _, size := range []int{SpecMaxPattern, SpecMaxGroupPattern} {
+		list := groupList(size - 11)
+		pattern := `(?<=^|[\s.-])(` + list[len(`^(?:`):len(list)-len(`)$`)] + `)\b`
+		if len(pattern) != size {
+			b.Fatalf("pattern of %d bytes, want %d", len(pattern), size)
+		}
+		re, err := CompileSpecPattern("group", pattern)
+		if err != nil {
+			b.Fatal(err)
+		}
+		run := func(name string, want bool, groups ...string) {
+			b.Run(fmt.Sprintf("bytes=%d/%s", size, name), func(b *testing.B) {
+				i := 0
+				for b.Loop() {
+					ok, err := re.MatchString(groups[i%len(groups)])
+					if err != nil || ok != want {
+						b.Fatal(ok, err)
+					}
+					i++
+				}
+			})
+		}
+		run("miss", false, "NTb", "FLUX", "FraMeSToR", "SPARKS", "playWEB", "CtrlHD", "DON", "SubsPlease", "YTS", "HDHOME")
+		run("last", true, "LASTGRP")
+		for _, n := range []int{250, 1000, 4000, 16000} {
+			run(fmt.Sprintf("prefix=%d", n), false, bracket(b, n))
+		}
+	}
 }

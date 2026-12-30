@@ -13,7 +13,7 @@
 	import TagInput from '#lib/ui/TagInput.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { addBlockedGroup, applySize, applyStepSizes, moveStepBlock, stepBlocks, toggleEqualAbove, moveTrait, blankBody, deviceFamilies, checkBody, copyName, fieldKey, frenchVersions, spanishVersions, isMusic, isOwnTrait, kindChoices, languages, maxPoints, neverChoices, orderChoices, preferChoices, properChoices, sizeFields, stepLabel, stepSizeRows, tidyBody, toggleKind, traitLabel, traitsFor, usedWords, type RulesKind, type SizeFields, type StepSizeRow } from '#lib/downloads/index.ts';
+	import { addBlockedGroup, applySize, applyStepSizes, moveStepBlock, stepBlocks, toggleEqualAbove, moveTrait, blankBody, deviceFamilies, checkBody, copyBody, copyName, fieldKey, frenchVersions, spanishVersions, isMusic, isOwnTrait, kindChoices, languages, maxPoints, neverChoices, orderChoices, preferChoices, properChoices, rulesKey, sizeFields, stepLabel, stepSizeRows, tidyBody, toggleKind, traitLabel, traitsFor, usedWords, type RulesKind, type SizeFields, type StepSizeRow } from '#lib/downloads/index.ts';
 	import type { OwnTrait, PickRulesBody, PickRulesDetail, PickRulesUse, TrashProfile, TrashResult } from '#lib/downloads/index.ts';
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -52,6 +52,7 @@
 	let sizeStart = $state<SizeFields>({ min: '', max: '' });
 	let stepsStart = $state<StepSizeRow[]>([]);
 	let saved = $state('');
+	let savedKey = $state('');
 	let loaded = $state(false);
 	let loadError = $state('');
 	let gone = $state(false);
@@ -93,7 +94,11 @@
 	const errors = $derived<Record<string, string>>({ ...(tried ? checked : {}), ...serverErrors });
 	// Allowed steps without a size of their own yet, offered to add one.
 	const sizeChoices = $derived(ladderOn.filter((s) => !form.steps.some((r) => r.step === s.quality)));
-	const dirty = $derived(loaded && !gone && !loadError && (id === null || JSON.stringify(form) !== saved));
+	/** The body as it is saved: tidy, with the size boxes written in. */
+	const bodyToSave = (f: Form) => applyStepSizes(applySize(tidyBody(f.body), f.size, sizeStart), f.steps, stepsStart);
+	// Compared by what would be saved: the server leaves out what is off or empty, and drawing a control can fill that in.
+	const formKey = (f: Form) => JSON.stringify([f.name.trim(), [...f.kinds].sort(), f.movieFolder, f.showFolder, rulesKey(bodyToSave(f))]);
+	const dirty = $derived(loaded && !gone && !loadError && (id === null || formKey(form) !== savedKey));
 	const kindWords = $derived(form.kinds.map((k) => kindChoices.find(([c]) => c === k)?.[1] ?? k).join(', '));
 
 	function start(f: Form) {
@@ -102,6 +107,7 @@
 		sizeStart = { ...f.size };
 		stepsStart = structuredClone(f.steps);
 		saved = JSON.stringify(f);
+		savedKey = formKey(f);
 		tried = false;
 		serverErrors = {};
 		formError = '';
@@ -124,7 +130,7 @@
 				savedName = '';
 				if (from) {
 					const d = await api.get<PickRulesDetail>(`/pick-rules/${encodeURIComponent(from)}`);
-					start({ name: copyName(d.name), kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body), movieFolder: d.movie_folder_id ?? 0, showFolder: d.show_folder_id ?? 0 });
+					start({ name: copyName(d.name), kinds: [...d.kinds], body: copyBody(d.body), ...sizesOf(d.body), movieFolder: d.movie_folder_id ?? 0, showFolder: d.show_folder_id ?? 0 });
 				} else {
 					start({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), ...sizesOf(blankBody('movie')), movieFolder: 0, showFolder: 0 });
 				}
@@ -316,7 +322,7 @@
 		tried = true;
 		serverErrors = {};
 		formError = '';
-		const body = applyStepSizes(applySize(tidyBody(form.body), form.size, sizeStart), form.steps, stepsStart);
+		const body = bodyToSave(form);
 		const problems = checkBody(form.name, form.kinds, body, mine);
 		if (Object.keys(problems).length) {
 			focusFirst(Object.keys(problems));
@@ -737,7 +743,7 @@
 	.all { display: contents; border: 0; padding: 0; margin: 0; }
 	.synced-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 	.synced-row .grow { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-	.skipped { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+	.skipped { margin: 8px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; }
 	.loading { display: flex; flex-direction: column; gap: 16px; }
 	.ro { font: var(--t-body); }
 	.group { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }

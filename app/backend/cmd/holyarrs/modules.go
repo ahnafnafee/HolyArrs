@@ -10,6 +10,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/discover"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -33,7 +34,7 @@ func (a *handlers) ModuleRoutes(rt *webserver.Router) {
 func (a *handlers) sourceHandlers() *sources.Handlers {
 	a.sourceOnce.Do(func() {
 		h := &sources.Handlers{Store: a.s.Store, Vault: a.s.Secrets, Search: a.searcher, Bridges: a.s.Bridges, Queue: a.s.Queue,
-			Catalog: libraryCatalog{a}, OldApps: oldApps{a}, Metadata: a.s.Metadata, PartOn: a.partIsOn}
+			Catalog: libraryCatalog{a}, OldApps: oldApps{a}, Metadata: a.s.Metadata, PartOn: a.partIsOn, Cards: a.s.SiteCards}
 		if a.s.Live != nil {
 			h.Live = a.s.Live
 		}
@@ -141,19 +142,17 @@ func (a *handlers) oldAppPicture(w http.ResponseWriter, r *http.Request, src str
 		http.NotFound(w, r)
 		return
 	}
-	c := a.s.Library.Artwork
 	name, ok := strings.CutPrefix(src, "poster:")
 	if !ok {
 		a.serveRemoteArtwork(w, r, src, serveCover)
 		return
 	}
-	p, ok := c.Path(name)
+	name, p, ok := discover.StoredPicture(w, r, a.s.Library, &a.artMisses, name)
 	if !ok {
-		http.NotFound(w, r)
 		return
 	}
 	if px > 0 {
-		if n, sp, err := c.Smaller(name, px); err == nil && n != name {
+		if n, sp, err := a.s.Library.Artwork.Smaller(name, px); err == nil && n != name {
 			library.ServeArtworkCached(w, r, n, sp, "private, max-age=86400")
 			return
 		}
@@ -166,7 +165,7 @@ func (a *handlers) oldAppPicture(w http.ResponseWriter, r *http.Request, src str
 // never kept a year as the web app's own picture addresses are.
 func serveCover(w http.ResponseWriter, r *http.Request, name, p string) {
 	if library.StableFile(p) {
-		library.ServeArtwork(w, r, name, p) // already a day, named by the file's time
+		library.ServeArtwork(w, r, name, p) // already a day, named by its mark
 		return
 	}
 	library.ServeArtworkCached(w, r, name, p, "private, max-age=86400")

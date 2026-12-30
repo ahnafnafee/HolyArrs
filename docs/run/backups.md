@@ -53,7 +53,7 @@ Your current databases move to `/config/backups/before-restore-<time>`, so you c
 | **Careful** | Every day | Every copy for 30 days |
 | **Off** | Never on a schedule | Everything you already have |
 
-With **Off**, no scheduled backups are made and none are cleaned up. Backups you make yourself and the backup before an update still happen, so going back after an update still works. The key kit reminder is hidden while backups are off.
+With **Off**, no scheduled backups are made and none are cleaned up. Backups you make yourself still happen. An update still makes its safety copy first, but removes it once HolyArrs opens on the new version, so you cannot go back to the older version after that. Want to keep a way back? Select **Back up now** before you update. The key kit reminder is hidden while backups are off.
 
 The newest scheduled backup is always kept. These rules clean up scheduled backups only. Backups you make stay until you delete them (trash button on the row; this cannot be undone). HolyArrs also backs up before an update that changes stored data and keeps the newest 3; see [Updates](updates.md#the-backup-before-an-update).
 
@@ -94,7 +94,7 @@ The restore also refuses a zip that is too big or damaged, holds unexpected file
 
 <details class="ha-more"><summary>What is in a backup</summary>
 
-Each backup is a zip with the main database, the Events database if there is one, and `backup.json` (HolyArrs version, database versions, backup kind, time made). Media, downloads, artwork, logs and the master key are not in it.
+Each backup is a zip with the main database, the Events database if there is one, and `backup.json` (HolyArrs version, database versions, backup kind, time made). Media, downloads, artwork, logs and the master key are not in it. A large metadata cache (stored answers from the metadata server) is left out too: after a restore, HolyArrs fetches those answers again as you open pages.
 
 </details>
 

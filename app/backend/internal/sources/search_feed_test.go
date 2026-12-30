@@ -334,7 +334,7 @@ func TestHandle_MergesSourcesAndDedupes(t *testing.T) {
 	}
 }
 
-// A Source past its limit is skipped for the next best.
+// A Source past its limit, with no other to take from, keeps the Release waiting.
 func TestHandle_PicksLimitPerSource(t *testing.T) {
 	lf := &liveFeed{}
 	lf.set(feedOf(item(web1080, time.Now().Add(-time.Hour), 10, "")))
@@ -358,7 +358,7 @@ func TestHandle_PicksLimitPerSource(t *testing.T) {
 	}
 	runKind(t, f, &Searcher{Store: f.s}, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: f.slotID}, nil)
 	got := relByName(t, f, web1080)
-	if got.State != "passed_over" || !strings.Contains(fmt.Sprint(got.Verdict["reasons"]), "source_limit") || slotState(t, f).State != mediafiles.SlotWanted {
+	if got.State != "held" || !strings.Contains(fmt.Sprint(got.Verdict["reasons"]), "source_limit") || slotState(t, f).State != mediafiles.SlotHeld {
 		t.Fatalf("release %s slot %s", got.State, slotState(t, f).State)
 	}
 }

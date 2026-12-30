@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,7 +26,8 @@ type Advancer func(ctx context.Context, titleID int64, watched map[int64]bool, b
 // tmdb:2, imdb:tt3) and, for Jellyfin and Emby, its users.
 type watchedOn struct {
 	m      domain.MediaServer
-	shows  map[string]string // show id -> Plex ratingKey or Jellyfin series id
+	shows  map[string]string   // show id -> Plex ratingKey, Silo or Kodi id
+	series map[string][]string // show id -> every Jellyfin or Emby series with it
 	users  []string
 	failed bool
 	// history holds the episodes every Plex account watched, by show ratingKey.
@@ -77,7 +79,7 @@ func (l *Linker) AdvancePacks(ctx context.Context, titles []int64, advance Advan
 			if w.failed {
 				continue
 			}
-			nums, err := l.watchedEpisodes(ctx, w, id, showIDs(t.SourceIDs))
+			nums, err := l.watchedEpisodes(ctx, w, id, showIDs(t.TrustedIDs()))
 			if err != nil {
 				if ctx.Err() != nil {
 					return ctx.Err()
@@ -115,16 +117,17 @@ func showIDs(src map[string]string) []string {
 // watchedEpisodes returns the season and episode numbers of the show (found
 // by any of ids) that anyone on the server has watched.
 func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, title int64, ids []string) ([][2]int, error) {
+	if w.m.Kind == "jellyfin" || w.m.Kind == "emby" {
+		return l.jellyWatched(ctx, w, ids)
+	}
 	if w.shows == nil {
 		var err error
 		if w.m.Kind == "plex" {
 			w.shows, err = l.plexShows(ctx, w.m)
 		} else if w.m.Kind == "silo" {
 			w.shows, err = l.siloItems(ctx, w.m, "series")
-		} else if w.m.Kind == "kodi" {
-			w.shows, err = l.kodiShows(ctx, w.m)
 		} else {
-			w.shows, w.users, err = l.jellyShows(ctx, w.m)
+			w.shows, err = l.kodiShows(ctx, w.m)
 		}
 		if err != nil {
 			return nil, err
@@ -160,31 +163,50 @@ func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, title int64,
 	if w.m.Kind == "silo" {
 		return l.siloWatchedEpisodes(ctx, w.m, key)
 	}
-	if w.m.Kind == "kodi" {
-		return l.kodiWatchedEpisodes(ctx, w.m, key)
+	return l.kodiWatchedEpisodes(ctx, w.m, key)
+}
+
+// jellyWatched lists the episodes anyone watched in any copy of the show: one
+// in two libraries is two series on a Jellyfin or Emby server.
+func (l *Linker) jellyWatched(ctx context.Context, w *watchedOn, ids []string) ([][2]int, error) {
+	if w.series == nil {
+		var err error
+		if w.series, w.users, err = l.jellyShows(ctx, w.m); err != nil {
+			return nil, err
+		}
+	}
+	var copies []string
+	for _, id := range ids {
+		for _, item := range w.series[id] {
+			if !slices.Contains(copies, item) {
+				copies = append(copies, item)
+			}
+		}
 	}
 	seen := map[[2]int]bool{}
 	var out [][2]int
-	for _, u := range w.users {
-		b, err := l.do(ctx, w.m, http.MethodGet, "/Users/"+url.PathEscape(u)+"/Items?Recursive=true&IncludeItemTypes=Episode&IsPlayed=true&ParentId="+url.QueryEscape(key), nil)
-		if err != nil {
-			return nil, err
-		}
-		var r struct {
-			Items []struct {
-				ParentIndexNumber *int
-				IndexNumber       *int
+	for _, item := range copies {
+		for _, u := range w.users {
+			b, err := l.do(ctx, w.m, http.MethodGet, "/Users/"+url.PathEscape(u)+"/Items?Recursive=true&IncludeItemTypes=Episode&IsPlayed=true&ParentId="+url.QueryEscape(item), nil)
+			if err != nil {
+				return nil, err
 			}
-		}
-		if err := json.Unmarshal(b, &r); err != nil {
-			return nil, errors.New("the server's answer was not an episode list")
-		}
-		for _, it := range r.Items {
-			if it.ParentIndexNumber != nil && it.IndexNumber != nil {
-				n := [2]int{*it.ParentIndexNumber, *it.IndexNumber}
-				if !seen[n] {
-					seen[n] = true
-					out = append(out, n)
+			var r struct {
+				Items []struct {
+					ParentIndexNumber *int
+					IndexNumber       *int
+				}
+			}
+			if err := json.Unmarshal(b, &r); err != nil {
+				return nil, errors.New("the server's answer was not an episode list")
+			}
+			for _, it := range r.Items {
+				if it.ParentIndexNumber != nil && it.IndexNumber != nil {
+					n := [2]int{*it.ParentIndexNumber, *it.IndexNumber}
+					if !seen[n] {
+						seen[n] = true
+						out = append(out, n)
+					}
 				}
 			}
 		}
@@ -254,6 +276,7 @@ func (l *Linker) plexHistory(ctx context.Context, m domain.MediaServer) (map[str
 				Season  string `xml:"parentIndex,attr"`
 				Episode string `xml:"index,attr"`
 			} `xml:"Video"`
+			Other []struct{} `xml:",any"`
 		}
 		if err := outbound.UnmarshalXML(b, &mc); err != nil {
 			return nil, errors.New("the server's answer was not a Plex watch history")
@@ -266,7 +289,7 @@ func (l *Linker) plexHistory(ctx context.Context, m domain.MediaServer) (map[str
 				out[key] = append(out[key], [2]int{s, e})
 			}
 		}
-		if len(mc.Videos) < watchPage {
+		if len(mc.Videos)+len(mc.Other) < watchPage {
 			return out, nil
 		}
 	}
@@ -320,11 +343,15 @@ func (l *Linker) plexWatched(ctx context.Context, m domain.MediaServer, key stri
 	return out, nil
 }
 
-// jellyShows maps the ids of every series on a Jellyfin or Emby server to
-// its item id, and lists the server's users.
-func (l *Linker) jellyShows(ctx context.Context, m domain.MediaServer) (map[string]string, []string, error) {
-	out, err := l.jellyItems(ctx, m, "Series")
-	if err != nil {
+// jellyShows maps a show's ids to the item ids of every series on a Jellyfin
+// or Emby server that carries them, and lists the server's users.
+func (l *Linker) jellyShows(ctx context.Context, m domain.MediaServer) (map[string][]string, []string, error) {
+	out := map[string][]string{}
+	if err := l.jellyWalk(ctx, m, "", "Series", func(item string, ids []string) {
+		for _, id := range ids {
+			out[id] = append(out[id], item)
+		}
+	}); err != nil {
 		return nil, nil, err
 	}
 	b, err := l.do(ctx, m, http.MethodGet, "/Users", nil)

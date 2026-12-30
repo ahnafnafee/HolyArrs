@@ -111,7 +111,7 @@ func TestShowImportFileNameQualityWins(t *testing.T) {
 func TestShowImportResolutionFromHeader(t *testing.T) {
 	w := releaseWorld(t, "[EMBER] Copper Valley S01 [Dual Audio]", []int{1}, "[EMBER] Copper Valley - 01.mkv")
 	put(t, filepath.Join(w.dl, packName, "[EMBER] Copper Valley - 01.mkv"), fixture(t, "intact.mkv", 0))
-	facts := InspectFacts(filepath.Join(w.dl, packName, "[EMBER] Copper Valley - 01.mkv"))
+	facts := InspectFacts(filepath.Join(w.dl, packName, "[EMBER] Copper Valley - 01.mkv"), "")
 	res, _ := facts["resolution"].(string)
 	if res != "1080p" {
 		t.Fatalf("the fixture's header reads as %q", res)

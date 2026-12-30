@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bridgeCall, cardLink, openCall, pageLoadFailed, playerCall, themedPage } from './plugin-cards.ts';
+import { bridgeCall, cardLink, mainPage, openCall, pageLoadFailed, playerCall, themedPage } from './plugin-cards.ts';
 
 describe('plugin cards', () => {
 	it.each([
@@ -108,5 +108,22 @@ describe('pageLoadFailed', () => {
 		expect(pageLoadFailed([{ initiatorType: 'iframe' }])).toBe(false);
 		// Only the frame's own entry counts.
 		expect(pageLoadFailed([{ initiatorType: 'fetch', responseStatus: 0 }])).toBe(false);
+	});
+});
+
+describe('mainPage', () => {
+	const pg = (plugin: string, id: string, on?: ('movie' | 'show')[]) => ({ plugin, id, title: id, on_titles: on });
+	it('takes the plugin\'s first page in its own order', () => {
+		expect(mainPage([pg('a', 'x'), pg('w', 'status'), pg('w', 'check')], 'w')?.id).toBe('status');
+	});
+	it('passes over a page that needs a title', () => {
+		expect(mainPage([pg('w', 'check', ['movie']), pg('w', 'status')], 'w')?.id).toBe('status');
+	});
+	it('falls back to a title page when that is all there is', () => {
+		expect(mainPage([pg('w', 'check', ['movie'])], 'w')?.id).toBe('check');
+		expect(mainPage([pg('w', 'check', [])], 'w')?.id).toBe('check');
+	});
+	it('is empty for a plugin without pages', () => {
+		expect(mainPage([pg('a', 'x')], 'w')).toBeUndefined();
 	});
 });

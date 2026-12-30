@@ -299,6 +299,9 @@ func TestTVDBShows(t *testing.T) {
 	if _, err := p.Show(ctx, "imdb:tt0100"); err != nil {
 		t.Fatalf("imdb lookup: %v", err)
 	}
+	if s, err := p.Show(ctx, "tmdb:100"); err != nil || s.IDs["tvdb"] != "200" {
+		t.Fatalf("tmdb lookup: %+v %v", s.IDs, err)
+	}
 	if logins.Load() != 1 {
 		t.Fatalf("logins %d, want 1 (the session is kept)", logins.Load())
 	}

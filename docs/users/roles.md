@@ -104,7 +104,7 @@ The list applies to everyone made from then on:
 
 ### Always get both copies
 
-In the person's editor, under **Qualities**, **Always get both copies** (movies and shows apart) makes each of their requests add the standard copy and the 4K copy. They send one request and pick nothing. It also works for requests made from their Plex watchlist, and it applies even without **Request 4K**, since you decided it for them. It shows once 4K requests are set up under **Settings > Requests**. The second copy is added when the request is approved.
+In the person's editor, under **Qualities**, **Always get both copies** (movies and shows apart) makes each of their requests add the standard copy and the 4K copy. They send one request and pick nothing. It also works for requests made from their Plex watchlist, and it applies even without **Request 4K**, since you decided it for them. It shows once 4K requests are set up under **Settings > Requests**. The second copy is added when the request is approved. Anime gets only the standard copy when its **4K copy** under **Anime** in **Settings > Requests** is **Never**.
 
 Without **Request 4K** a person does not see the 4K quality when asking, and HolyArrs refuses a 4K request from them. People who could already ask before **Request 4K** existed were given it on upgrade, so nobody loses 4K; everyone made afterwards starts without it unless you tick it here or on their invite. With **Request 4K** but not **4K requests approved without waiting**, their 4K requests wait for approval.
 
@@ -117,7 +117,8 @@ Select **Apply** to set the same request permissions on the members already here
 1. Open **Settings > People** and pick the person.
 2. Change the role or permissions. A new role ticks its defaults before you save.
 3. Optional: set weekly request limits for movies, shows and music, 0 to 1000 each. Empty uses the default from **Settings > Requests**; 0 means no limit. People who can approve have no limit.
-4. Select **Save**.
+4. Optional: type the person's **Email**, change it or empty it. It is the one they see in **My account**, and what was saved last counts. It is only used to send them messages, never to sign in or to match accounts. An admin only sees the emails of members.
+5. Select **Save**.
 
 **Turn off** signs the person out everywhere, removes their API keys and blocks sign-in until you turn them on. The account stays.
 
@@ -125,7 +126,7 @@ These changes need a password sign-in. If you came in through the local network 
 
 ### Hide a whole library
 
-Select **Change** next to the member and turn off a library under **Library access** (movies, TV shows or music). They never see it.
+Select **Change** next to the member and turn off a library under **Library access** (movies, TV shows or music). They never see it, not even in Explore, and can't request it, even with **Request titles** on.
 
 ### Show a member only their own titles
 

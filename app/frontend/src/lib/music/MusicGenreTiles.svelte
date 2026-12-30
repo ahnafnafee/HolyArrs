@@ -127,7 +127,7 @@
 				{/each}
 			</span>
 			<strong>{g.name}</strong>
-			{#if mark}<i class="mark" aria-hidden="true"><Icon name={mark === 'show' ? 'check' : 'x'} size={12} /></i><span class="sr-only">, {mark === 'show' ? 'shown' : 'hidden'}</span>{/if}
+			{#if mark}<i class="mark" aria-hidden="true"><Icon name={mark === 'show' ? 'check' : 'x'} size={12} /></i><span class="sr-only">, {t(mark === 'show' ? 'music.genreShown' : 'music.genreHidden')}</span>{/if}
 		</a>
 	{/each}
 	{#if !compact && withAll}{@render all()}{/if}

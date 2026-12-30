@@ -364,6 +364,7 @@ func TestCleanupEpisodePreview(t *testing.T) {
 	for e := 1; e <= 3; e++ {
 		seen(t, w, "Plex", "22", "ana", show, 1, e)
 	}
+	markWatchRead(t, w, time.Now())
 	out, _ = c.Preview(ctx, CleanupRule{Name: "p", Kind: "show", AppliesTo: "episodes", Conditions: CleanupConditions{FinishedBy: &FinishedBy{Days: 0}}})
 	if len(out.Matches) != 3 || !out.TooWide {
 		t.Fatalf("finished by everyone: %+v", out)

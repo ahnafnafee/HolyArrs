@@ -200,7 +200,7 @@
 	:global(.panel.light) .pl-title { color: #111; }
 	:global(.panel.light) .pl-lead { color: rgb(0 0 0 / 0.74); }
 	:global(.panel.light) .langs { color: #1d1d1f; }
-	:global(.panel.light) .hint { color: rgb(0 0 0 / 0.62); }
+	:global(.panel.light) .hint { color: rgb(0 0 0 / 0.74); }
 	:global(.panel.light) .langs li.on { background: rgb(255 255 255 / 0.55); }
 	.langs .box { border-color: currentColor; opacity: 1; }
 	.spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: pl-spin 0.8s linear infinite; }
@@ -231,6 +231,6 @@
 		.pl-title { font-size: 20px; line-height: 1.15; }
 		.pl-lead { margin: var(--s-1) 0 var(--gap); }
 		.star { width: 18px; height: 22px; margin-inline-end: 0; }
-		.nm { white-space: normal; text-overflow: clip; overflow-wrap: normal; hyphens: auto; line-height: 1.15; font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+		.nm { padding-top: .16em; margin-top: -.16em; white-space: normal; text-overflow: clip; overflow-wrap: normal; hyphens: auto; line-height: 1.15; font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 	}
 </style>

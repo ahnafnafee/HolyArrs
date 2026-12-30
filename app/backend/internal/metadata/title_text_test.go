@@ -23,8 +23,37 @@ func TestTextLanguage(t *testing.T) {
 		{"zh-TW", "", "zh-tw"},
 		{"zh-Hant-HK", "", "zh-tw"},
 		{"zh", "", "zh-cn"},
-		{"nn", "", "nb"},
+		{"nn", "", "nn"},
+		{"ha-NG", "", "ha"},
+		{"ig-NG", "", "ig"},
+		{"so-SO", "", "so"},
+		{"xh-ZA", "", "xh"},
+		{"yo-NG", "", "yo"},
+		{"", "ha-Latn-NG,en;q=0.8", "ha"},
+		{"", "kmr,tr;q=0.8", "ku"},
+		{"ku-TR", "", "ku"},
+		{"", "ku-Arab-IQ,ar;q=0.8", "ckb"},
+		{"ku-IQ", "", "ckb"},
+		{"", "tg-Cyrl-TJ,ru;q=0.8", "tg"},
+		{"", "ky-KG", "ky"},
+		{"", "as-IN,en;q=0.8", "as"},
+		{"", "ceb-PH,fil;q=0.8", "ceb"},
+		{"", "jw,id;q=0.8", "jv"},
+		{"or-IN", "", "or"},
+		{"", "su-Latn-ID,id;q=0.8", "su"},
+		{"", "ckb-IQ,ar;q=0.8", "ckb"},
+		{"", "ku-Arab,en;q=0.8", "ckb"},
+		{"", "ku-IR,fa;q=0.8", "ckb"},
+		{"", "sd-Arab-PK,ur;q=0.8", "sd"},
+		{"", "ht-HT,fr;q=0.8", "ht"},
+		{"nn-NO", "", "nn"},
+		{"", "nn-NO,nn;q=0.9,nb;q=0.8", "nn"},
 		{"no", "", "nb"},
+		{"nb-NO", "", "nb"},
+		{"be-BY", "", "be"},
+		{"ga-IE", "", "ga"},
+		{"lb-LU", "", "lb"},
+		{"mt-MT", "", "mt"},
 		{"en", "de-DE,de;q=0.9", "en"},
 		// The header names what the page shows; an odd one falls back to the browser's.
 		{"xx", "fr-CA,fr;q=0.9", "fr-ca"},
@@ -63,7 +92,8 @@ func TestTMDBLanguage(t *testing.T) {
 	for lang, want := range map[string]string{"en": "en-US", "es": "es-ES", "pt-br": "pt-BR", "pt-pt": "pt-PT", "zh-cn": "zh-CN", "zh-tw": "zh-TW",
 		"nb": "no-NO", "ar": "ar-SA", "ja": "ja-JP", "uk": "uk-UA", "he": "he-IL", "el": "el-GR", "cs": "cs-CZ", "da": "da-DK", "sv": "sv-SE",
 		"vi": "vi-VN", "hi": "hi-IN", "ko": "ko-KR", "fi": "fi-FI", "de": "de-DE",
-		"fil": "tl-PH", "ca": "ca-ES", "fa": "fa-IR", "bn": "bn-BD", "ta": "ta-IN", "ms": "ms-MY", "sr": "sr-RS", "et": "et-EE", "sk": "sk-SK", "is": "is-IS", "bs": "bs-BA", "sl": "sl-SI", "te": "te-IN", "ml": "ml-IN", "es-419": "es-MX", "eu": "eu-ES", "ur": "ur-PK", "ps": "ps-AF", "mr": "mr-IN", "gu": "gu-IN", "kn": "kn-IN", "pa": "pa-IN", "ne": "ne-NP", "si": "si-LK", "my": "my-MM", "km": "km-KH", "am": "am-ET", "sw": "sw-KE", "zu": "zu-ZA", "af": "af-ZA", "uz": "uz-UZ", "kk": "kk-KZ", "az": "az-AZ", "ka": "ka-GE", "hy": "hy-AM", "mn": "mn-MN", "sq": "sq-AL", "mk": "mk-MK", "gl": "gl-ES", "cy": "cy-GB", "fr-ca": "fr-CA"} {
+		"fil": "tl-PH", "ca": "ca-ES", "fa": "fa-IR", "bn": "bn-BD", "ta": "ta-IN", "ms": "ms-MY", "sr": "sr-RS", "et": "et-EE", "sk": "sk-SK", "is": "is-IS", "bs": "bs-BA", "sl": "sl-SI", "te": "te-IN", "ml": "ml-IN", "es-419": "es-MX", "eu": "eu-ES", "ur": "ur-PK", "ps": "ps-AF", "mr": "mr-IN", "gu": "gu-IN", "kn": "kn-IN", "pa": "pa-IN", "ne": "ne-NP", "si": "si-LK", "my": "my-MM", "km": "km-KH", "am": "am-ET", "sw": "sw-KE", "zu": "zu-ZA", "af": "af-ZA", "uz": "uz-UZ", "kk": "kk-KZ", "az": "az-AZ", "ka": "ka-GE", "hy": "hy-AM", "mn": "mn-MN", "sq": "sq-AL", "mk": "mk-MK", "gl": "gl-ES", "cy": "cy-GB", "fr-ca": "fr-CA", "be": "be-BY", "ga": "ga-IE", "lb": "lb-LU", "mt": "mt-MT", "nn": "no-NO", "eo": "eo-EO", "ku": "ku-TR", "ky": "ky-KG", "lo": "lo-LA", "tg": "tg-TJ",
+		"as": "as-IN", "ceb": "en-US", "jv": "jv-ID", "or": "or-IN", "su": "su-ID", "ht": "ht-HT", "ckb": "en-US", "mg": "mg-MG", "gd": "gd-GB", "sd": "sd-PK", "ha": "ha-NG", "ig": "ig-NG", "so": "so-SO", "xh": "xh-ZA", "yo": "yo-NG"} {
 		if got := TMDBLanguage(lang); got != want {
 			t.Errorf("%s: %q, want %q", lang, got, want)
 		}
@@ -260,6 +290,14 @@ func TestTextLanguageCoversAppLanguages(t *testing.T) {
 	for _, c := range codes {
 		if appLanguage(c[1]) != c[1] {
 			t.Errorf("app language %q has no texts (%q)", c[1], appLanguage(c[1]))
+		}
+	}
+}
+
+func TestAppLanguageMoldavianMapsToRomanian(t *testing.T) {
+	for in, want := range map[string]string{"mo": "ro", "MO": "ro", "mo-MD": "ro", "mol": "ro", "zh-MO": "zh-tw"} {
+		if got := appLanguage(in); got != want {
+			t.Errorf("appLanguage(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

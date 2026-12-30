@@ -28,15 +28,19 @@ Devices on your home network open HolyArrs as the person you pick, with no passw
 3. List your **Home networks**, one per line, up to 32. Use a range (`192.168.1.0/24`, `fd00::/8`) or one address (`192.168.1.20`). Each line is checked as you type, with a fix for each typo. **Add usual home ranges** adds `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `fc00::/7`. Tick **Add my Tailscale range** to add `100.64.0.0/10`; only do this if the tailnet is yours alone, since a shared tailnet lets other people in too.
 4. Turn the switch on and save. The card shows your own address and whether it is covered.
 
-The visitor gets the picked person's role and limits. If that person is removed or turned off, everyone signs in again until you pick someone else. While any [Kid account](kids.md) or open age-limited invite exists, only a Kid can be picked. Making API keys, changing sign-in settings, reading or replacing secrets and restoring backups still ask for a password. Scripts that change things need an API key; a local visit alone is refused.
+The visitor gets the picked person's role and limits. If that person is removed or turned off, everyone signs in again until you pick someone else. While any [Kid account](kids.md) or open age-limited invite exists, only a Kid can be picked. Making API keys, changing sign-in settings or the outgoing proxy, reading or replacing secrets and restoring backups still ask for a password. Scripts that change things need an API key; a local visit alone is refused.
 
 The card hides while people sign in with Plex, Jellyfin, Emby or Silo, since they have their own accounts. If the skip was already on, the card stays so you can turn it off.
 
 ### Check the address first
 
-Some setups make every device look like one gateway address: Docker's bridge, Docker Desktop, rootless Docker or Podman, and Kubernetes NodePort. Typical ones are `172.17.0.1`, `172.18.0.1` and up, `10.88.0.1`, `10.89.x.1`, `10.0.2.2` and `192.168.65.x`.
+Some setups make every device look like one gateway address: Docker's bridge, Docker Desktop, rootless Docker or Podman, and Kubernetes NodePort. Typical ones are `172.17.0.1`, `172.18.0.1` and up, `10.88.0.1`, `10.89.x.1`, `10.0.2.2`, `192.168.65.1`, and `192.168.0.1`, `192.168.16.1` and so on in steps of 16.
 
 When your own address is Docker's bridge, the card says so: HolyArrs cannot tell home from outside, so everyone keeps signing in with a password. Run the container with `network_mode: host`, or open HolyArrs through a reverse proxy listed under trusted proxies. A bridge address in **Home networks** is refused, because anyone who reaches HolyArrs would get in.
+
+Your router can be such a shared address too. On the host network, some visits show up as the router, often `192.168.1.1`, for example when a home device opens HolyArrs by your public address. Those need a password. Devices that open HolyArrs by its home address show their own address, so your home networks cover them.
+
+In Kubernetes and Docker Swarm, many devices can show up as one address of the cluster. Leave the switch off there, unless the card shows your device's own address, like `192.168.1.20`.
 
 ### Trusted proxies
 
@@ -91,6 +95,16 @@ Set roles in your sign-in service instead of in HolyArrs. In **Groups claim**, t
 - The owner never changes, and no group makes anyone owner.
 - If the provider sends no groups claim at all, the role stays as it is.
 - HolyArrs asks for the `groups` scope too. Allow that scope for the HolyArrs client at your provider (in Authelia, add `groups` to the client's scopes).
+
+### Emails from single sign-on
+
+When someone signs in and the provider sends their email, HolyArrs fills it in under **My account**, so messages about their requests reach them.
+
+- Only when they have none there. One they or you typed is never changed, and one that was taken out stays out. (An email taken out before this was added is filled in once more. Take it out again and it stays out.)
+- Not when the provider says that the address isn't verified.
+- It is used to send them messages. Accounts are matched by the provider's own account id, never by email. Only a new person whose provider sends no name and no username gets their email as username.
+
+Many providers send the email only when HolyArrs asks for it. Allow the `email` scope for the HolyArrs client at your provider, then turn on **Ask for the email too**. Some providers, such as Authelia, turn down every single sign-on while that scope isn't allowed. People without a password can't sign in then: sign in with yours and turn the switch off again.
 
 ### Change the issuer or client id
 
@@ -160,6 +174,7 @@ Set these before start. Both methods are off unless turned on. A bad setup stops
 | `HOLYARRS_OIDC_CLIENT_SECRET_FILE` | File holding the client secret, at most 4096 bytes. Leave out for a public client | none |
 | `HOLYARRS_OIDC_REDIRECT_URL` | Exact HTTPS callback: your address, URL base if any, then `/api/v1/auth/oidc/callback`. Also the callback for single sign-on set up in Settings: it wins over the saved one, so after a domain change behind a proxy set this and restart | none |
 | `HOLYARRS_OIDC_ALLOW_JOIN` | New people join as members with [what new people start with](roles.md#choose-what-new-people-start-with), only asking unless changed | `false` |
+| `HOLYARRS_OIDC_ASK_EMAIL` | [Ask for the email too](#emails-from-single-sign-on) | `false` |
 | `HOLYARRS_OIDC_GROUPS_CLAIM` | Claim that carries the groups, often `groups`. Empty sets roles only in HolyArrs | none |
 | `HOLYARRS_OIDC_GROUP_ROLES` | Group to role, like `admins=admin,family=member`. Each sign-in gives the highest role; people in none are members. Never makes or changes the owner; a missing claim leaves the role alone | none |
 | `HOLYARRS_OIDC_ALLOW_LOCAL_NETWORK` | Allow a provider on your private network | `false` |

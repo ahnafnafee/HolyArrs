@@ -115,6 +115,15 @@ describe('theme files', () => {
 		expect(checkTheme([1, 2]).ok).toBe(false);
 	});
 
+	it('keeps the maker\'s GitHub name, and only a name (#3174)', () => {
+		const read = (github: unknown) => {
+			const out = checkTheme({ format: 1, id: 'x', name: 'X', author: 'Stanley', github, dark: { bg: '#000000', text: '#ffffff' } });
+			return out.ok ? out.theme.github : 'refused';
+		};
+		expect(read('stanley-k')).toBe('stanley-k');
+		for (const bad of ['', 5, ['a'], '-a', 'a b', 'a/b', 'https://github.com/a', 'a?x=1', 'a'.repeat(40), undefined]) expect(read(bad)).toBeUndefined();
+	});
+
 	it('nudges faint text until it reads at 4.5:1 on bg and surface-1, and says what moved', () => {
 		const c = checkTheme({ id: 'faint', name: 'Faint', dark: { ...BUILT_IN[0].dark, 'text-muted': '#333333', 'accent-text': '#550000' }, light: { ...BUILT_IN[0].light, text: '#eeeeee' } });
 		expect(c.ok).toBe(true);

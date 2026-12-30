@@ -27,6 +27,7 @@ After setup, Home shows:
 | **Needs attention** or **All good** | Problems to fix, or none |
 | Downloads | How many are waiting, downloading and importing |
 | Indexers and Downloaders | How many are working |
+| Picture carousel | New seasons and recent arrivals. An arrival's badge says how recently it was added, such as **New today**. |
 | **Coming up** | Air dates and releases; the owner gets a link to the Calendar |
 | Shortcuts | Explore, trending, Calendar, Search |
 | Uptime | How long HolyArrs has been running |
@@ -58,7 +59,7 @@ You see only the pages your account may use.
 
 ## Support tab
 
-**Status > Support** says how HolyArrs is kept running and lists four ways to help: sponsor on GitHub, buy a coffee, star the project on GitHub, or send a note.
+**Status > Support** says how HolyArrs is kept running and lists five ways to help: sponsor on GitHub, buy a coffee, send crypto, star the project on GitHub, or send a note.
 
 ## Settings
 

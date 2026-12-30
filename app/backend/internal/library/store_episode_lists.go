@@ -67,12 +67,30 @@ func EpisodeRows(ctx context.Context, q database.Lister, f EpisodeFilter) ([]med
 		where+" ORDER BY title_id, json_extract(numbers, '$.season'), json_extract(numbers, '$.episode')", f.Args...)
 }
 
+// ItemsOfMainFile lists the items a File holds in its title's main Version.
+func ItemsOfMainFile(ctx context.Context, q database.Lister, fileID int64) ([]int64, error) {
+	rows, err := q.QueryContext(ctx, `SELECT s.item_id FROM slots s JOIN versions v ON v.id = s.version_id AND v.is_main = 1 WHERE s.file_id = ?`, fileID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 // MainFileOfItems says which File each of the items holds in its title's main
-// Version; an item without a File is left out.
+// Version; an item without a File on disk is left out, as MovieMainFiles does.
 func MainFileOfItems(ctx context.Context, q database.Lister, itemIDs []int64) (map[int64]int64, error) {
 	files := map[int64]int64{}
 	rows, err := q.QueryContext(ctx, `SELECT s.item_id, s.file_id FROM slots s JOIN versions v ON v.id = s.version_id AND v.is_main = 1
-		WHERE s.file_id IS NOT NULL AND s.item_id IN `+idTuple(itemIDs))
+		JOIN files f ON f.id = s.file_id AND f.state = 'present' WHERE s.item_id IN `+idTuple(itemIDs))
 	if err != nil {
 		return nil, err
 	}
@@ -89,8 +107,18 @@ func MainFileOfItems(ctx context.Context, q database.Lister, itemIDs []int64) (m
 
 // MovieMainFiles reads the Files held in the main Version of the given movies.
 func MovieMainFiles(ctx context.Context, q database.Lister, titleIDs []int64) ([]mediafiles.File, error) {
+	return movieFileRecords(ctx, q, titleIDs, "state = 'present'")
+}
+
+// MovieFileRecords includes missing files still assigned to the main Version.
+// A downloader needs the path and id to reconcile a link it removes.
+func MovieFileRecords(ctx context.Context, q database.Lister, titleIDs []int64) ([]mediafiles.File, error) {
+	return movieFileRecords(ctx, q, titleIDs, "state IN ('present', 'missing')")
+}
+
+func movieFileRecords(ctx context.Context, q database.Lister, titleIDs []int64, state string) ([]mediafiles.File, error) {
 	return database.Select[mediafiles.File](ctx, q, "files", `id IN (SELECT s.file_id FROM slots s JOIN items i ON i.id = s.item_id
-		JOIN versions v ON v.id = s.version_id AND v.is_main = 1 WHERE i.kind = 'movie' AND s.file_id IS NOT NULL AND i.title_id IN `+idTuple(titleIDs)+`)`)
+		JOIN versions v ON v.id = s.version_id AND v.is_main = 1 WHERE i.kind = 'movie' AND s.file_id IS NOT NULL AND i.title_id IN `+idTuple(titleIDs)+`) AND `+state)
 }
 
 // SeasonCount is what the episodes of one season add up to.
@@ -113,8 +141,10 @@ type SeasonCount struct {
 func SeasonCounts(ctx context.Context, q database.Lister, titleIDs []int64, now time.Time) ([]SeasonCount, error) {
 	at := database.FormatTime(now)
 	rows, err := q.QueryContext(ctx, `SELECT i.title_id, COALESCE(json_extract(i.numbers, '$.season'), 0) AS sn, count(*),
-		sum(f.id IS NOT NULL OR (i.keep_up_to_date = 1 AND i.air_date IS NOT NULL AND i.air_date <= ?)),
-		sum(f.id IS NOT NULL), COALESCE(sum(f.size), 0),
+		sum(COALESCE(f.state = 'present', 0) OR (i.keep_up_to_date = 1 AND i.air_date IS NOT NULL AND i.air_date <= ?)),
+		COALESCE(sum(f.state = 'present'), 0),
+		-- A file that covers several episodes is one file: its size is added once, on its first slot.
+		COALESCE(sum(CASE WHEN f.state = 'present' AND NOT EXISTS (SELECT 1 FROM slots s2 JOIN items i2 ON i2.id = s2.item_id WHERE s2.file_id = f.id AND s2.id < s.id AND i2.dropped_at IS NULL) THEN f.size END), 0),
 		min(CASE WHEN i.keep_up_to_date = 1 AND i.air_date > ? THEN i.air_date END),
 		max(CASE WHEN i.keep_up_to_date = 1 AND i.air_date <= ? THEN i.air_date END),
 		COALESCE(group_concat(DISTINCT f.release_group), ''), max(CASE WHEN i.air_date <= ? THEN i.air_date END), min(i.air_date)
@@ -153,7 +183,7 @@ type SlotItem struct {
 // SlotItems reads the items of the given Slots, leaving out those of removed
 // titles.
 func SlotItems(ctx context.Context, q database.Lister, slotIDs []int64) ([]SlotItem, error) {
-	rows, err := q.QueryContext(ctx, `SELECT s.id, s.state, i.id, i.title_id, i.kind, json_extract(i.numbers, '$.season'), s.file_id IS NOT NULL, COALESCE(i.part_id, 0) FROM slots s
+	rows, err := q.QueryContext(ctx, `SELECT s.id, s.state, i.id, i.title_id, i.kind, json_extract(i.numbers, '$.season'), COALESCE((SELECT f.state = 'present' FROM files f WHERE f.id = s.file_id), 0), COALESCE(i.part_id, 0) FROM slots s
 		JOIN items i ON i.id = s.item_id JOIN titles t ON t.id = i.title_id WHERE t.state != 'removed' AND s.id IN `+idTuple(slotIDs))
 	if err != nil {
 		return nil, err
@@ -213,7 +243,7 @@ func MissingEpisodes(ctx context.Context, q MissingReader, kept bool, sortColumn
 	from := `FROM items i JOIN titles t ON t.id = i.title_id JOIN versions v ON v.title_id = i.title_id AND v.is_main = 1
 		JOIN slots s ON s.item_id = i.id AND s.version_id = v.id
 		WHERE i.kind = 'episode' AND i.dropped_at IS NULL AND t.kind = 'show' AND t.state != 'removed' AND s.state != 'removed'
-		AND s.file_id IS NULL AND ` + mediafiles.ShowOtherFolderFileSQL + ` IS NULL AND i.air_date IS NOT NULL AND i.air_date <= ? AND ` + filter
+		AND ` + mediafiles.NoFileSQL + ` AND ` + mediafiles.ShowOtherFolderFileSQL + ` IS NULL AND i.air_date IS NOT NULL AND i.air_date <= ? AND ` + filter
 	at := database.FormatTime(now)
 	var total int
 	if err := q.QueryRowContext(ctx, "SELECT count(DISTINCT i.id) "+from, at).Scan(&total); err != nil {
@@ -289,14 +319,15 @@ type OrderEpisodeRow struct {
 	AirDay    string
 	Keep      bool
 	State     string // the main Version's Slot state, "" when none
-	HasFile   bool   // the Slot holds a File
+	HasFile   bool   // the Slot holds a File that is there
+	FileGone  bool   // the Slot's File is recorded as missing
 }
 
 // OrderEpisodeRows reads every episode of a show with its release-name
 // season and the main Version's Slot state, in that season's order.
 func OrderEpisodeRows(ctx context.Context, q database.Lister, titleID int64) ([]OrderEpisodeRow, error) {
-	rows, err := q.QueryContext(ctx, `SELECT COALESCE(i.part_id, 0), COALESCE(json_extract(i.numbers, '$.alt_season'), 0) AS sn, i.air_date, COALESCE(i.air_day, ''), i.keep_up_to_date, CASE WHEN s.file_id IS NULL AND `+mediafiles.ShowOtherFolderFileSQL+` IS NOT NULL THEN 'in_library' ELSE COALESCE(s.state, '') END,
-		`+mediafiles.ShowEpisodeHasFileSQL+`, COALESCE(s.last_reason, '') FROM items i
+	rows, err := q.QueryContext(ctx, `SELECT COALESCE(i.part_id, 0), COALESCE(json_extract(i.numbers, '$.alt_season'), 0) AS sn, i.air_date, COALESCE(i.air_day, ''), i.keep_up_to_date, CASE WHEN `+mediafiles.ShowOtherFolderFileSQL+` IS NOT NULL THEN 'in_library' ELSE COALESCE(s.state, '') END, COALESCE((SELECT f.state = 'present' FROM files f WHERE f.id = s.file_id), 0) OR `+mediafiles.ShowOtherFolderFileSQL+` IS NOT NULL, COALESCE(s.last_reason, ''),
+		COALESCE((SELECT f.state = 'missing' FROM files f WHERE f.id = s.file_id), 0) AND `+mediafiles.ShowOtherFolderFileSQL+` IS NULL FROM items i
 		LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = (SELECT id FROM versions WHERE title_id = ? ORDER BY is_main DESC, id LIMIT 1)
 		WHERE i.title_id = ? AND i.kind = 'episode' ORDER BY sn`, titleID, titleID)
 	if err != nil {
@@ -306,7 +337,7 @@ func OrderEpisodeRows(ctx context.Context, q database.Lister, titleID int64) ([]
 	var out []OrderEpisodeRow
 	for rows.Next() {
 		var r OrderEpisodeRow
-		if err := rows.Scan(&r.PartID, &r.AltSeason, &r.AirDate, &r.AirDay, &r.Keep, &r.State, &r.HasFile, &r.Reason); err != nil {
+		if err := rows.Scan(&r.PartID, &r.AltSeason, &r.AirDate, &r.AirDay, &r.Keep, &r.State, &r.HasFile, &r.Reason, &r.FileGone); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -386,7 +417,7 @@ func MissingAlbums(ctx context.Context, q MissingReader, kept bool, sort string,
 			SELECT 1 FROM items i JOIN slots s ON s.item_id = i.id
 			WHERE i.part_id = p.id AND i.kind = 'track' AND i.dropped_at IS NULL
 			AND s.version_id = (SELECT id FROM versions WHERE title_id = t.id ORDER BY is_main DESC, id LIMIT 1)
-			AND s.file_id IS NULL AND s.state NOT IN ('removed', 'not_out_yet')
+			AND ` + mediafiles.NoFileSQL + ` AND s.state NOT IN ('removed', 'not_out_yet')
 			AND (i.keep_up_to_date = 1 OR NOT ` + monitored + `))`
 	var total int
 	if err := q.QueryRowContext(ctx, "SELECT count(*)"+from, kept).Scan(&total); err != nil {

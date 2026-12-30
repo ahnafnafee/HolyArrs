@@ -140,10 +140,10 @@
 	.where summary { cursor: pointer; width: fit-content; margin: 0 auto; padding: 0 10px; min-height: 36px; display: flex; align-items: center; border-radius: var(--r-sm); color: var(--accent-text); font: 500 14px/1 var(--font-ui); list-style: none; }
 	.where summary::-webkit-details-marker { display: none; }
 	.where summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.where ul { margin: 8px 0 0; padding: 0; list-style: none; text-align: left; }
+	.where ul { margin: 8px 0 0; padding: 0; list-style: none; text-align: start; }
 	.where li { margin-top: 6px; overflow-wrap: anywhere; }
 	.where li b { color: var(--text); font-weight: 600; }
-	.where p { margin-top: 8px; text-align: left; }
+	.where p { margin-top: 8px; text-align: start; }
 	.link {
 		display: block;
 		margin: 12px auto 0;

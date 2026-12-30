@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
-import { abilities, categories, categoryLabel, categoryOf, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, showsNoLockCard, showsNoLockTag, stateLabel, pluginAbout } from './view.ts';
+import { abilities, categories, categoryLabel, categoryOf, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, netLockNotice, showsNoLockCard, showsNoLockTag, stateLabel, pluginAbout } from './view.ts';
 import { eventLabel, needLabel, newAbilities } from './view.ts';
 import { isNew, freshUpdate, trendingIds, shortDate, pluginIcon, devPicture, takesOwnerHosts, showsSigned } from './view.ts';
 import { versionLink } from './view.ts';
@@ -52,6 +52,8 @@ describe('page notices and access', () => {
 		expect(noLockNotice(undefined)).toContain('too old for the plugin file lock');
 		expect(noLockNotice('blocked')).toContain("container's security profile (seccomp)");
 		expect(noLockNotice('turned_off')).toContain('lsm=');
+		expect(netLockNotice('check_failed')).not.toContain('too old');
+		expect(netLockNotice('check_failed')).toContain('log');
 		expect(notices({ key_set: true, can_run: true, blocklist_stale: false })).toEqual([]);
 	});
 	it('shows one file lock card, and the tag only once allowed', () => {

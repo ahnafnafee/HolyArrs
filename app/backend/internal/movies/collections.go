@@ -438,7 +438,8 @@ func (s *Service) RemoveCollection(ctx context.Context, collectionID int64, sele
 }
 
 // SetKeepComplete marks a movie series to be kept complete, or stops it.
-func SetKeepComplete(ctx context.Context, s *library.Service, id int64, on bool) error {
+// then, when given, runs in the same transaction after the change.
+func SetKeepComplete(ctx context.Context, s *library.Service, id int64, on bool, then ...func(tx *sql.Tx) error) error {
 	return s.Store.Write(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, "UPDATE movie_collections SET keep_complete = ? WHERE id = ? AND substr(source_id, 1, 5) = 'tmdb:'", on, id)
 		if err != nil {
@@ -446,6 +447,11 @@ func SetKeepComplete(ctx context.Context, s *library.Service, id int64, on bool)
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
 			return ErrCollectionNotFound
+		}
+		for _, f := range then {
+			if err := f(tx); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

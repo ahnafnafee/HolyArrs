@@ -48,23 +48,22 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 5px;
-		height: 26px;
 		max-width: 100%;
-		padding: 0 10px;
-		border-radius: var(--r-pill);
 		color: var(--on-art);
-		font: var(--t-caption);
-		letter-spacing: 0.005em;
 		white-space: nowrap;
-		font-variant-numeric: tabular-nums;
 		background: var(--on-art-scrim-mid);
 		box-shadow: inset 0 0 0 1px var(--on-art-ring), inset 0 0.5px 0 var(--on-art-fill), 0 1px 3px var(--on-art-scrim-none);
 		-webkit-backdrop-filter: blur(14px) saturate(160%);
 		backdrop-filter: blur(14px) saturate(160%);
+		height: var(--pill-h);
+		padding: var(--pill-pad);
+		border-radius: var(--pill-r);
+		font: var(--pill-font);
+		font-variant-numeric: tabular-nums;
 	}
 	.glyph { padding-left: 7px; }
 	.g { display: grid; place-items: center; width: 16px; height: 16px; flex: none; color: var(--tint); }
-	.w { overflow: hidden; text-overflow: ellipsis; }
+	.w { line-height: var(--pill-h); overflow: hidden; text-overflow: ellipsis; }
 	.ok { --tint: var(--ok-on-art); }
 	.info { --tint: var(--info-on-art); }
 	.wait { --tint: var(--wait-on-art); }

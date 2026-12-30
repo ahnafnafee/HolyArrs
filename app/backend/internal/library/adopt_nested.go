@@ -75,8 +75,8 @@ func MovieExtra(rel string) bool {
 // no movie file, so a trailer or a featurette is never taken as the movie
 // and later upgraded or deleted as one. Extras do not count toward the
 // read limit, so a folder with many of them still shows its movie.
-func mainMovieVideo(lib, folder string) (AdoptVideo, bool) {
-	vids := listVideosWhere(lib, folder, maxScanVideos, func(rel string) bool { return !movieExtraIn(folder, rel) })
+func mainMovieVideo(lib, folder string, names ...string) (AdoptVideo, bool) {
+	vids := listVideosWhere(lib, folder, maxScanVideos, func(rel string) bool { return !movieExtraIn(folder, rel) }, names...)
 	if len(vids) == 0 {
 		return AdoptVideo{}, false
 	}
@@ -274,7 +274,7 @@ func letterMovies(name string, ents []os.DirEntry) []string {
 	var out []string
 	for _, e := range ents {
 		n := e.Name()
-		if !e.Type().IsRegular() || importer.IsAppleDouble(n) || !videoExt[strings.ToLower(filepath.Ext(n))] || sampleVideo(n) {
+		if !e.Type().IsRegular() || importer.IsAppleDouble(n) || !videoExt[strings.ToLower(filepath.Ext(n))] || sampleVideo(n) && entrySampleMark(e, ents) {
 			continue
 		}
 		title, year := FolderName(candidateLookup(n))
@@ -349,9 +349,9 @@ func validFolder(folder string) bool {
 }
 
 // scanName is the name a scan matches: a folder name as it is, a loose
-// video's file name without its extension.
+// video's or disc image's file name without its extension.
 func scanName(name string) string {
-	if videoExt[strings.ToLower(path.Ext(name))] {
+	if videoExt[strings.ToLower(path.Ext(name))] || importer.IsDiscImage(name) {
 		return strings.TrimSuffix(name, path.Ext(name))
 	}
 	return name
@@ -367,7 +367,7 @@ func looseGroups(root string, ents []os.DirEntry) map[string][]AdoptVideo {
 	out := map[string][]AdoptVideo{}
 	for _, e := range ents {
 		n := e.Name()
-		if e.IsDir() || strings.HasPrefix(n, ".") || !videoExt[strings.ToLower(filepath.Ext(n))] || sampleName(n) || MovieExtra(n) {
+		if e.IsDir() || strings.HasPrefix(n, ".") || !videoExt[strings.ToLower(filepath.Ext(n))] || MovieExtra(n) {
 			continue
 		}
 		p := filepath.Join(root, n)
@@ -377,6 +377,9 @@ func looseGroups(root string, ents []os.DirEntry) map[string][]AdoptVideo {
 		} else if fi, err := e.Info(); err == nil && fi.Mode().IsRegular() {
 			size = fi.Size()
 		} else {
+			continue
+		}
+		if sampleName(n) && looseSampleMark(n, size, entryNames(ents)) {
 			continue
 		}
 		name, year := FolderName(scanName(n))

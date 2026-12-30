@@ -274,8 +274,9 @@
 	.sub.gap { color: var(--wait-text); }
 
 	@media (prefers-reduced-transparency: reduce) {
-		.badge { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(24 24 26 / 94%); }
-		.glass, .frame:hover .glass, .frame:focus-within .glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+		.badge { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(24 24 26 / 94%); }
+		/* Solid: without the blur the poster's own letters would run through the panel's words. */
+		.glass, .frame:hover .glass, .frame:focus-within .glass { background: var(--surface-1-solid, var(--surface-1)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.lp, .lp.shown { opacity: 1; transform: none; transition: none; }

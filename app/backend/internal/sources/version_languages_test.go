@@ -116,30 +116,142 @@ func TestJudgeShow_VersionAudioLanguages(t *testing.T) {
 func TestAudioChoiceVerdict_LanguageNamesDoNotShow(t *testing.T) {
 	// The name reader cannot see Swahili, so a SWAHILI name only warns; the media inspected at import decides.
 	ro := releasename.Parse("Quiet.Harbour.2019.SWAHILI.1080p.WEB.H264-GROUP", releasename.Hints{})
-	if v := audioChoiceVerdict([]string{"sw"}, "en", ro, mediafiles.Verdict{Passed: true}); !v.Passed || !verdictHas(v, "inspected media decides") {
+	if v := audioChoiceVerdict([]string{"sw"}, "en", ro, mediafiles.Verdict{Passed: true}, false); !v.Passed || !verdictHas(v, "inspected media decides") {
 		t.Fatalf("Swahili Version: %+v", v)
 	}
 	// A language the reader knows is still refused when clearly missing, whatever order the Version lists it in.
 	de := releasename.Parse("Quiet.Harbour.2019.GERMAN.1080p.WEB.H264-GROUP", releasename.Hints{})
-	if v := audioChoiceVerdict([]string{"sw", "fr"}, "en", de, mediafiles.Verdict{Passed: true}); v.Passed || !verdictHas(v, "French audio") {
+	if v := audioChoiceVerdict([]string{"sw", "fr"}, "en", de, mediafiles.Verdict{Passed: true}, false); v.Passed || !verdictHas(v, "French audio") {
 		t.Fatalf("Swahili and French Version: %+v", v)
 	}
 	// A MULTI from a Source that says what MULTi means there holds those languages only: a Spanish Version refuses it before any download.
 	known := releasename.Parse("Quiet.Harbour.2019.MULTi.1080p.BluRay.x265-GROUP", releasename.Hints{MultiLanguages: []string{"fr", "en"}})
-	if v := audioChoiceVerdict([]string{"es"}, "en", known, mediafiles.Verdict{Passed: true}); v.Passed || !verdictHas(v, "Spanish audio") {
+	if v := audioChoiceVerdict([]string{"es"}, "en", known, mediafiles.Verdict{Passed: true}, false); v.Passed || !verdictHas(v, "Spanish audio") {
 		t.Fatalf("Spanish Version, MULTi known as French and English: %+v", v)
 	}
-	if v := audioChoiceVerdict([]string{"fr"}, "en", known, mediafiles.Verdict{Passed: true}); !v.Passed || verdictHas(v, "inspected media decides") {
+	if v := audioChoiceVerdict([]string{"fr"}, "en", known, mediafiles.Verdict{Passed: true}, false); !v.Passed || verdictHas(v, "inspected media decides") {
 		t.Fatalf("French Version, MULTi known as French and English: %+v", v)
 	}
 	// Without the Source's list, the same MULTI may hold Spanish, so it only warns.
 	open := releasename.Parse("Quiet.Harbour.2019.MULTi.1080p.BluRay.x265-GROUP", releasename.Hints{})
-	if v := audioChoiceVerdict([]string{"es"}, "en", open, mediafiles.Verdict{Passed: true}); !v.Passed || !verdictHas(v, "MULTI or DUAL may hold Spanish") {
+	if v := audioChoiceVerdict([]string{"es"}, "en", open, mediafiles.Verdict{Passed: true}, false); !v.Passed || !verdictHas(v, "MULTI or DUAL may hold Spanish") {
 		t.Fatalf("Spanish Version, MULTi with no Source list: %+v", v)
 	}
 	// An untagged dotted WEB.DL name is the original language, not a dual-language one.
 	web := releasename.Parse("Quiet.Harbour.2019.1080p.WEB.DL.DD5.1.H264-GROUP", releasename.Hints{})
-	if v := audioChoiceVerdict([]string{"fr"}, "en", web, mediafiles.Verdict{Passed: true}); v.Passed || !verdictHas(v, "French audio") {
+	if v := audioChoiceVerdict([]string{"fr"}, "en", web, mediafiles.Verdict{Passed: true}, false); v.Passed || !verdictHas(v, "French audio") {
 		t.Fatalf("WEB.DL name for a French Version: %+v", v)
 	}
+}
+
+// With the name check on, a DUAL or MULTI name that does not show the Version's language is refused before any download; names that show it, or that the Source describes, still pass.
+func TestAudioChoiceVerdict_NameShowsAudio(t *testing.T) {
+	for _, c := range []struct {
+		name, hint string
+		need       string
+		hints      releasename.Hints
+		strict     bool
+		pass       bool
+	}{
+		{"Quiet.Harbour.2019.DUAL.1080p.WEB.H264-GROUP", "dual off", "it", releasename.Hints{}, false, true},
+		{"Quiet.Harbour.2019.DUAL.1080p.WEB.H264-GROUP", "dual on", "it", releasename.Hints{}, true, false},
+		{"Quiet.Harbour.2019.MULTi.1080p.WEB.H264-GROUP", "multi on", "it", releasename.Hints{}, true, false},
+		{"Quiet.Harbour.2019.ITA.1080p.WEB.H264-GROUP", "ita on", "it", releasename.Hints{}, true, true},
+		{"Quiet.Harbour.2019.ITA.ENG.1080p.WEB.H264-GROUP", "ita eng on", "it", releasename.Hints{}, true, true},
+		{"Quiet.Harbour.2019.MULTi.1080p.WEB.H264-GROUP", "multi known on", "it", releasename.Hints{MultiLanguages: []string{"it", "en"}}, true, true},
+	} {
+		p := releasename.Parse(c.name, c.hints)
+		v := audioChoiceVerdict([]string{c.need}, "en", p, mediafiles.Verdict{Passed: true}, c.strict)
+		if v.Passed != c.pass {
+			t.Errorf("%s (%s): passed %v, want %v: %+v", c.name, c.hint, v.Passed, c.pass, v.Reasons)
+		}
+	}
+}
+
+// Which names count as unsure (ranked after names that show the language), and
+// strict mode refusing a bare name when the original language is unknown (#2541).
+func TestAudioChoiceVerdict_UnsureMarks(t *testing.T) {
+	for _, c := range []struct {
+		name, original string
+		strict         bool
+		pass, unsure   bool
+	}{
+		{"Quiet.Harbour.2019.DUAL.1080p.WEB.H264-GROUP", "en", false, true, true},
+		{"Quiet.Harbour.2019.MULTi.1080p.WEB.H264-GROUP", "en", false, true, true},
+		{"Quiet.Harbour.2019.ITA.1080p.WEB.H264-GROUP", "en", false, true, false},
+		{"Quiet.Harbour.2019.1080p.WEB.H264-GROUP", "", false, true, true},
+		{"Quiet.Harbour.2019.1080p.WEB.H264-GROUP", "", true, false, false},
+		{"Quiet.Harbour.2019.1080p.WEB.H264-GROUP", "it", true, true, false}, // Italian original: a bare name is Italian
+		{"Quiet.Harbour.2019.DUAL.1080p.WEB.H264-GROUP", "it", true, true, false},
+	} {
+		p := releasename.Parse(c.name, releasename.Hints{})
+		v := audioChoiceVerdict([]string{"it"}, c.original, p, mediafiles.Verdict{Passed: true}, c.strict)
+		if v.Passed != c.pass || v.AudioUnsure != c.unsure {
+			t.Errorf("%s original %q strict %v: passed %v unsure %v, want %v %v: %+v", c.name, c.original, c.strict, v.Passed, v.AudioUnsure, c.pass, c.unsure, v.Reasons)
+		}
+	}
+}
+
+// A file in place is asked for the languages its Version names, not for those
+// of the Pick rules: a pack fills only the episodes whose file lacks them, and
+// a movie's file without them is replaced even though it is good enough.
+func TestJudge_FileLacksTheVersionsLanguages(t *testing.T) {
+	const german = `UPDATE pick_rules SET body = json_set(body, '$.language', json('{"wanted":["de"],"original_ok":false}'))`
+	file := func(t *testing.T, f fixture, verID, slotID int64, name, lang string) {
+		t.Helper()
+		exec(t, f, `INSERT INTO files (slot_ids, version_id, relative_path, size, added_at, quality, languages, media_info, origin, placed_by, role, state, created_at, updated_at, created_by, updated_by)
+			VALUES ('[]', ?, ?, 900000000, '2020-01-01T00:00:00Z', '{}', '[]', json_object('audio_languages', json_array(?), 'audio_unknown', json('false')), 'imported', 'move', 'main', 'present', '2020-01-01T00:00:00Z', '2020-01-01T00:00:00Z', ?, ?)`,
+			verID, name+".mkv", lang, actorText(domain.System), actorText(domain.System))
+		exec(t, f, `UPDATE slots SET state = 'better_wanted', file_id = (SELECT max(id) FROM files) WHERE id = ?`, slotID)
+	}
+	ctx := context.Background()
+	t.Run("pack", func(t *testing.T) {
+		f := seedShow(t, "http://127.0.0.1:1/api", nil)
+		exec(t, f.fixture, german)
+		exec(t, f.fixture, `UPDATE versions SET audio_languages = '["fr"]' WHERE id = ?`, f.verID)
+		for ep, lang := range map[string]string{"S01E01": "fr", "S01E02": "en", "S01E03": "de"} {
+			file(t, f.fixture, f.verID, f.slots[ep], "Copper.Valley."+ep+".720p.HDTV.x264-OXBOW", lang)
+		}
+		sr := &Searcher{Store: f.s}
+		set, err := sr.loadShow(ctx, mustTitle(t, f), mustVersion(t, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, ep := range []string{"S01E01", "S01E02", "S01E03"} {
+			set.target[f.slots[ep]] = true
+		}
+		all := []found{{src: domain.Source{ID: f.srcID}, item: Item{Title: "Copper.Valley.S01.FRENCH.720p.HDTV.x264-OTHER", Size: 1800 << 20, Protocol: "torrent", Published: time.Now().Add(-time.Hour)}}}
+		_, vs, err := sr.judgeShow(ctx, set, all, true, true, sr.showRules(ctx))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []int64{f.slots["S01E02"], f.slots["S01E03"]}
+		if got := vs[0].SlotIDs; !slices.Equal(got, want) {
+			t.Fatalf("pack for slots %v, want %v: %+v", got, want, vs[0])
+		}
+	})
+	t.Run("movie", func(t *testing.T) {
+		f := seed(t, "http://127.0.0.1:1/api")
+		exec(t, f, german)
+		exec(t, f, `UPDATE versions SET audio_languages = '["fr"]'`)
+		sr := &Searcher{Store: f.s}
+		c, err := sr.loadSlot(ctx, f.slotID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for lang, passed := range map[string]bool{"en": true, "de": true, "fr": false} {
+			file(t, f, c.ver.ID, f.slotID, "Dune.Part.Two.2024.1080p.WEB.H264-"+lang, lang)
+			c, err := sr.loadSlot(ctx, f.slotID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, vs, err := sr.judgeAll(ctx, c, []found{{src: domain.Source{ID: f.srcID}, item: Item{Title: "Dune.Part.Two.2024.FRENCH.1080p.WEB.H264-GROUP", Protocol: "torrent"}}}, true, true, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if vs[0].Passed != passed {
+				t.Errorf("over a file in %s: passed %v, want %v: %+v", lang, vs[0].Passed, passed, vs[0].Reasons)
+			}
+		}
+	})
 }

@@ -75,7 +75,7 @@ func langWanted(asked []string, got string) bool {
 	if got == "" {
 		return false
 	}
-	if slices.Contains(asked, got) {
+	if slices.Contains(asked, got) || got == "ckb" && slices.Contains(asked, "ku") {
 		return true
 	}
 	base, _, regional := strings.Cut(got, "-")

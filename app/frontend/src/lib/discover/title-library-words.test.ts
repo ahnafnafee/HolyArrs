@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { airWords, dayWords, finaleEpisode, epTone, emptySearchKey, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint } from './title-library-words.ts';
+import { airWords, dayWords, finaleEpisode, epTone, emptySearchKey, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint, showOwnedWords } from './title-library-words.ts';
+import type { ShowInfo } from '#lib/core/types.ts';
 
 describe('dayWords', () => {
 	const zone = process.env.TZ;
@@ -157,5 +158,19 @@ describe('finaleEpisode', () => {
 		expect(finaleEpisode(0, eps(1, 2, 3))).toBe(0);
 		expect(finaleEpisode(3, eps(1))).toBe(0);
 		expect(finaleEpisode(3, [])).toBe(0);
+	});
+});
+
+describe('showOwnedWords (#2358)', () => {
+	const se = (episodes: number, aired: number) => ({ number: 1, name: '', keep_up_to_date: true, kept: 0, episodes, aired, in_library: 0, missing: 0, not_out_yet: episodes - aired, better_wanted: 0 });
+	const sh = (in_library: number, episodes: number, aired: number) => ({ details_source: '', episode_order: '', new_seasons: '', status: 'running', seasons: [se(episodes, aired)], episodes, missing: 0, not_out_yet: episodes - aired, in_library, better_wanted: 0 }) as unknown as ShowInfo;
+	it('counts listed episodes, not aired ones', () => {
+		expect(showOwnedWords(sh(2, 3, 2))).toEqual({ kind: 'have', label: '2 of 3 episodes' });
+		expect(showOwnedWords(sh(3, 3, 2))).toEqual({ kind: 'have', label: 'In library' });
+	});
+	it('never says In library for a show with nothing aired and nothing there', () => {
+		expect(showOwnedWords(sh(0, 8, 0))).toEqual({ kind: 'missing', label: '0 of 8 episodes' });
+		expect(showOwnedWords(sh(0, 0, 0))).toEqual({ kind: 'missing', label: 'Not downloaded yet' });
+		expect(showOwnedWords(sh(1, 8, 0))).toEqual({ kind: 'have', label: '1 of 8 episodes' });
 	});
 });

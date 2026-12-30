@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -389,5 +390,72 @@ func TestNetLockWithCard(t *testing.T) {
 		"OtherSockets": TestNetLockRefusesOtherSockets,
 	} {
 		t.Run(name, f)
+	}
+}
+
+// A probe that cannot even start its helper says the check failed, never
+// that the kernel is old (#2434).
+func TestRunNetProbeHelperMissingIsNotOldKernel(t *testing.T) {
+	old := netProbeHelper
+	netProbeHelper = filepath.Join(t.TempDir(), "no-such-helper")
+	t.Cleanup(func() { netProbeHelper = old })
+	ok, reason := runNetProbe()
+	if ok || reason != NetLockUnknown {
+		t.Fatalf("got ok=%v reason=%q, want false %q", ok, reason, NetLockUnknown)
+	}
+}
+
+// The helper's exit code decides the reason, and what it printed lands in the
+// log: only a confirmed old kernel says old_kernel (#2434).
+func TestRunNetProbeHelperExitReasons(t *testing.T) {
+	for _, c := range []struct {
+		code int
+		want string
+	}{
+		{probeFailed, NetLockUnknown},
+		{probeOldKernel, FileLockOldKernel},
+		{probeBlocked, FileLockBlocked},
+		{probeTurnedOff, FileLockTurnedOff},
+		{1, NetLockUnknown},
+	} {
+		helper := filepath.Join(t.TempDir(), "helper.sh")
+		script := fmt.Sprintf("#!/bin/sh\necho 'connecting through the lock: test %d' >&2\nexit %d\n", c.code, c.code)
+		if err := os.WriteFile(helper, []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		var logs strings.Builder
+		log.SetOutput(&logs)
+		old := netProbeHelper
+		netProbeHelper = helper
+		ok, reason := runNetProbe()
+		netProbeHelper = old
+		log.SetOutput(os.Stderr)
+		if ok || reason != c.want {
+			t.Errorf("exit %d: got ok=%v reason=%q, want %q", c.code, ok, reason, c.want)
+		}
+		if !strings.Contains(logs.String(), fmt.Sprintf("helper said: connecting through the lock: test %d", c.code)) {
+			t.Errorf("exit %d: log does not name the failed step: %q", c.code, logs.String())
+		}
+	}
+}
+
+// A probe child that runs ordinary code instead of the probe (its TestMain
+// skipped RunSandboxHelper) must not start probes of its own (#2502).
+func TestNetProbeChildStartsNoProbe(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "started")
+	helper := filepath.Join(dir, "helper.sh")
+	if err := os.WriteFile(helper, []byte("#!/bin/sh\ntouch "+marker+"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	saved := netProbeHelper
+	netProbeHelper = helper
+	t.Cleanup(func() { netProbeHelper = saved })
+	t.Setenv("HOLYARRS_NETLOCK_PROBE_CHILD", "1")
+	if ok, reason := runNetProbe(); ok || reason != FileLockOldKernel {
+		t.Fatalf("runNetProbe in a probe child = %v, %q; want false, %q", ok, reason, FileLockOldKernel)
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("a probe child started another probe")
 	}
 }

@@ -101,6 +101,9 @@ var rows = []row{
 	{ID: "M20", Name: "The.Last.Orchard.2020.Theatrical.Cut.1080p.WEB-DL.AV1.Opus-PIXELORCHARD", Outcome: "chosen", Points: 5, Title: 8},
 	{ID: "M21", Name: "Saltwater.Choir.2022.1080p.WEB-DL.DDP5.1.Atmos.H.264-QUILL.mkv", Outcome: "chosen", Points: 10, Title: 9},
 	{ID: "M22", Name: "Saltwater.Choir.2022.720p.WEB-DL.x264-TINCAN", Outcome: "chosen", Points: 5, Title: 9},
+	// #2550: a ".heb" upload suffix after the group is Hebrew subtitles, not
+	// the audio, so the English movie is not refused for language.
+	{ID: "M23", Name: "Saltwater.Choir.2022.1080p.WEB-DL.DDP5.1.Atmos.H.264-QUILL.heb", Outcome: "chosen", Points: 10, Title: 9},
 
 	{ID: "T01", Name: "1871.2023.1080p.WEB-DL.H.264-QUILL", Outcome: "chosen", Points: 5, Title: 10},
 	// "Needs a decision" is not a Verdict outcome: the match is a guess, so the

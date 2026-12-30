@@ -181,8 +181,18 @@ export function chosenColumns(cols: Column[], key: SortKey): Column[] {
 	return on;
 }
 
-/** One fit rule for every view: chosen columns keep the person's order and show while they fit; the rest are cut at this width, from the end. The first column always shows. */
-export function fitColumns(cols: Column[], room: number, widthOf: (c: Column) => number, gap = 12): { shown: Column[]; cut: Column[] } {
+/** One fit rule for every view: chosen columns keep the person's order and show while they fit; the rest are cut at this width, from the end. The first column always shows, and so does `keep` (the one the list is sorted by). */
+export function fitColumns(cols: Column[], room: number, widthOf: (c: Column) => number, gap = 12, keep?: string): { shown: Column[]; cut: Column[] } {
+	const kept = cols.find((c) => c.id === keep);
+	if (kept) {
+		const all = fitColumns(cols, room, widthOf, gap);
+		if (all.shown.includes(kept)) return all;
+		const left = room - widthOf(kept) - gap;
+		const others = cols.filter((c) => c !== kept);
+		// With no room for both, the sorted column shows alone.
+		const rest = others.length && left >= widthOf(others[0]) + gap ? fitColumns(others, left, widthOf, gap).shown : [];
+		return { shown: cols.filter((c) => c === kept || rest.includes(c)), cut: cols.filter((c) => c !== kept && !rest.includes(c)) };
+	}
 	let i = 0;
 	for (; i < cols.length; i++) {
 		const w = widthOf(cols[i]) + gap;
@@ -191,6 +201,9 @@ export function fitColumns(cols: Column[], room: number, widthOf: (c: Column) =>
 	}
 	return { shown: cols.slice(0, i), cut: cols.slice(i) };
 }
+
+/** Rows: the title keeps 190px, or 110px where that is what brings the status in next to the sorted column (a tablet held upright). */
+export const rowTitleFloor = (statusFits: (title: number) => boolean): number => (!statusFits(190) && statusFits(110) ? 110 : 190);
 
 export function columnsKey(member: number | undefined, kind: LibKind): string {
 	return `holyarrs.library-columns.${member ?? 'me'}.${kind}`;
@@ -375,7 +388,7 @@ function failedFilter(t: TitleView, f: FilterState, ctx: FilterContext): OtherFi
 export function moreThanOneCopy(t: TitleView): boolean {
 	if ((t.extra_copies ?? 0) > 0) return true;
 	const withFile = new Set((t.slots ?? []).filter((s) => s.file && s.file.State === 'present').map((s) => s.version_id));
-	return withFile.size > 1;
+	return withFile.size > 1 || (t.file_versions ?? 0) > 1;
 }
 
 // A movie file that plays far from the movie's runtime: the server marks it

@@ -7,6 +7,8 @@
 	import { to } from '#lib/core/paths.ts';
 	import type { LibraryFolder } from '#lib/core/types.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import { partsNow } from './parts.svelte.ts';
 
@@ -47,12 +49,7 @@
 <section class="libs" aria-labelledby="libs-h" data-testid="library-cards">
 	<h2 id="libs-h" class="sr-only">{t('mediafiles.libraryCards.title')}</h2>
 	{#if onKinds.length > 1}
-		<div class="tabs" role="tablist" aria-label={t('mediafiles.libraryCards.types')}>
-			<button type="button" role="tab" aria-selected={tab === 'all'} class:on={tab === 'all'} onclick={() => (tab = 'all')}>{t('mediafiles.libraryCards.all')}</button>
-			{#each onKinds as k (k.kind)}
-				<button type="button" role="tab" aria-selected={tab === k.kind} class:on={tab === k.kind} onclick={() => (tab = k.kind)}>{kindWord(k.kind)}</button>
-			{/each}
-		</div>
+		<div class="tabs"><SegmentedControl fit options={[{ value: 'all' as Kind | 'all', label: t('mediafiles.libraryCards.all') }, ...onKinds.map((k) => ({ value: k.kind, label: kindWord(k.kind) }))]} bind:value={tab} label={t('mediafiles.libraryCards.types')} /></div>
 	{/if}
 	{#if error}
 		<LoadError hasData={false} message={error} onretry={load} />
@@ -93,27 +90,29 @@
 			<a href={to('/settings/title-defaults')}>{t('mediafiles.libraryCards.newTitles')} ›</a>
 			{#if isOn('music')}<a href={to('/settings/music')}>{t('mediafiles.libraryCards.newMusic')} ›</a>{/if}
 		</p>
+	{:else}
+		<!-- One card per library that is on, plus Add: the page under it stays put when the real cards arrive. -->
+		<div class="grid" aria-hidden="true">{#each Array(onKinds.length + 1) as _, i (i)}<Skeleton height="112px" />{/each}</div>
+		<p class="more" aria-hidden="true"><a class="hold" href={to('/settings/title-defaults')} tabindex="-1">{t('mediafiles.libraryCards.newTitles')} ›</a></p>
 	{/if}
 </section>
 
 <style>
-	.libs { margin-bottom: 28px; }
-	.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-	.tabs button { min-height: 36px; padding: 0 14px; border-radius: calc(10px * var(--radius-scale, 1)); color: var(--text-muted); font: var(--t-callout); font-weight: 500; }
-	.tabs button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
-	.tabs button.on { color: var(--text); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
+	.tabs { margin-bottom: 14px; }
+	.hold { visibility: hidden; }
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 	.lib { display: flex; align-items: flex-start; gap: 12px; height: 100%; min-height: 96px; padding: 16px !important; color: var(--text); text-decoration: none; transition: background var(--dur-fast) var(--ease-out); }
 	.lib:hover { background: color-mix(in srgb, var(--text) 4%, var(--surface-1)); }
 	.lib > :global(.icon:last-child) { margin-inline-start: auto; color: var(--text-muted); flex: none; align-self: center; }
 	.ic { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); }
 	.txt { display: block; min-width: 0; flex: 1; }
-	.txt strong { display: block; font: 600 15px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.txt strong { display: block; font: 600 15px/1.3 var(--font-ui); overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 	.kind, .path, .free { display: block; margin-top: 2px; color: var(--text-muted); font: 400 13px/1.35 var(--font-ui); }
 	.path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono, monospace); font-size: 12px; }
 	.add { align-items: center; border-style: dashed; }
 	.off { opacity: 0.55; }
 	.more { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 2px 0; font: var(--t-subhead); }
 	.more a { color: var(--accent-text); min-height: 32px; display: inline-flex; align-items: center; }
+	@media (pointer: coarse) { .more a { min-height: var(--tap); } }
 	@media (prefers-reduced-motion: reduce) { .lib { transition: none; } }
 </style>

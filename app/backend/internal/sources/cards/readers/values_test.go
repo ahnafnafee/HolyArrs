@@ -30,6 +30,7 @@ func TestSlashedDates(t *testing.T) {
 		{"12/31/2025", "", day(2025, 12, 31)},
 		{"31/12/2025", "mdy", day(2025, 12, 31)},
 		{"2025/12/31", "", day(2025, 12, 31)},
+		{"2025-12-31 01:30 PM", "", day(2025, 12, 31).Add(13*time.Hour + 30*time.Minute)},
 		{"31/02/2025", "", time.Time{}},
 	} {
 		if got := Date(c.in, c.order); !got.Equal(c.want) {

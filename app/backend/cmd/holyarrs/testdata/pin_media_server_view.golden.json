@@ -10,6 +10,12 @@
   "on_delete": false,
   "path_from": "/data",
   "path_to": "/media",
+  "extra_path_mappings": [
+    {
+      "path_from": "/shows",
+      "path_to": "/tv"
+    }
+  ],
   "allow_local_network": true,
   "web_url": "",
   "plain_password": false,

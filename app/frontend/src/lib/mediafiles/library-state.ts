@@ -195,6 +195,7 @@ function groupState(t: TitleView, now: number): LibState | null {
 	const failed = s.failed ?? 0;
 	if (failed > 0) return make('failed', tr('mediafiles.state.failedN', { n: failed }));
 	if (dl > 0) return make('downloading', tr('mediafiles.state.downloadingN', { n: dl }));
+	if (s.file_missing) return make('missing_file', tr('mediafiles.state.missingFile'));
 	// A show is kept when anything in it is ticked (keepLook); an artist by its own switch.
 	const kept = show ? keepLook(t) !== 'off' : t.keep_up_to_date;
 	if (!s.in_library && !s.missing && !s.not_out_yet && !s.better_wanted && !askOf(t)) return kept ? null : notKept();
@@ -221,9 +222,9 @@ function groupState(t: TitleView, now: number): LibState | null {
 function inLibrary(t: TitleView): LibState {
 	const st = make('in_library', tr('mediafiles.state.inLibrary'));
 	if (t.kind !== 'show' || !t.show) return st;
-	const have = t.show.in_library, out = airedEpisodes(t.show);
-	if (out <= 0) return st;
-	return { ...st, label: tr('mediafiles.state.inLibraryOf', { have, total: allEpisodes(t.show) }), ...(have < out ? { half: true } : {}) };
+	const have = t.show.in_library, out = airedEpisodes(t.show), all = allEpisodes(t.show);
+	if (all <= 0) return st;
+	return { ...st, label: tr('mediafiles.state.inLibraryOf', { have, total: all }), ...(have < out ? { half: true } : {}) };
 }
 
 // Keep the existing urgency ordering, but show the recorded causes instead

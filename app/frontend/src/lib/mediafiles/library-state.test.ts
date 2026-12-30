@@ -81,6 +81,9 @@ describe('libraryState: shows', () => {
 		expect(libraryState(ongoing(6), now)?.half).toBeUndefined();
 		expect(libraryState(ongoing(4), now)).toMatchObject({ label: 'In library · 4/10', half: true });
 	});
+	it('counts a show with nothing aired yet by its listed episodes', () => {
+		expect(libraryState(show({ in_library: 1, seasons: [se(1, true, 0, 0)] }), now)).toMatchObject({ label: 'In library · 1/10' });
+	});
 	it('reads kept from the ticks', () => {
 		expect(keepLook(show({ seasons: [se(1, true, 10), se(2, true, 10)] }))).toBe('on');
 		expect(keepLook(show({ seasons: [se(0, false), se(1, true, 10)] }))).toBe('on');

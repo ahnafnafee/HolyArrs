@@ -7,17 +7,17 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
-// LibraryArtwork serves a stored Library picture by its cache name (c nil:
-// not found).
-func LibraryArtwork(w http.ResponseWriter, r *http.Request, c *library.ArtworkCache) {
+// LibraryArtwork serves a stored Library picture by its cache name (no
+// cache: not found). One the cache dropped is fetched again (within the
+// person's miss budget).
+func LibraryArtwork(w http.ResponseWriter, r *http.Request, lib *library.Service, misses *ArtworkBudget) {
+	c := lib.Artwork
 	if c == nil {
 		http.NotFound(w, r)
 		return
 	}
-	name := r.PathValue("name")
-	p, ok := c.Path(name)
+	name, p, ok := StoredPicture(w, r, lib, misses, r.PathValue("name"))
 	if !ok {
-		http.NotFound(w, r)
 		return
 	}
 	// ?size=250: the small copy for thumbnails (made here once, like album covers).
@@ -29,6 +29,27 @@ func LibraryArtwork(w http.ResponseWriter, r *http.Request, c *library.ArtworkCa
 		}
 	}
 	library.ServeArtwork(w, r, name, p)
+}
+
+// StoredPicture finds a stored Library picture's file by its cache name. One
+// the cache dropped is fetched again (within the person's miss budget); its
+// name may then be another. When ok is false the answer is already sent.
+func StoredPicture(w http.ResponseWriter, r *http.Request, lib *library.Service, misses *ArtworkBudget, name string) (now, path string, ok bool) {
+	c := lib.Artwork
+	if path, ok = c.Path(name); ok {
+		return name, path, true
+	}
+	now, fetch := lib.LostPicture(r.Context(), name)
+	if now == "" && fetch != nil {
+		if !misses.MissOK(w, r) {
+			return "", "", false
+		}
+		now = fetch(r.Context())
+	}
+	if path, ok = c.Path(now); !ok {
+		http.NotFound(w, r)
+	}
+	return now, path, ok
 }
 
 // TMDBArtwork serves a TMDB picture (search results, Explore rows, title

@@ -184,3 +184,68 @@ func TestMatchAutoAddWaitsForImport(t *testing.T) {
 		t.Fatalf("after the import: %q %d %v adds %d", out, tid, err, adds)
 	}
 }
+
+// A title the owner deleted stays deleted when downloads_auto_add is on: its
+// outside Downloader item is only suggested, never auto-added again. If the
+// title is later added back, matching links to the active row.
+func TestMatchAutoAddSkipsRemovedTitle(t *testing.T) {
+	t.Parallel()
+	x := seed41(t, mediafiles.SlotDownloading, "downloading")
+	ctx := context.Background()
+	exec41(t, x.s, `INSERT INTO settings (grp, key, value, created_at, created_by, updated_at, updated_by) VALUES ('links', 'downloads_auto_add', 'true', '', '{}', '', '{}')`)
+	exec41(t, x.s, `UPDATE titles SET kind = 'movie', state = 'removed', source_ids = '{"tmdb":"329865"}'`)
+	exec41(t, x.s, `INSERT INTO titles (kind, name, sort_name, year, state, source_ids, metadata_source, why_added, created_at, created_by, updated_at, updated_by) VALUES ('show', 'Harbour', 'harbour', 2020, 'removed', '{"tvdb":"99999"}', 'tvdb', 'by_hand', '', '{}', '', '{}')`)
+	var adds int
+	x.dl.Match.AddMovie = func(ctx context.Context, id string) (int64, error) {
+		adds++
+		return 0, errors.New("should not auto-add removed movie")
+	}
+	x.dl.Match.AddShow = func(ctx context.Context, id string) (int64, error) {
+		adds++
+		return 0, errors.New("should not auto-add removed show")
+	}
+	x.dl.Match.SearchMovies = func(context.Context, string, int) ([]metadata.Movie, error) {
+		return []metadata.Movie{{Name: "Arrival", Year: 2016, IDs: map[string]string{"tmdb": "329865"}}}, nil
+	}
+	x.dl.Match.SearchShows = func(context.Context, string) ([]metadata.Show, error) {
+		return []metadata.Show{{Source: "tvdb", Name: "Harbour", Year: 2020, IDs: map[string]string{"tvdb": "99999"}}}, nil
+	}
+
+	const movieHash = "aaaa111100000000000000000000000000000000"
+	out, tid, err := x.dl.MatchLinkOnly(ctx, 1, movieHash, "Arrival.2016.1080p.BluRay.x264-GRP", "holyarrs")
+	if err != nil || out != "suggested" || tid != 0 || adds != 0 {
+		t.Fatalf("removed movie: out=%q tid=%d err=%v adds=%d", out, tid, err, adds)
+	}
+	var st, how string
+	var linked sql.NullInt64
+	if err := x.s.Read().QueryRow(`SELECT state, how, title_id FROM client_links WHERE downloader_id = 1 AND hash = ?`, movieHash).Scan(&st, &how, &linked); err != nil {
+		t.Fatal(err)
+	}
+	if st != LinkUnsure || how != "suggested" || linked.Valid {
+		t.Fatalf("movie client_links: state=%q how=%q title_id=%v", st, how, linked)
+	}
+
+	const showHash = "bbbb222200000000000000000000000000000000"
+	out, tid, err = x.dl.MatchLinkOnly(ctx, 1, showHash, "Harbour.S01E01.1080p.WEB-DL-GRP", "holyarrs")
+	if err != nil || out != "suggested" || tid != 0 || adds != 0 {
+		t.Fatalf("removed show: out=%q tid=%d err=%v adds=%d", out, tid, err, adds)
+	}
+	if err := x.s.Read().QueryRow(`SELECT state, how, title_id FROM client_links WHERE downloader_id = 1 AND hash = ?`, showHash).Scan(&st, &how, &linked); err != nil {
+		t.Fatal(err)
+	}
+	if st != LinkUnsure || how != "suggested" || linked.Valid {
+		t.Fatalf("show client_links: state=%q how=%q title_id=%v", st, how, linked)
+	}
+
+	// Re-adding the movie manually creates an active row; matching now links it
+	// without calling AddMovie.
+	exec41(t, x.s, `INSERT INTO titles (kind, name, sort_name, year, state, source_ids, metadata_source, why_added, created_at, created_by, updated_at, updated_by) VALUES ('movie', 'Arrival', 'arrival', 2016, 'active', '{"tmdb":"329865"}', 'tmdb', 'by_hand', '', '{}', '', '{}')`)
+	var activeID int64
+	if err := x.s.Read().QueryRow(`SELECT id FROM titles WHERE kind = 'movie' AND state = 'active' AND json_extract(source_ids, '$.tmdb') = '329865'`).Scan(&activeID); err != nil {
+		t.Fatal(err)
+	}
+	out, tid, err = x.dl.MatchLinkOnly(ctx, 1, movieHash, "Arrival.2016.1080p.BluRay.x264-GRP", "holyarrs")
+	if err != nil || out != LinkLinked || tid != activeID || adds != 0 {
+		t.Fatalf("active movie alongside removed: out=%q tid=%d want=%d err=%v adds=%d", out, tid, activeID, err, adds)
+	}
+}

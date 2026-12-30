@@ -260,6 +260,10 @@ func TestHookEvents_MovieImport(t *testing.T) {
 		mv["id"].(float64) != float64(l.movie) || fmt.Sprint(mv["tags"]) != "[alice]" || b["series"] != nil {
 		t.Fatalf("movie event: %v", b)
 	}
+	mf, _ := b["movieFile"].(map[string]any)
+	if mf["id"] == nil || mf["id"].(float64) <= 0 || mf["relativePath"] != "Lab Movie (2024).mkv" || mf["quality"] == "" || mf["size"] == nil || b["episodeFile"] != nil {
+		t.Fatalf("the movie's file: %v", b)
+	}
 }
 
 // Nothing is sent while the side may not send (the arr API is off or the

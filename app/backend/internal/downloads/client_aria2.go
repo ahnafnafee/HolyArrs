@@ -37,6 +37,8 @@ var aria2Settle = struct {
 type Aria2 struct {
 	Category string
 	Others   []string // more categories that are also ours
+	// SentWith names the category HolyArrs sent one torrent with (see sentWith).
+	SentWith func(ctx context.Context, id string) string
 	// PathMap and SaveRoot tell where HolyArrs sees the files, so a remove that
 	// asks for the files can delete them here. aria2 never deletes them.
 	PathMap  []domain.PathMap
@@ -249,7 +251,7 @@ func (a *Aria2) Add(ctx context.Context, req AddRequest) (string, error) {
 		expected, torrent = h, b
 	}
 	if req.Skip[expected] {
-		return "", errors.New("the torrent belongs to another download")
+		return "", torrentTaken{expected}
 	}
 	folder, err := a.folder(ctx, req.SavePath, req.Category)
 	if err != nil {
@@ -361,14 +363,15 @@ func (a *Aria2) baseDir(ctx context.Context, save string) (string, error) {
 }
 
 // ourDirs are the exact folders a job of this Downloader sits in: the base
-// folder joined with the category and with each of the others.
-func (a *Aria2) ourDirs(ctx context.Context) ([]string, error) {
+// folder joined with the category and with each of the others. With an info
+// hash, the folder HolyArrs sent that torrent to counts too.
+func (a *Aria2) ourDirs(ctx context.Context, hash string) ([]string, error) {
 	base, err := a.baseDir(ctx, a.SaveRoot)
 	if err != nil {
 		return nil, err
 	}
 	dirs := []string{}
-	for _, c := range append([]string{a.Category}, a.Others...) {
+	for _, c := range oursFor(ctx, a.SentWith, hash, a.Category, a.Others) {
 		if c != "" {
 			dirs = append(dirs, a2DirKey(a2Join(base, c)))
 		}
@@ -459,7 +462,7 @@ func (a *Aria2) Remove(ctx context.Context, id string, deleteFiles bool) error {
 	}
 	var dirs []string
 	if a.Category != "" {
-		if dirs, err = a.ourDirs(ctx); err != nil {
+		if dirs, err = a.ourDirs(ctx, s.InfoHash); err != nil {
 			return err
 		}
 		if !owns(s, dirs) {

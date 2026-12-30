@@ -15723,7 +15723,7 @@
   "name": "Movie.Title.2021.2160p.WEB-DL.DDP5.1.HDR.DV.H.265-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -15780,7 +15780,7 @@
   "name": "Another.Film.1999.2160p.WEB-DL.DDP5.1.HDR.DV.H.265-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -15837,7 +15837,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.DDP5.1.H.264-GOODB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -15856,7 +15856,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.DDP5.1.H.264-GOODB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -15894,7 +15894,7 @@
   "name": "Another.Film.1999.1080p.WEBRip.x265-RARBG",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -15913,7 +15913,7 @@
   "name": "Movie.Title.2021.1080p.WEBRip.x265-RARBG",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16502,7 +16502,7 @@
   "name": "Another.Film.1999.1080p.WEB.h264-NTb",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16521,7 +16521,7 @@
   "name": "Movie.Title.2021.1080p.WEB.h264-NTb",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16559,7 +16559,7 @@
   "name": "Another.Film.1999.2160p.UPSCALED.WEB-DL.H265-XX",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16578,7 +16578,7 @@
   "name": "Movie.Title.2021.2160p.UPSCALED.WEB-DL.H265-XX",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16635,7 +16635,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.German.DL.x264-WvF",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16692,7 +16692,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.German.DL.x264-WvF",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16749,7 +16749,7 @@
   "name": "Another.Film.1999.1080p.AMZN.WEB-DL.DDP2.0.H.264-NTb",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16768,7 +16768,7 @@
   "name": "Movie.Title.2021.1080p.AMZN.WEB-DL.DDP2.0.H.264-NTb",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16806,7 +16806,7 @@
   "name": "Another.Film.1999.720p.WEB-DL.AAC2.0.H.264.Dubbed-ABC",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16825,7 +16825,7 @@
   "name": "Movie.Title.2021.720p.WEB-DL.AAC2.0.H.264.Dubbed-ABC",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16939,7 +16939,7 @@
   "name": "Movie.Title.2021.2160p.WEB-DL.HDR10.HEVC-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -16996,7 +16996,7 @@
   "name": "Another.Film.1999.2160p.WEB-DL.HDR10.HEVC-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17243,7 +17243,7 @@
   "name": "Movie.Title.2021.1080p.PROPER.WEB-DL.H.264-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17300,7 +17300,7 @@
   "name": "Another.Film.1999.1080p.PROPER.WEB-DL.H.264-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17357,7 +17357,7 @@
   "name": "Another.Film.1999.720p.WEB-DL.REPACK.H264-KiNGS",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17376,7 +17376,7 @@
   "name": "Movie.Title.2021.720p.WEB-DL.REPACK.H264-KiNGS",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17414,7 +17414,7 @@
   "name": "Another.Film.1999.1080p.iT.WEB-DL.DD5.1.H.264-Japanese",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17433,7 +17433,7 @@
   "name": "Movie.Title.2021.1080p.iT.WEB-DL.DD5.1.H.264-Japanese",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17471,7 +17471,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.x264.HC-KORSUB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17490,7 +17490,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.x264.HC-KORSUB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17547,7 +17547,7 @@
   "name": "Movie.Title.2021.2160p.WEB-DL.DV.HDR10Plus.H.265-FLUX",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17604,7 +17604,7 @@
   "name": "Another.Film.1999.2160p.WEB-DL.DV.HDR10Plus.H.265-FLUX",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17661,7 +17661,7 @@
   "name": "Another.Film.1999.1080p.NF.WEBRip.DDP5.1.x264-NTG",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17680,7 +17680,7 @@
   "name": "Movie.Title.2021.1080p.NF.WEBRip.DDP5.1.x264-NTG",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17965,7 +17965,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.Hindi.x264-HIN",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -17984,7 +17984,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.Hindi.x264-HIN",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18022,7 +18022,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.exe-SCAM",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18041,7 +18041,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.exe-SCAM",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18155,7 +18155,7 @@
   "name": "Movie.Title.2021.1080p.HMAX.WEB-DL.Atmos.H.264-CMRG",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18212,7 +18212,7 @@
   "name": "Another.Film.1999.1080p.HMAX.WEB-DL.Atmos.H.264-CMRG",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18269,7 +18269,7 @@
   "name": "Another.Film.1999.2160p.ATVP.WEB-DL.DDP5.1.HDR.H.265-GOODB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18288,7 +18288,7 @@
   "name": "Movie.Title.2021.2160p.ATVP.WEB-DL.DDP5.1.HDR.H.265-GOODB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18573,7 +18573,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.Spanish.x264-ESP",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18592,7 +18592,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.Spanish.x264-ESP",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18763,7 +18763,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.H.264-SAMPLE.sample",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18820,7 +18820,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.H.264-SAMPLE.sample",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18877,7 +18877,7 @@
   "name": "Another.Film.1999.1080p.IMAX.WEB-DL.DDP5.1.H.264-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18896,7 +18896,7 @@
   "name": "Movie.Title.2021.1080p.IMAX.WEB-DL.DDP5.1.H.264-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18934,7 +18934,7 @@
   "name": "Another.Film.1999.720p.WEB.x265-MeGusta",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18953,7 +18953,7 @@
   "name": "Movie.Title.2021.720p.WEB.x265-MeGusta",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -18991,7 +18991,7 @@
   "name": "Another.Film.1999.1080p.Unrated.WEB-DL.H264-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -19010,7 +19010,7 @@
   "name": "Movie.Title.2021.1080p.Unrated.WEB-DL.H264-GOODA",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -19181,18 +19181,18 @@
   "name": "Another.Film.1999.1080p.WEB-DL.Opus.AV1-AV1GRP",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
    "hard|never|pass|nothing from the never list",
-   "hard|safety|pass|no safety problems",
-   "hard|size|pass|no size limits",
+   "hard|safety:fake_by_size|fail|lossy_mid in 3072 MB is not believable",
+   "hard|size|fail|3072 MB is over the 150 MB maximum for this album",
    "hard|language|pass|music: the language is not checked",
    "hard|seeders|pass|5 seeders, at least 1",
    "hard|gate|pass|the Title is out",
    "hard|turned_down|pass|not turned down before",
-   "step|none|fail|no ladder step: the name gives no audio format or bit rate"
+   "step|not_allowed|fail|Lossy, 192 to 256 kbps is not allowed in these Pick rules"
   ]
  },
  {
@@ -19200,18 +19200,18 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.Opus.AV1-AV1GRP",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
    "hard|never|pass|nothing from the never list",
-   "hard|safety|pass|no safety problems",
-   "hard|size|pass|no size limits",
+   "hard|safety:fake_by_size|fail|lossy_mid in 4096 MB is not believable",
+   "hard|size|fail|4096 MB is over the 150 MB maximum for this album",
    "hard|language|pass|music: the language is not checked",
    "hard|seeders|pass|5 seeders, at least 1",
    "hard|gate|pass|the Title is out",
    "hard|turned_down|pass|not turned down before",
-   "step|none|fail|no ladder step: the name gives no audio format or bit rate"
+   "step|not_allowed|fail|Lossy, 192 to 256 kbps is not allowed in these Pick rules"
   ]
  },
  {
@@ -19238,7 +19238,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.FLAC.H.264-Lossless",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -19257,7 +19257,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.FLAC.H.264-Lossless",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -19295,7 +19295,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.Hybrid.H.264-HYB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -19314,7 +19314,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.Hybrid.H.264-HYB",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -19485,7 +19485,7 @@
   "name": "Another.Film.1999.1080p.WEB-DL.DUAL.x264-DUO",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",
@@ -19504,7 +19504,7 @@
   "name": "Movie.Title.2021.1080p.WEB-DL.DUAL.x264-DUO",
   "outcome": "refused",
   "passed": false,
-  "points": 0,
+  "points": 5,
   "good_enough": false,
   "reasons": [
    "match|title|pass|",

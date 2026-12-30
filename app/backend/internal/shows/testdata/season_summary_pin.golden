@@ -10,6 +10,7 @@
     "better_wanted": 0,
     "not_out_yet": 0,
     "kept": 0,
+    "off": 1,
     "downloading": 0,
     "failed": 0
   },

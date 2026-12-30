@@ -10,7 +10,7 @@ import (
 // so an imported trait with a slow pattern costs its timeout once, not on
 // every Release judged.
 func TestSpecTimeoutRunsOnce(t *testing.T) {
-	re, err := CompileSpecPattern(`^(a+)+$`)
+	re, err := CompileSpecPattern("name", `^(a+)+$`)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -584,8 +584,9 @@
 		padding: var(--pad);
 		border-radius: calc(28px * var(--radius-scale, 1));
 		background: rgb(14 14 18 / 0.46);
-		-webkit-backdrop-filter: blur(40px) saturate(1.7) brightness(0.72);
-		backdrop-filter: blur(40px) saturate(1.7) brightness(0.72);
+		/* Darker than the sign-in page's: this card has small grey words on it, not just white ones, and they must stay readable over a bright picture. Setup's first steps use the same. */
+		-webkit-backdrop-filter: blur(40px) saturate(1.7) brightness(0.45);
+		backdrop-filter: blur(40px) saturate(1.7) brightness(0.45);
 		border: 1px solid rgb(255 255 255 / 0.07);
 		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 30px 90px rgb(0 0 0 / 0.55), 0 6px 18px rgb(0 0 0 / 0.35);
 	}
@@ -612,7 +613,7 @@
 	.sheet.glass :global(.ui-settings) { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; } .sheet.glass :global(.ui-settings > header), .sheet.glass :global(.ui-settings > .body) { padding-left: 0; padding-right: 0; }
 	.sheet.glass :global(.ui-settings > header) { padding-top: 0; }
 	/* Its text follows the card's ink, so light mode reads dark. */
-	.sheet.glass :global(.ui-settings) { color: var(--ink); --text: var(--ink); --text-muted: rgb(var(--ink-rgb) / 0.72); --text-faint: rgb(var(--ink-rgb) / 0.55); } .sheet.glass :global(.ui-settings :is(h2, h3, label, legend, .label)) { color: var(--ink); }
+	.sheet.glass :global(.ui-settings) { color: var(--ink); --text: var(--ink); --text-muted: var(--ink-2); --text-faint: rgb(var(--ink-rgb) / 0.55); } .sheet.glass :global(.ui-settings :is(h2, h3, label, legend, .label)) { color: var(--ink); }
 	.sect { display: grid; gap: var(--s-3); min-width: 0; }
 	/* Desktop: no scrolling inside setup. The long steps widen the card and lay their parts side by side. */
 	@media (min-width: 1100px) {
@@ -727,7 +728,7 @@
 	/* Labels and hints centre over their fields on every step; typing stays left. */
 	.sheet.glass :global(.field) { text-align: center; }
 	.sheet.glass :global(.field .input) { text-align: start; }
-	.glass :global(.hint), .glass :global(.muted), .glass .hint { color: rgb(var(--ink-rgb) / 0.55); }
+	.glass :global(.hint), .glass :global(.muted), .glass .hint { color: var(--ink-2); }
 	/* Rows: flat, white hairlines. */
 	.glass .todo { border-color: rgb(var(--ink-rgb) / 0.1); }
 	.glass .todo > li { border-color: rgb(var(--ink-rgb) / 0.1); }
@@ -751,9 +752,9 @@
 		/* The one setup card (setup-glass.css): the same box as the sign-in page's setup steps, centred inside the frame. The step's own content scrolls inside it if it ever runs long; the page never does. */
 		.welcome.over-art { width: 100%; min-height: 100dvh; padding: 0; display: grid; place-items: center; }
 		:global(main:has(> .welcome.over-art)) { padding: 0; }
-		/* Title at the same spot as the sign-in page's setup steps: 56 px under the step bar's 20 px margin. */
-		.glass .head { margin: clamp(24px, 4vh, 56px) 0 18px; }
-		.sheet.glass { box-sizing: border-box; width: var(--setup-w); height: var(--setup-h); display: flex; flex-direction: column; overflow: hidden; }
+		/* Title at the same spot as the sign-in page's setup steps (setup-glass.css). */
+		.glass .head { margin: var(--setup-top) 0 18px; }
+		.glass .corner { top: calc(var(--setup-pad) - 2px); } .sheet.glass { box-sizing: border-box; padding-block: var(--setup-pad); width: var(--setup-w); height: var(--setup-h); display: flex; flex-direction: column; overflow: hidden; }
 		.sheet.glass > :global(.card) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 		/* No big gaps: each step's content is one centred group in the card, at a size that fills it (scales with the window height so 900 px still fits). */
 		.sheet.glass > :global(.card) { display: flex; flex-direction: column; justify-content: flex-start; }

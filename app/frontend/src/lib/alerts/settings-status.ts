@@ -60,6 +60,11 @@ export function pageState(a: StatusAnswer, href: string): { state: GroupState; c
 	return { state: 'unknown', count: 0 };
 }
 
+/** Something is broken (an error), not only worth a look: these pages show red, the rest amber. No pages: anywhere in Settings. */
+export function isBroken(a: StatusAnswer | null, hrefs?: string[]): boolean {
+	return !!a && a.items.some((i) => i.severity === 'error' && (!hrefs || hrefs.includes(i.href)));
+}
+
 export function stateWords(s: { state: GroupState; count: number }): string {
 	if (s.state === 'attention') return s.count === 1 ? t('alerts.state.oneNeeds') : t('alerts.state.manyNeed', { count: s.count });
 	if (s.state === 'unset') return t('alerts.state.unset');

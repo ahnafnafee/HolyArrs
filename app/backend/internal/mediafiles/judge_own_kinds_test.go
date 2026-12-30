@@ -74,17 +74,11 @@ func TestImportedTestKinds(t *testing.T) {
 	}
 }
 
-// TestSpecLimits: long patterns and too many tests are refused, \d takes
+// TestSpecLimits: too many tests are refused, \d takes
 // other scripts' digits, and a pattern out of time counts as no fit.
 func TestSpecLimits(t *testing.T) {
 	t.Cleanup(func() { SetOwnTraits(nil) })
-	if _, err := CompileSpecPattern(strings.Repeat("a", SpecMaxPattern+1)); err == nil {
-		t.Error("a 1001-character pattern was taken")
-	}
-	if _, err := CompileSpecPattern(strings.Repeat("a", SpecMaxPattern)); err != nil {
-		t.Errorf("a 1000-character pattern was refused: %v", err)
-	}
-	re, _ := CompileSpecPattern(`^\d$`)
+	re, _ := CompileSpecPattern("name", `^\d$`)
 	if ok, _ := re.MatchString("٣"); !ok {
 		t.Error(`\d does not take an Arabic-Indic digit`)
 	}

@@ -220,6 +220,7 @@ func TestCleanupRunUnmarksServersAfterLastRuleOff(t *testing.T) {
 			if _, err := Add(ctx, w.s, w.v, Input{Name: "jf" + strconv.Itoa(1), Kind: "jellyfin", URL: p.URL, Token: tok}, domain.System); err != nil {
 				t.Fatal(err)
 			}
+			markWatchRead(t, w, c.now())
 			c.SetLinker(&Linker{Store: w.s, Vault: w.v})
 			r := saveRule(t, w, CleanupRule{GraceDays: 3, PlexLabel: true, Conditions: CleanupConditions{LastWatchedDays: intp(0)}})
 			if _, err := c.Run(ctx, domain.System); err != nil {

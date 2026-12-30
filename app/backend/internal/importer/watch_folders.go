@@ -78,7 +78,7 @@ var watchSeen = struct {
 
 // WatchPass imports the files in the watched folders that match a wanted
 // Slot with no file yet, moving them into the Library. Anything unsure
-// (no match, a weak match, a sample, a Slot that already has a file) stays
+// (no match, a weak match, a sample, a file without sound, a Slot that already has a file) stays
 // where it is for Import files by hand.
 func (im *Importer) WatchPass(ctx context.Context) error {
 	folders, err := ReadWatchFolders(ctx, im.Store.Read())
@@ -91,13 +91,23 @@ func (im *Importer) WatchPass(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	fakes := im.refuseFakes(ctx, im.Store.Read())
 	dl := ByHandPlaces{Downloads: append(append([]string{}, places.Downloaders...), places.Downloads...)}
 	now := time.Now()
 	for _, root := range folders {
 		if _, err := os.Stat(root); err != nil {
 			continue // not there (yet): nothing to do
 		}
-		scan, err := im.ScanByHand(ctx, root)
+		scan, err := im.scanByHand(ctx, root, func(p string, fi os.FileInfo) bool {
+			if now.Sub(fi.ModTime()) < watchSettle {
+				return true
+			}
+			mark := watchMark(fi)
+			watchSeen.Lock()
+			seen := watchSeen.m[p] == mark
+			watchSeen.Unlock()
+			return seen
+		})
 		if err != nil {
 			log.Printf("watched folder %s: %v", root, err)
 			continue
@@ -119,6 +129,16 @@ func (im *Importer) WatchPass(ctx context.Context) error {
 			if !watchTakes(f) {
 				watchSeen.Lock()
 				watchSeen.m[f.Path] = mark
+				watchSeen.Unlock()
+				continue
+			}
+			if fakes.silent(InspectFacts(f.Path, "")) {
+				// Looked at again every pass: turning the checks off lets it in.
+				watchSeen.Lock()
+				if held := mark + "|" + noAudioWhy; watchSeen.m[f.Path] != held {
+					watchSeen.m[f.Path] = held
+					log.Printf("watched folder: left %s: %s", f.Path, noAudioWhy)
+				}
 				watchSeen.Unlock()
 				continue
 			}

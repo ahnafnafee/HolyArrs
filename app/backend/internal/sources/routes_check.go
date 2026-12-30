@@ -117,7 +117,7 @@ func checkOne(ctx context.Context, h *Handlers, sec SecretReader, src domain.Sou
 	Record(context.WithoutCancel(ctx), h.Store, src.ID, "test", took, err)
 	c.MS = took.Milliseconds()
 	if err != nil {
-		c.Error = ExplainVia(src.URL, err, ProbeDial(src))
+		c.Error = ExplainVia(siteAddress(src), err, probeDialOf(src))
 		return
 	}
 	c.Answered = true

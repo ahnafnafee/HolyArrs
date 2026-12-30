@@ -11,9 +11,12 @@ import (
 
 // A Prowlarr NZB link answers with a redirect to the indexer on another host.
 // NZBGet's send follows it like the SABnzbd and qBittorrent paths do, with the
-// same address, scheme and redirect checks.
+// same address, scheme and redirect checks. The indexer never learns Prowlarr's
+// address and key.
 func TestNZBGetFollowsARedirectToTheIndexer(t *testing.T) {
+	var told string
 	indexer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		told = r.Header.Get("Referer")
 		_, _ = w.Write([]byte("<?xml version=\"1.0\"?><nzb></nzb>"))
 	}))
 	t.Cleanup(indexer.Close)
@@ -37,10 +40,13 @@ func TestNZBGetFollowsARedirectToTheIndexer(t *testing.T) {
 
 	f, base := startNZBGet(t)
 	n := NewNZBGet(base, f.user, f.pass, nil)
-	id, err := n.Add(context.Background(), ownSource(AddRequest{URL: prowlarr.URL + "/indexer", Name: "Redirected", Category: "tv",
+	id, err := n.Add(context.Background(), ownSource(AddRequest{URL: prowlarr.URL + "/indexer?apikey=k", Name: "Redirected", Category: "tv",
 		OperationKey: "redirected", AllowLocal: true}))
 	if err != nil || id == "" || f.adds != 1 {
 		t.Fatalf("redirect to the indexer: id=%q adds=%d err=%v", id, f.adds, err)
+	}
+	if told != "" {
+		t.Errorf("the indexer was told where the link came from: %s", told)
 	}
 	for _, p := range []string{"/home", "/rebind", "/file", "/loop"} {
 		_, err := n.Add(context.Background(), ownSource(AddRequest{URL: prowlarr.URL + p, Name: "Refused" + p[1:], Category: "tv",

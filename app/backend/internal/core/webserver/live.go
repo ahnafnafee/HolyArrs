@@ -204,6 +204,18 @@ func (h *LiveHub) Viewers() []int64 {
 	return out
 }
 
+// HasManagers reports whether at least one manager stream is open.
+func (h *LiveHub) HasManagers() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.clients {
+		if c.who.All {
+			return true
+		}
+	}
+	return false
+}
+
 // Clients returns how many streams are open.
 func (h *LiveHub) Clients() int {
 	h.mu.Lock()

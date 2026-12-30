@@ -352,9 +352,16 @@ func TestM1MigrationsAreAddOnly(t *testing.T) {
 		// TestSubtitleSiteRefusedMigration proves no site, id or subtitle link is lost.
 		// 0229 rebuilds outside_lists to add the plugin_list kind;
 		// TestOutsideListsKeptByPluginListsMigration proves no list, id or ask is lost.
+		// 0234 rebuilds own_traits to add the specs match;
+		// TestOwnTraitsKeptBySpecsMigration proves no trait, id or format link is lost.
+		// 0239 rebuilds downloaders to allow the built-in adapters;
+		// TestDownloadersKeptByBuiltinAdaptersMigration proves no Downloader or id is lost.
+		// 0240 adds a trigger that clears a download's space pause when it ends.
+		// 0286 rebuilds slots so a removed Slot's id is never handed out again;
+		// TestSlotIDsNeverReused proves no row is lost.
 		if m.Version < 7 || m.Version == 8 || m.Version == 19 || m.Version == 21 || m.Version == 23 || m.Version == 25 || m.Version == 42 || m.Version == 82 ||
 			m.Version == 84 || m.Version == 95 || m.Version == 102 || m.Version == 103 || m.Version == 106 || m.Version == 109 || m.Version == 121 || m.Version == 123 || m.Version == 138 || m.Version == 156 || m.Version == 158 || m.Version == 160 || m.Version == 162 || m.Version == 163 || m.Version == 179 || m.Version == 183 || m.Version == 184 ||
-			m.Version == 187 || m.Version == 189 || m.Version == 195 || m.Version == 198 || m.Version == 205 || m.Version == 207 || m.Version == 229 {
+			m.Version == 187 || m.Version == 189 || m.Version == 195 || m.Version == 198 || m.Version == 205 || m.Version == 207 || m.Version == 229 || m.Version == 234 || m.Version == 239 || m.Version == 240 || m.Version == 286 {
 			continue
 		}
 		up := strings.ToUpper(m.SQL)

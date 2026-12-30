@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"database/sql"
 	"strconv"
 	"testing"
 	"time"
@@ -88,4 +89,42 @@ func openTest(t *testing.T, opts database.Options) (*database.Store, string) {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	return s, dir
+}
+
+// TestLookupCacheKeepsHomeTag: saving or trimming provider answers keeps the
+// Home revision, so the kept Home and filter counts stay valid, while a write
+// to library data still moves it.
+func TestLookupCacheKeepsHomeTag(t *testing.T) {
+	s, _ := openTest(t, database.Options{})
+	ctx := context.Background()
+	c := LookupCache{Store: s}
+	now := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
+	before := s.HomeTag()
+	if before == "" {
+		t.Fatal("missing initial Home revision")
+	}
+	for i := range 3 {
+		if err := c.Put(ctx, "details|movie|"+strconv.Itoa(i), []byte("{}"), now, now.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.TrimKind(ctx, "details", 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.HomeTag(); got != before {
+		t.Fatalf("a lookup save moved the Home revision: %q, was %q", got, before)
+	}
+	// Saved through the same bookkeeping write as a lookup, a change to another
+	// table still moves it.
+	if err := s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec("DELETE FROM lookup_cache"); err != nil {
+			return err
+		}
+		return database.PutSetting(tx, "this_app", "home_tag_test", "1", database.System, now)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.HomeTag(); got == before {
+		t.Fatal("a write that also changed settings kept the Home revision")
+	}
 }

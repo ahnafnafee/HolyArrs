@@ -101,11 +101,15 @@ A new Quality Rules entry needs a complete `body`. Make the rules in the app, th
 
 - What HolyArrs lacks is added. What differs is changed to match the file.
 - Nothing is removed. Delete an entry in the app, and also from the file, or the next start adds it again.
+- A Source on a built-in site needs the [site list](../downloads/built-in-sites.md#the-list). If the list is late, HolyArrs starts without that Source and adds it when the list arrives. Nothing else in the file is applied again then, and a Source of that name you made meanwhile stays yours.
 - A field you leave out keeps its saved value.
+- When a proxy password is saved, a `proxy` block with another type, host or port needs the `password` too. Without it the change is refused and logged. HolyArrs still starts and keeps the old proxy.
+- A proxy that stopped working can also stop Plex or single sign-on. An owner who signs in only that way can turn it off here: set `settings.proxy.type` to `""` and restart. This also clears the proxy password. Then remove the block, or every start turns the proxy off again.
+- If a media server has several path pairs, put all of them in the file: the first as `path_from` and `path_to`, the others under `extra_path_mappings`. A file with only one pair replaces the first pair in the app. The entry is refused, and the log says why, if the app has the same HolyArrs path in a later pair, or if the pair in the file is blank while the app has several.
 - A change made in the app to something the file names is undone at the next start.
 - A renamed entry is a new one. Remove the old one in the app.
 - What did not change is left alone, so a restart adds nothing to History. A new key or password in the file is saved at the next start.
-- A key or password changed only in the app stays, as a saved one cannot be read back to compare. Change it in the file too.
+- A key or password changed only in the app stays until something else about that entry changes, as a saved one cannot be read back to compare. Change it in the file too.
 - A file that cannot be read, has a key HolyArrs does not know or names a missing secret stops the start. The page says why.
 - An entry HolyArrs refuses, such as a folder that does not exist, is logged and the rest still apply.
 - When everything applied, the first-run wizard counts as done. Add `finish_setup: false` to keep it.

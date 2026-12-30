@@ -1,14 +1,16 @@
 name: HolyArrs - In-app updates
-run-name: ${{ inputs.version || github.event.workflow_run.head_branch }}
+run-name: ${{ inputs.version || github.event.workflow_run.display_title }}
 
 # Signs the bare Linux programs of a published version, adds the signatures
 # to its GitHub release, writes the signed update list that in-app updates
 # read (https://updates.holyarrs.com/v1/manifest.json) and uploads it.
 #
-# Starts after HolyArrs - Linux downloads ends well. Automatic updating only
-# installs a release whose list says auto_update_safe; a tag-started run
-# never says so. A hand start re-publishes the list for a version with the
-# flags chosen here (the serial always rises, so the newer list wins).
+# Starts after HolyArrs - Linux downloads ends well. The version is that
+# run's title: its branch is always main, because a release started it.
+# Automatic updating only installs a release whose list says
+# auto_update_safe; a tag-started run never says so. A hand start
+# re-publishes the list for a version with the flags chosen here (the serial
+# always rises, so the newer list wins).
 #
 # Environment "update-signing" (runs from main only):
 #   secrets UPDATE_SIGNING_KEY (plain key from "updatekey keygen -plain -pipe"),
@@ -58,14 +60,16 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: ${{ inputs.version || github.event.workflow_run.head_branch }}
+  VERSION: ${{ inputs.version || github.event.workflow_run.display_title }}
 
 jobs:
   sign:
     name: Sign the programs and the update list
+    # Only this repo's own runs count.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: update-signing
@@ -73,8 +77,17 @@ jobs:
       contents: write
     steps:
       - name: Check the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           case "$VERSION" in (*[!0-9.]*|'') echo "::error::not a version: $VERSION"; exit 1;; esac
+          # Building an older version's downloads again must not put the
+          # list back to it. A hand start of this workflow still can.
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            newest=$(gh release view --json tagName -q .tagName)
+            [ "$VERSION" = "$newest" ] || { echo "::error::the newest release is $newest, so the list does not change to $VERSION"; exit 1; }
+          fi
 
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

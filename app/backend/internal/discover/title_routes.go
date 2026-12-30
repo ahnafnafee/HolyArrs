@@ -37,6 +37,7 @@ type TitleHandlers struct {
 	// Fail answers a library refusal; ShowError a show edit's refusal.
 	Fail            func(http.ResponseWriter, error)
 	ShowError       func(http.ResponseWriter, error)
+	MusicError      func(http.ResponseWriter, error) // answers an artist's refusal
 	KindDefaultsFor func(ctx context.Context, kind string, sent map[string]json.RawMessage,
 		folder, rules *int64, keep **bool, search *bool) error
 	TitleID          func(http.ResponseWriter, *http.Request) (mediafiles.Title, bool)
@@ -281,13 +282,14 @@ func (h *TitleHandlers) lookupTitles(w http.ResponseWriter, r *http.Request) {
 			ms = []metadata.Movie{m}
 		}
 	default:
+		ctx := metadata.SearchContext(r.Context(), r)
 		year, _ := strconv.Atoi(r.URL.Query().Get("year"))
 		var err error
-		if ms, err = h.Metadata.Search(r.Context(), term, year); err != nil {
+		if ms, err = h.Metadata.Search(ctx, term, year); err != nil {
 			h.Fail(w, err)
 			return
 		}
-		ms = WithYearMovies(r.Context(), h.Metadata.Search, term, year, ms)
+		ms = WithYearMovies(ctx, h.Metadata.Search, term, year, ms)
 	}
 	out := []LookupView{}
 	db := h.Store.Read()
@@ -351,6 +353,7 @@ func (h *TitleHandlers) lookupTitles(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	webserver.CacheHeaders(w, "", false)
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"movies": out, "attribution": metadata.Attribution})
 }
 

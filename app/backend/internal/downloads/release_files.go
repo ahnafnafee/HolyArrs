@@ -133,14 +133,21 @@ func cleanFilePath(s string) string {
 	}, s)
 }
 
-// ReleaseFiles reads a torrent Release's file list from its .torrent, the
-// same way a pick fetches it (the Source's key, cookie, proxy and network
-// rules). Nothing is sent to a Downloader and nothing is stored.
+// ReleaseFiles reads a stored torrent Release's file list from its
+// .torrent, as ReleaseFilesOf does.
 func (m *Manager) ReleaseFiles(ctx context.Context, id int64) (ReleaseFiles, error) {
 	var rel domain.Release
 	if err := database.Get(ctx, m.Store.Read(), "releases", id, &rel); err != nil {
 		return ReleaseFiles{}, err
 	}
+	return m.ReleaseFilesOf(ctx, rel)
+}
+
+// ReleaseFilesOf reads a torrent Release's file list from its .torrent, the
+// same way a pick fetches it (the Source's key, cookie, proxy and network
+// rules). The Release need not be stored: a release check's are not.
+// Nothing is sent to a Downloader and nothing is stored.
+func (m *Manager) ReleaseFilesOf(ctx context.Context, rel domain.Release) (ReleaseFiles, error) {
 	none := func(why string) (ReleaseFiles, error) { return ReleaseFiles{Files: []ReleaseFile{}, Reason: why}, nil }
 	if rel.Protocol != "torrent" {
 		return none("usenet")

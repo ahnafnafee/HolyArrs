@@ -7,10 +7,14 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // Silo is reached on its own API, at the address its web app answers on.
@@ -23,7 +27,8 @@ import (
 func isVideoOnly(m domain.MediaServer) bool { return m.Kind == "silo" }
 
 // siloTest asks Silo's public system info, which says the API is Silo's,
-// then the scan capabilities, which take an admin key.
+// then the scan capabilities, which take an admin key, then whether its
+// libraries hold the Library folders it is told about.
 func (l *Linker) siloTest(ctx context.Context, m domain.MediaServer) (string, error) {
 	b, err := l.do(ctx, m, http.MethodGet, "/api/v2/system/info", nil)
 	if err != nil {
@@ -42,6 +47,9 @@ func (l *Linker) siloTest(ctx context.Context, m domain.MediaServer) (string, er
 	}
 	if _, err := l.do(ctx, m, http.MethodGet, "/api/v2/scan/capabilities", nil); err != nil {
 		return "", err
+	}
+	if missing := l.siloMissing(ctx, m); len(missing) > 0 {
+		return "", doctor.Mark(doctor.Folder, errors.New(doctor.FolderLine(missing...)))
 	}
 	v := strings.TrimSpace(info.ServerVersion)
 	if v == "" || v == "unavailable" {
@@ -82,16 +90,78 @@ type siloScanFailure struct {
 
 func (e *siloScanFailure) Unwrap() error { return e.error }
 
+// failLine is the line kept on the server for err. Silo refuses a folder in
+// none of its libraries, or not on its disk, with a bare 400: that line names
+// the folder.
+func failLine(err error) string {
+	var scan *siloScanFailure
+	var reply *serverReply
+	if errors.As(err, &scan) && scan.folder != "" && errors.As(err, &reply) && reply.status == http.StatusBadRequest && doctor.Of(err) == doctor.Unknown {
+		return doctor.FolderLine(scan.folder)
+	}
+	return err.Error()
+}
+
+// siloMissing lists the movie and show Library folders, as Silo would see
+// them, that no Silo library holds: a scan of a title in them is refused. It
+// says nothing when Silo is told of no changes or lists no libraries, nor
+// during first-run setup, which has no path pairs to fix it with.
+func (l *Linker) siloMissing(ctx context.Context, m domain.MediaServer) []string {
+	if !m.Enabled || !m.OnImport && !m.OnRename && !m.OnDelete || !accounts.FirstRunDone(ctx, l.Store.Read()) {
+		return nil
+	}
+	items, err := l.siloAllLibraries(ctx, m)
+	if err != nil {
+		return nil
+	}
+	clean := func(p string) string { return strings.TrimRight(strings.ReplaceAll(p, `\`, "/"), "/") + "/" }
+	var roots []string
+	for _, it := range items {
+		for _, p := range it.Paths {
+			if p != "" {
+				roots = append(roots, clean(p))
+			}
+		}
+	}
+	if len(roots) == 0 {
+		return nil
+	}
+	folders, err := database.Select[mediafiles.LibraryFolder](ctx, l.Store.Read(), "library_folders", "kind IN ('movie', 'show') AND stand_in = 0 AND look_only = 0 ORDER BY id")
+	if err != nil {
+		return nil
+	}
+	pairs := append([]domain.MediaServerPath{{PathFrom: m.PathFrom}}, m.ExtraPathMappings...)
+	var missing []string
+	for _, f := range folders {
+		// Pairs for folders inside it: its titles go by those, not by its root.
+		if slices.ContainsFunc(pairs, func(r domain.MediaServerPath) bool {
+			return len(clean(r.PathFrom)) > len(clean(f.Path)) && strings.HasPrefix(clean(r.PathFrom), clean(f.Path))
+		}) {
+			continue
+		}
+		p := MapPath(m, f.Path)
+		// Silo may also split one Library folder over several libraries.
+		held := slices.ContainsFunc(roots, func(r string) bool {
+			return strings.HasPrefix(clean(p), r) || strings.HasPrefix(r, clean(p))
+		})
+		if !held && !strings.Contains(p, "://") && !slices.Contains(missing, p) {
+			missing = append(missing, p)
+		}
+	}
+	return missing
+}
+
 // siloTell scans each changed folder. A deleted folder is gone from disk,
 // which Silo refuses to scan, so its parent is scanned instead and Silo
-// drops what went missing. Every folder is tried; the first refusal is
+// drops what went missing. A flat Library folder's root still exists, so it
+// is scanned itself. Every folder is tried; the first refusal is
 // returned so a wrong path map shows on the server.
 func (l *Linker) siloTell(ctx context.Context, m domain.MediaServer, us []Update) error {
 	seen := map[string]bool{}
 	var first error
 	for _, u := range us {
 		p := u.Path
-		if u.Change == Deleted {
+		if (u.Change == Deleted || u.Left) && !u.Flat { // a flat root is not gone, only a file in it
 			p = path.Dir(strings.TrimRight(strings.ReplaceAll(p, `\`, "/"), "/"))
 		}
 		// A bare drive ("D:") or the root would scan everything.
@@ -121,24 +191,12 @@ func (l *Linker) siloTell(ctx context.Context, m domain.MediaServer, us []Update
 // libraries are left out, since a library here is a movie or a show one;
 // their folders still hear of changes, as a scan names the folder.
 func (l *Linker) siloLibraries(ctx context.Context, m domain.MediaServer) ([]Library, error) {
-	b, err := l.do(ctx, m, http.MethodGet, "/api/v2/libraries", nil)
+	items, err := l.siloAllLibraries(ctx, m)
 	if err != nil {
 		return nil, err
 	}
-	var out struct {
-		Items []struct {
-			ID      string   `json:"id"`
-			Name    string   `json:"name"`
-			Type    string   `json:"type"`
-			Paths   []string `json:"paths"`
-			Enabled bool     `json:"enabled"`
-		} `json:"items"`
-	}
-	if err := json.Unmarshal(b, &out); err != nil {
-		return nil, errors.New("the server did not list its libraries")
-	}
 	libs := []Library{}
-	for _, it := range out.Items {
+	for _, it := range items {
 		kind := map[string]string{"movies": "movie", "series": "show"}[strings.ToLower(it.Type)]
 		if kind == "" || it.ID == "" || !it.Enabled {
 			continue
@@ -150,6 +208,29 @@ func (l *Linker) siloLibraries(ctx context.Context, m domain.MediaServer) ([]Lib
 		libs = append(libs, Library{Key: it.ID, Title: it.Name, Kind: kind, Paths: paths})
 	}
 	return libs, nil
+}
+
+// siloLibrary is one library as Silo lists it, of any type, on or off.
+type siloLibrary struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Type    string   `json:"type"`
+	Paths   []string `json:"paths"`
+	Enabled bool     `json:"enabled"`
+}
+
+func (l *Linker) siloAllLibraries(ctx context.Context, m domain.MediaServer) ([]siloLibrary, error) {
+	b, err := l.do(ctx, m, http.MethodGet, "/api/v2/libraries", nil)
+	if err != nil {
+		return nil, err
+	}
+	var out struct {
+		Items []siloLibrary `json:"items"`
+	}
+	if err := json.Unmarshal(b, &out); err != nil {
+		return nil, errors.New("the server did not list its libraries")
+	}
+	return out.Items, nil
 }
 
 // siloScan asks Silo to look through the picked libraries again.

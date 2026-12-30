@@ -85,6 +85,8 @@
 	const sentence = (x: string) => (x && !/[.!?…]$/.test(x) ? x + '.' : x);
 	// One plain sentence, built from what the Events kept: the reason for a failure, the time a download took, else the row's own line.
 	const hero = $derived.by(() => {
+		// What to do about a refused folder says more than the server's code, which stays under Why.
+		if (row.head.Kind === 'media_server_failed' && v.full) return sentence(serverWords(v.line));
 		if (failed) return plain(sentence(fact('Why')?.value || (v.steps.length ? serverWords(v.line) : '')));
 		if (span) return t('downloads.hdet.afterGrab', { span });
 		return sentence(serverWords(v.line));
@@ -114,7 +116,7 @@
 	const timeline = $derived(
 		v.steps.length
 			? [...v.steps].reverse().map((s) => ({ key: s.key, state: s.state, label: s.label, small: small(s.key), time: stepTime(s.key) }))
-			: [{ key: 'one', state: (failed ? 'failed' : 'done') as 'failed' | 'done', label: failed ? verbOf(row.head.Kind).word : v.verb.word, small: hero ? '' : serverWords(v.line), time: clock(row.head.At) }]
+			: [{ key: 'one', state: (failed ? (rowStep(row).needs ? 'needs' : 'failed') : 'done') as 'needs' | 'failed' | 'done', label: failed ? verbOf(row.head.Kind).word : v.verb.word, small: hero ? '' : serverWords(v.line), time: clock(row.head.At) }]
 	);
 	async function copy(text: string, ok = t('downloads.hes.copied')) {
 		try {
@@ -213,8 +215,8 @@
 	.tv li:not(:last-child)::before { content: ''; position: absolute; left: 4px; top: 14px; bottom: -2px; width: 1px; background: var(--surface-3, var(--line)); }
 	.tv i { flex: none; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: color-mix(in srgb, var(--text) 55%, transparent); }
 	.tv .waiting i { background: none; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
-	.tv .failed i { background: var(--wait); }
-	.tv .needs i { background: var(--accent); }
+	.tv .failed i { background: var(--fail); }
+	.tv .needs i { background: var(--wait); }
 	.tv .waiting b { color: var(--text-muted); }
 	.tw { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 	.tw b { font: 600 14px/1.3 var(--font-ui); }

@@ -44,7 +44,7 @@ func JudgeName(name string, mediaInfo map[string]any) string {
 	return withInspectedAudio(withInspectedFacts(name, mediaInfo), mediaInfo)
 }
 
-// withInspectedAudio is name with the audio codec of a video file's first
+// withInspectedAudio is name with the audio codec of a video file's main
 // track, when the name gives none, so it still counts as TrueHD or DTS for
 // the audio traits. The word is added only when the parser reads it back as
 // the audio and still finds the same group.
@@ -72,8 +72,8 @@ var inspectedCodecWord = map[string][2]string{"h264": {"x264", "h264"}, "hevc": 
 // The words of a name that give its codec and resolution. Each match
 // keeps the separator before it (group 1) and after it (group 3).
 var (
-	nameCodec = regexp.MustCompile(`(?i)(^|[ ._\[(-])([hx]\.? ?26[45]|hevc|avc|av1|vp9|xvid|divx|vc-?1|mpeg-?2|ma10p|hi10p?)([ ._\])-]|$)`)
-	nameRes   = regexp.MustCompile(`(?i)(^|[ ._\[(-])(\d{3,4}[pi])([ ._\])-]|$)`)
+	nameCodec = regexp.MustCompile(`(?i)(^|[ ._\[(/,-])([hx]\.? ?26[45]|hevc|avc|av1|vp9|xvid|divx|vc-?1|mpeg-?2|ma10p|hi10p?)([ ._\])/,-]|$)`)
+	nameRes   = regexp.MustCompile(`(?i)(^|[ ._\[(/,-])(\d{3,4}[pi])([ ._\])/,-]|$)`)
 )
 
 // withInspectedFacts is name with the video codec and resolution the file
@@ -83,9 +83,10 @@ var (
 // the name. HDR and the audio codec stay gap fillers: the reader cannot see
 // HDR10+ (it is in the frames) or Dolby Vision in an MKV muxed without its
 // setup block, and an empty HDR read cannot tell SDR from a header it did
-// not understand; the name gives the best audio track, the inspection only
-// the first. Each swap is kept only when the parser reads the new word
-// back and the source and group stay as they were.
+// not understand; the name gives an audio codec more finely (DTS-HD MA) than
+// the header, and a copy judged below its own name would be sought again.
+// Each swap is kept only when the parser reads the new word back and the
+// source and group stay as they were.
 func withInspectedFacts(name string, mediaInfo map[string]any) string {
 	vc, _ := mediaInfo["video_codec"].(string)
 	if w := inspectedCodecWord[strings.ToLower(vc)]; w[0] != "" {
@@ -139,8 +140,20 @@ func isVideoInfo(mediaInfo map[string]any) bool {
 // the name judged with the inspection's resolution, read for resolution,
 // source, codec and HDR.
 func OwnedQuality(name string, mediaInfo map[string]any) Quality {
-	p := releasename.Parse(JudgeName(name, mediaInfo), releasename.Hints{})
-	return Quality{Resolution: p.Resolution.Value, Source: p.Source.Value, Codec: p.Codec.Value, HDR: p.HDR.Value}
+	return QualityOf(releasename.Parse(JudgeName(name, mediaInfo), releasename.Hints{}), mediaInfo)
+}
+
+// DiscImageKey is the media info key that marks a file as a disc image (.iso).
+const DiscImageKey = "disc_image"
+
+// QualityOf is the quality of a File whose name reads as p. A disc image is
+// one whatever its name says; only a DVD keeps that, the finer word.
+func QualityOf(p releasename.Result, mediaInfo map[string]any) Quality {
+	q := Quality{Resolution: p.Resolution.Value, Source: p.Source.Value, Codec: p.Codec.Value, HDR: p.HDR.Value}
+	if image, _ := mediaInfo[DiscImageKey].(bool); image && q.Source != "dvd" {
+		q.Source = "disc_image"
+	}
+	return q
 }
 
 // RecordedQualityKey is the media info key of the quality the old app
@@ -160,17 +173,25 @@ func OwnedReachesGoodEnough(name string, mediaInfo map[string]any, rules PickRul
 // OwnedReachesGoodEnoughFor is OwnedReachesGoodEnough for a file of Title
 // t: language and year tests read t's original language and year.
 func OwnedReachesGoodEnoughFor(name string, mediaInfo map[string]any, t Title, rules PickRulesBody) bool {
-	return ownedReachesGoodEnough(name, mediaInfo, "", t, rules)
+	return ownedReachesGoodEnough(name, File{MediaInfo: mediaInfo}, Version{}, t, rules)
 }
 
-// ownedReachesGoodEnough is OwnedReachesGoodEnoughFor with the group stored
-// on the File (withGroup).
-func ownedReachesGoodEnough(name string, mediaInfo map[string]any, group string, t Title, rules PickRulesBody) bool {
+// ownedReachesGoodEnough is OwnedReachesGoodEnoughFor for File f in Version
+// v. A file without the audio it is wanted for never is good enough
+// (meetsLanguage).
+func ownedReachesGoodEnough(name string, f File, v Version, t Title, rules PickRulesBody) bool {
+	mediaInfo := f.MediaInfo
 	judge := JudgeName(name, mediaInfo)
-	if reachesGoodEnough(judge, group, t, rules) {
+	if !fileMeetsLanguage(judge, mediaInfo, v, t, rules) {
+		return false
+	}
+	if fileReaches(judge, name, f, v, t, rules) {
 		return true
 	}
 	p := releasename.Parse(judge, hintsFor(rules))
+	if image, _ := mediaInfo[DiscImageKey].(bool); image && p.Source.Value == "" && p.Resolution.Value == 0 {
+		return true // a whole disc nothing is known of is not taken for a bad copy
+	}
 	if p.Music != nil || p.Source.Value != "" || p.Resolution.Value == 0 {
 		return false
 	}
@@ -212,3 +233,8 @@ func RemuxName(name, release string) string {
 	}
 	return name + " REMUX"
 }
+
+// FailedOn is a name in SlotSet.TurnedDown that counts for one protocol only:
+// a Usenet post with missing parts says nothing about the torrent of the same
+// name, and the other way round.
+func FailedOn(protocol, name string) string { return protocol + "\x00" + name }

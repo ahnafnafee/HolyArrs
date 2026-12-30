@@ -68,7 +68,7 @@ func NameForms(libName string) []string {
 		return f // no real name is this long; not kept
 	}
 	formsMu.Lock()
-	if len(formsKept) >= 50_000 { // about 5 MB; names of removed Titles go too, refilled on use
+	if len(formsKept) >= 200_000 { // at most about 45 MB, reached only by a very large library; names of removed Titles go too, refilled on use
 		clear(formsKept)
 	}
 	formsKept[libName] = f
@@ -82,6 +82,32 @@ var (
 )
 
 func nameForms(libName string) []string {
+	forms := markedForms(libName)
+	// German releases write ä, ö, ü as ae, oe, ue ("Die Mumie kehrt zurueck"),
+	// Norwegian and Danish ones ø, å as oe, aa ("Trollet paa Blaabaeroeya").
+	// CleanName already reads æ as ae.
+	german, nordic := reUmlaut.Replace(libName), reNordic.Replace(libName)
+	for _, w := range []string{german, nordic, reNordic.Replace(german)} {
+		if w == libName {
+			continue
+		}
+		for _, f := range markedForms(w) {
+			if !slices.Contains(forms, f) {
+				forms = append(forms, f)
+			}
+		}
+	}
+	return forms
+}
+
+// WrittenOut says whether a library name cleans to want only with its letters
+// written out ("Bø" as "boe"), so a Title really called that can go first.
+func WrittenOut(libName, want string) bool {
+	return slices.Contains(NameForms(libName), want) && !slices.Contains(markedForms(libName), want)
+}
+
+// markedForms are NameForms without the letters written out.
+func markedForms(libName string) []string {
 	forms := []string{CleanName(libName)}
 	if strings.ContainsAny(libName, "'’ʼ`‘´＇") {
 		forms = append(forms, CleanName(reApostrophe.Replace(libName)))
@@ -107,10 +133,6 @@ func nameForms(libName string) []string {
 			forms = append(forms, CleanName(j), c)
 		}
 	}
-	// German releases write ä, ö, ü as ae, oe, ue ("Die Mumie kehrt zurueck").
-	if strings.ContainsAny(libName, "äöüÄÖÜ") {
-		forms = append(forms, CleanName(reUmlaut.Replace(libName)))
-	}
 	// A last number written the other way: "Rambo III" as "Rambo 3", "Rocky 2" as "Rocky II".
 	if c := forms[0]; strings.Contains(c, " ") {
 		i := strings.LastIndexByte(c, ' ')
@@ -126,6 +148,8 @@ func nameForms(libName string) []string {
 var reSubtitleArticle = regexp.MustCompile(`(:\s*)(?i:the|an|a)\s+`)
 
 var reUmlaut = strings.NewReplacer("ä", "ae", "ö", "oe", "ü", "ue", "Ä", "Ae", "Ö", "Oe", "Ü", "Ue")
+
+var reNordic = strings.NewReplacer("ø", "oe", "å", "aa", "Ø", "Oe", "Å", "Aa")
 
 // swapNumeral maps a last word II to X to its digits and back. "I" and "1"
 // are left out: "I" is a word as often as a number.

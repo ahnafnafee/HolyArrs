@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -196,6 +197,27 @@ func wirePluginLists(ol *requests.OutsideLists, b *hooks.Broker, engine func() *
 	}}
 }
 
+// pluginServed is the plugin that serves a built-in Downloader kind, nil
+// while the downloader_plugins switch is off.
+func pluginServed(reg *hooks.Registry) func(plugin string, c downloads.PluginConn) downloads.Engine {
+	if !startup.FeatureOn(startup.DownloaderPlugins) {
+		return nil
+	}
+	return func(plugin string, c downloads.PluginConn) downloads.Engine {
+		return &hooks.PluginEngine{Broker: reg.Broker, Plugin: plugin, Conn: &c}
+	}
+}
+
+// pluginRemoved takes a removed plugin's name off its Downloaders, also while
+// the downloader_plugins switch is off.
+func pluginRemoved(ctx context.Context, dm *downloads.Manager) func(id string) {
+	return func(id string) {
+		if err := dm.PluginRemoved(ctx, id); err != nil {
+			log.Printf("plugins: warning: %s was removed, but a Downloader may still name it: %v", id, err)
+		}
+	}
+}
+
 // pluginMediaServer is the media server a plugin serves.
 func pluginMediaServer(reg *hooks.Registry) func(id string) mediaservers.Provider {
 	return func(id string) mediaservers.Provider { return &hooks.PluginServer{Broker: reg.Broker, Plugin: id} }
@@ -213,6 +235,7 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 		h.HostOK = a.s.Plugins.LinkHostOK // widget rows may link to the websites the owner approved
 	}
 	if a.s.Auth != nil {
+		h.Viewer = a.s.Auth.PageViewer
 		h.Users = func(ctx context.Context) ([]hooks.User, error) {
 			ps, err := a.s.Auth.PeopleNames(ctx)
 			out := make([]hooks.User, 0, len(ps))

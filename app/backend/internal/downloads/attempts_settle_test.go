@@ -3,6 +3,7 @@ package downloads
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"log"
 	"strings"
@@ -77,6 +78,40 @@ func TestUnknownSendFoundLaterBecomesTheDownload(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.advance(notArrivedGrace + time.Minute)
+	m.settleAttempts(ctx)
+	if got := w.slot(t); got.State != mediafiles.SlotDownloading {
+		t.Fatalf("slot %s", got.State)
+	}
+}
+
+// More stuck sends than one pass takes must not keep the newest from being looked up.
+func TestSettleReachesSendsBehindTwentyStuckOnes(t *testing.T) {
+	w, m, _ := journalWorld(t)
+	ctx := context.Background()
+	e := &attemptEngine{add: func(r AddRequest) (string, error) {
+		if r.ReconcileOnly {
+			return r.AttemptMarker, nil
+		}
+		return "", errors.Join(ErrUncertain, errors.New("timed out"))
+	}}
+	m.Engine = func(domain.Downloader) (Engine, error) { return e, nil }
+	if _, err := m.Grab(ctx, w.slotID, w.relID, domain.System); !errors.Is(err, ErrUncertain) {
+		t.Fatal(err)
+	}
+	// 24 older sends that stay pending: no Slot is chosen for them.
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec("UPDATE downloader_attempts SET id = 25"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 24)
+			INSERT INTO downloader_attempts (id, downloader_id, release_id, slot_id, marker, category, state, created_at, updated_at)
+			SELECT i, downloader_id, 1000 + i, 1000 + i, 'stuck-' || i, category, state, created_at, updated_at FROM n, downloader_attempts WHERE id = 25`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w.advance(notArrivedGrace + time.Minute)
+	m.settleAttempts(ctx)
 	m.settleAttempts(ctx)
 	if got := w.slot(t); got.State != mediafiles.SlotDownloading {
 		t.Fatalf("slot %s", got.State)

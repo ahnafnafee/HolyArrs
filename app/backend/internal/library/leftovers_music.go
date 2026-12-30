@@ -414,7 +414,7 @@ type UnmatchedArtist struct {
 func (s *Service) UnmatchedMusic(ctx context.Context) (int, []UnmatchedArtist, error) {
 	rows, err := s.Store.Read().QueryContext(ctx, `SELECT t.id, t.name, count(*) FROM files f JOIN versions v ON v.id = f.version_id JOIN titles t ON t.id = v.title_id
 		WHERE t.kind = 'artist' AND t.state != 'removed' AND f.origin = 'found' AND f.state = 'present' AND f.role = 'main' AND f.leftover_dismissed = 0
-		AND substr(f.leftover_reason, 1, 6) = 'music_' GROUP BY t.id ORDER BY count(*) DESC, t.name`)
+		AND substr(f.leftover_reason, 1, 6) = 'music_' AND NOT `+mediafiles.FillsListed("f")+` GROUP BY t.id ORDER BY count(*) DESC, t.name`)
 	if err != nil {
 		return 0, nil, err
 	}

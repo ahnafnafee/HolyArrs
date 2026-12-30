@@ -131,3 +131,52 @@ test("Movie editions: a Director's Cut checked on the Library tab renames the fi
 	await expect(page.getByTestId('version-card').first()).toContainText(tag);
 	await noSidewaysScroll(page);
 });
+
+test('A movie page changes the audio languages of its main Version', async ({ page }) => {
+	await signIn(page, owner());
+	const call = await api(page);
+	const id = await freshMovie(call, 900081, 'Zephyr Projectionist');
+	const dir = join(tmp, 'by-hand', 'zephyr-audio');
+	rmSync(dir, { recursive: true, force: true });
+	mkdirSync(dir, { recursive: true });
+	const loose = join(dir, 'Zephyr.Projectionist.2009.1080p.WEB-DL.H264-LAB.mkv');
+	writeFileSync(loose, 'stand-in video '.repeat(64));
+	const imported = await call('POST', '/manual-import', { items: [{ path: loose, title_id: id, mode: 'move' }] });
+	expect(imported.status(), await imported.text()).toBe(200);
+
+	await page.goto(`/library/${id}`);
+	await openLibraryTab(page);
+	const main = page.getByTestId('movie-versions').getByTestId('version').first();
+	await main.locator('summary').click();
+	const change = main.getByRole('button', { name: /^Change the .+ Version$/ });
+	await change.click();
+	const dialog = page.getByRole('dialog', { name: /^Change the .+ Version$/ });
+	const audio = dialog.getByLabel('Required audio languages');
+	await expect(audio).toHaveValue('');
+	await expect(dialog.getByLabel('Pick rules for this Version')).not.toHaveValue('');
+	await audio.fill('it');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(main.locator('dl')).toContainText('it');
+	const saved = (await (await call('GET', `/titles/${id}`)).json()) as { title?: { versions: { audio_languages?: string[] }[] }; versions?: { audio_languages?: string[] }[] };
+	expect((saved.title ?? saved).versions?.[0].audio_languages).toEqual(['it']);
+
+	// Adding a Version right after still has every field; emptying the languages takes any audio again.
+	await page.getByTestId('movie-versions').getByRole('button', { name: 'Add', exact: true }).click();
+	const add = page.getByRole('dialog', { name: /Zephyr Projectionist/ });
+	await expect(add.getByLabel('Category', { exact: true })).toBeVisible();
+	await expect(add.getByLabel('Required audio languages')).toHaveValue('');
+	await add.getByRole('button', { name: 'Cancel' }).click();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/library/${id}`);
+	await openLibraryTab(page);
+	await main.locator('summary').click();
+	await change.click();
+	await expect(audio).toHaveValue('it');
+	await noSidewaysScroll(page);
+	await page.screenshot({ path: test.info().outputPath('change-version-390.png') });
+	await audio.fill('');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(main.locator('dl')).toContainText('Any');
+});

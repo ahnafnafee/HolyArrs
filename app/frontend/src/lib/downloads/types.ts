@@ -69,7 +69,7 @@ export interface OwnTrait {
 /** One test (condition) of a trait: synced, imported or built by hand. */
 export interface OwnSpec {
 	name: string;
-	kind: 'name' | 'group' | 'edition' | 'language' | 'source' | 'modifier' | 'resolution' | 'size' | 'release_type' | 'year';
+	kind: 'name' | 'group' | 'edition' | 'language' | 'source' | 'modifier' | 'resolution' | 'size' | 'release_type' | 'year' | 'indexer_flag';
 	value: string;
 	negate?: boolean;
 	required?: boolean;
@@ -77,7 +77,7 @@ export interface OwnSpec {
 
 /** The TRaSH Guides profile last applied to a set of Pick rules. */
 export interface SyncedProfile {
-	from: 'trash';
+	from: 'trash' | 'import' | 'arrapi';
 	app: 'sonarr' | 'radarr';
 	profile_id: string;
 	name: string;

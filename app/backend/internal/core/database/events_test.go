@@ -242,3 +242,53 @@ func TestEventsNotedIndexFreshAndUpgrade(t *testing.T) {
 		check(t, s)
 	})
 }
+
+func TestEventsPagingTotalAndHasEventFor(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openTest(t, Options{})
+	base := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
+	for i := range 3 {
+		e := Event{
+			Kind:    "grab",
+			Summary: "grab",
+			At:      base.Add(time.Duration(i) * time.Minute),
+			Data:    map[string]any{"source_id": 7, "release_id": int64(100 + i)},
+		}
+		if err := s.AddEvent(ctx, &e); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, total, err := s.Events(ctx, EventFilter{SourceID: 7, Limit: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || total != 3 {
+		t.Fatalf("first page under limit: got len=%d total=%d, want 3/3", len(got), total)
+	}
+
+	got, total, err = s.Events(ctx, EventFilter{SourceID: 7, Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || total != 3 {
+		t.Fatalf("first page over limit: got len=%d total=%d, want 2/3", len(got), total)
+	}
+
+	got, total, err = s.Events(ctx, EventFilter{SourceID: 7, Limit: 2, Offset: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || total != 3 {
+		t.Fatalf("second page: got len=%d total=%d, want 1/3", len(got), total)
+	}
+
+	seen, err := s.HasEventFor(ctx, "grab", 101)
+	if err != nil || !seen {
+		t.Fatalf("HasEventFor(101) = (%v, %v), want (true, nil)", seen, err)
+	}
+	seen, err = s.HasEventFor(ctx, "grab", 999)
+	if err != nil || seen {
+		t.Fatalf("HasEventFor(999) = (%v, %v), want (false, nil)", seen, err)
+	}
+}

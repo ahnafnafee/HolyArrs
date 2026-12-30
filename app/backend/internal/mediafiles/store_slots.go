@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -102,6 +103,24 @@ func FollowedDownloads(ctx context.Context, q database.Lister) (map[int64]bool, 
 	return out, rows.Err()
 }
 
+// OtherVersionSlots lists the other Slots of a Slot's Version.
+func OtherVersionSlots(ctx context.Context, q database.Lister, slotID int64) ([]int64, error) {
+	rows, err := q.QueryContext(ctx, "SELECT o.id FROM slots s JOIN slots o ON o.version_id = s.version_id AND o.id <> s.id WHERE s.id = ?", slotID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 // SlotDownloadTx reads a Slot's state, the download it waits on and its
 // file inside a write.
 func SlotDownloadTx(tx *sql.Tx, slotID int64) (state string, active, file sql.NullInt64, err error) {
@@ -181,9 +200,56 @@ func NotSentSlots(ctx context.Context, q database.Lister) ([]NotSentSlot, error)
 	return out, rows.Err()
 }
 
+// LimitWords are in the reason of every Slot that waits only because an
+// indexer has no pick left; nothing else a held Slot says holds them.
+const LimitWords = " is at its pick limit: "
+
+// LimitWaitSQL picks those Slots, read as s. One a release policy holds since
+// has no time to try again and is not one of them.
+const LimitWaitSQL = "s.state = 'held' AND s.next_try_at IS NOT NULL AND s.last_reason LIKE '%" + LimitWords + "%'"
+
+// WaitsForLimit is LimitWaitSQL for a Slot already read.
+func WaitsForLimit(s Slot) bool {
+	return s.State == SlotHeld && s.NextTryAt != nil && s.LastReason != nil && strings.Contains(*s.LastReason, LimitWords)
+}
+
 // SlotNotSent says the Slot is still wanted after a lost send: its last reason
 // starts with "not sent:".
 func SlotNotSent(ctx context.Context, q database.Querier, slotID int64) bool {
 	var n int
 	return q.QueryRowContext(ctx, "SELECT COUNT(*) FROM slots WHERE id = ? AND state = 'wanted' AND last_reason LIKE 'not sent:%'", slotID).Scan(&n) == nil && n > 0
+}
+
+// SlotActiveDownload is the Download a Slot is downloading or importing
+// through, if any.
+func SlotActiveDownload(ctx context.Context, q database.Querier, slotID int64) (int64, bool) {
+	var id sql.NullInt64
+	if q.QueryRowContext(ctx, `SELECT active_download_id FROM slots WHERE id = ? AND state IN ('downloading', 'importing')`, slotID).Scan(&id) != nil || !id.Valid {
+		return 0, false
+	}
+	return id.Int64, true
+}
+
+// ChosenForRelease says a Slot, as created at createdAt, is chosen for the Release.
+func ChosenForRelease(ctx context.Context, q database.Querier, slotID, releaseID int64, createdAt any) bool {
+	var n int
+	return q.QueryRowContext(ctx, `SELECT count(*) FROM slots WHERE id = ? AND state = 'chosen' AND chosen_release_id = ? AND created_at = ?`,
+		slotID, releaseID, createdAt).Scan(&n) == nil && n > 0
+}
+
+// MarkedSlotIDs are the Slots of a Version whose File is not marked good enough,
+// including those on hold or downloading a better one, or that look for one.
+func MarkedSlotIDs(ctx context.Context, q database.Lister, versionID int64) ([]int64, error) {
+	slots, err := database.Select[Slot](ctx, q, "slots", "version_id = ? AND file_id IS NOT NULL AND (good_enough = 0 OR state = 'better_wanted') ORDER BY id", versionID)
+	ids := make([]int64, len(slots))
+	for i, sl := range slots {
+		ids[i] = sl.ID
+	}
+	return ids, err
+}
+
+// MarkSlotGoodTx marks the File of a Slot good enough.
+func MarkSlotGoodTx(tx *sql.Tx, slotID int64) error {
+	_, err := tx.Exec("UPDATE slots SET good_enough = 1 WHERE id = ?", slotID)
+	return err
 }

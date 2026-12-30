@@ -23,6 +23,7 @@ export interface GroupRelease {
 	published_at: string | null;
 	seen_at: string;
 	sent_at: string | null;
+	waits_until?: string;
 	kind: string;
 	title_id: number | null;
 	title_name: string | null;

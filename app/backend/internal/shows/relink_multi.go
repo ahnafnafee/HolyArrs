@@ -12,21 +12,35 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
-const multiRelinkedSetting = "multi_episode_files_relinked"
+const (
+	multiRelinkedSetting    = "multi_episode_files_relinked"
+	importedRelinkedSetting = "imported_multi_episode_files_relinked"
+)
 
-// RelinkMultiEpisode runs once per install. Before 1.3.0 a file named
-// "1x09-10" was adopted as its first episode alone, and a rescan never
-// reads a linked file again, so the others stayed missing. Each adopted
-// file whose name gives more episodes than it fills, the filled ones among
-// them, takes the others while they are empty. It returns how many files
-// changed.
+// RelinkMultiEpisode runs once per install for each way a file came in. Before
+// 1.3.0 a file named "1x09-10" was adopted as its first episode alone, and
+// before 1.4.17 a double picked for one episode was imported for that one
+// alone. A rescan never reads a linked file again, so the others stayed
+// missing. Each file whose name gives more episodes than it fills, the filled
+// ones among them, takes the others while they are empty. It returns how many
+// files changed.
 func (s *Service) RelinkMultiEpisode(ctx context.Context) (int, error) {
+	adopted, err := s.relinkOrigin(ctx, "adopted", multiRelinkedSetting)
+	if err != nil {
+		return adopted, err
+	}
+	imported, err := s.relinkOrigin(ctx, "imported", importedRelinkedSetting)
+	return adopted + imported, err
+}
+
+func (s *Service) relinkOrigin(ctx context.Context, origin, setting string) (int, error) {
 	db := s.Store.Read()
-	if database.SettingOr(ctx, db, "this_app", multiRelinkedSetting, "") != "" {
+	if database.SettingOr(ctx, db, "this_app", setting, "") != "" {
 		return 0, nil
 	}
 	versions, err := mediafiles.ShowVersions(ctx, db)
@@ -35,14 +49,14 @@ func (s *Service) RelinkMultiEpisode(ctx context.Context) (int, error) {
 	}
 	changed := 0
 	for _, v := range versions {
-		n, err := s.relinkVersion(ctx, v)
+		n, err := s.relinkVersion(ctx, v, origin)
 		changed += n
 		if err != nil {
 			return changed, err
 		}
 	}
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		return database.PutSetting(tx, "this_app", multiRelinkedSetting, time.Now().UTC().Format(time.RFC3339), domain.System, time.Now())
+		return database.PutSetting(tx, "this_app", setting, time.Now().UTC().Format(time.RFC3339), domain.System, time.Now())
 	})
 	if changed > 0 {
 		log.Printf("library: %d multi-episode files now fill all their episodes", changed)
@@ -50,10 +64,10 @@ func (s *Service) RelinkMultiEpisode(ctx context.Context) (int, error) {
 	return changed, err
 }
 
-func (s *Service) relinkVersion(ctx context.Context, v mediafiles.Version) (int, error) {
+func (s *Service) relinkVersion(ctx context.Context, v mediafiles.Version, origin string) (int, error) {
 	db := s.Store.Read()
 	files, err := database.Select[mediafiles.File](ctx, db, "files",
-		"version_id = ? AND origin = 'adopted' AND role = 'main' AND state = 'present'", v.ID)
+		"version_id = ? AND origin = ? AND role = 'main' AND state = 'present'", v.ID, origin)
 	if err != nil || len(files) == 0 || mediafiles.SeasonsDiffer(ctx, db, v.TitleID) == 1 {
 		return 0, err
 	}
@@ -70,7 +84,14 @@ func (s *Service) relinkVersion(ctx context.Context, v mediafiles.Version) (int,
 		// The name on disk, then the release name: a file renamed since
 		// keeps its old name there.
 		names := []string{f.RelativePath}
-		if f.ReleaseName != nil {
+		if origin == "imported" {
+			// The import wrote the name on disk from what the file itself
+			// says, which can be less than its release; it also takes a number
+			// of an episode's name for a range, which the release name tells.
+			if f.ReleaseName == nil || !importer.ListsEpisodes(*f.ReleaseName, releasename.Parse(*f.ReleaseName, releasename.Hints{Size: f.Size, Show: true})) {
+				continue
+			}
+		} else if f.ReleaseName != nil {
 			names = append(names, *f.ReleaseName+path.Ext(f.RelativePath))
 		}
 		for _, name := range names {

@@ -102,12 +102,14 @@
 				</li>
 			{/each}
 		</ul>
-		<button type="button" class="add-row" onclick={onadd} disabled={!!reading}><Icon name="plus" size={16} />{t('migrate.addAnApp')}</button>
+		{#if !countSteps}<button type="button" class="add-row" onclick={onadd} disabled={!!reading}><Icon name="plus" size={16} />{t('migrate.addAnApp')}</button>{/if}
 	{/if}
 {/snippet}
 
 {#if countSteps}
-	<SettingsCard id="move-step" title={t('migrate.step1Of4')}>{@render reads()}</SettingsCard>
+	<!-- In Settings the add button sits in the card's title row, red, where every other Settings page puts its add button. -->
+	<SettingsCard id="move-step" title={t('migrate.step1Of4')} actions={snapshots.length || reading ? addAction : undefined}>{@render reads()}</SettingsCard>
+	{#snippet addAction()}<Button variant="primary" icon="plus" type="button" onclick={onadd} disabled={!!reading}>{t('migrate.addAnApp')}</Button>{/snippet}
 {:else}
 	<div id="move-step" tabindex="-1" aria-label={t('migrate.yourApps')}>{@render reads()}</div>
 {/if}
@@ -144,7 +146,7 @@
 	.reads { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 	/* min-width: 0 lets a long one-line note (Imported in Import 1 · …) cut off with … instead of widening the page on a phone. */
 	.read { min-width: 0; padding: 14px 16px 10px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
-	.ok-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--r-pill); font: 500 12px/1.2 var(--font-mono); color: var(--ok-text, #30d158); border: 1px solid color-mix(in srgb, var(--ok-text, #30d158) 40%, transparent); }
+	.ok-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--ok-text, #30d158); border: 1px solid color-mix(in srgb, var(--ok-text, #30d158) 40%, transparent); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.top { display: flex; align-items: center; gap: 12px; }
 	.what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 	.what b { font: 600 15px/1.3 var(--font-ui); color: var(--text); }

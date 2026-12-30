@@ -18,6 +18,8 @@
 	const by = $derived(t('welcome.intro.byName', { name: '\u0001' }).split('\u0001'));
 </script>
 
+<!-- Everything above Get started, so on a short window it scrolls and the button stays at the foot. -->
+<div class="intro-body">
 <h1 class="title" tabindex="-1">{t('welcome.intro.title')}</h1>
 <p class="lead intro-lead">{t('welcome.intro.lead')}</p>
 <ul class="intro-feats">
@@ -25,6 +27,7 @@
 </ul>
 <p class="lead intro-by">{by[0]}<a href="https://github.com/CoderLuii" target="_blank" rel="noopener noreferrer">CoderLuii</a>{by[1] ?? ''}</p>
 <p class="lead intro-start">{t('welcome.intro.start')}</p>
+</div>
 {#if setupLang.failed}<p class="small muted intro-later" role="status" data-testid="setup-lang-later">{t('welcome.lang.later', { name: languageName(setupLang.failed) })}</p>{/if}
 <div class="submit intro-go" use:pixelTrail={{ selector: '.ui-btn' }}><Button variant="primary" size="lg" full type="button" data-testid="setup-start" onclick={onstart}>{t('welcome.intro.go')}</Button></div>
 
@@ -49,7 +52,7 @@
 	.lead.intro-by { margin: var(--s-5) 0 0; font: var(--t-footnote); }
 	.intro-by a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 	.lead.intro-start { margin: var(--s-2) 0 var(--s-4); }
-	.intro-go { display: flex; flex-direction: column; }
+	.intro-body, .intro-go { display: flex; flex-direction: column; }
 	.title:focus { outline: none; }
 	.intro-later { margin: 0 0 var(--s-2); text-align: center; font: var(--t-footnote); }
 	/* Get started: the label sits above the pixel trail, like Continue on the other steps. */
@@ -71,8 +74,16 @@
 		:global(.panel.setup) .title { font-size: clamp(32px, 3.6vh, 40px); line-height: 1.15; }
 		:global(.panel.setup) .lead { font-size: 17px; }
 		:global(.step.intro-step) .intro-start { margin: auto 0 8px; }
+		:global(.panel.setup) .intro-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 6px; }
+		/* Get started's own top margin no longer gets a share of the spare room, so this empty end takes it instead and the line above keeps its place. */
+		:global(.panel.setup) .intro-body::after { content: ''; margin-top: auto; }
 		:global(.step.intro-step) .intro-feats { margin-top: 28px; }
 		:global(.step.intro-step) .title { font-size: clamp(32px, 3.6vh, 40px); }
+	}
+	/* Short desktop windows: the rows go two by two, so Welcome fits the card and nothing has to scroll. */
+	@media (min-width: 1100px) and (max-height: 890px) {
+		:global(.step.intro-step) .intro-feats { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; width: min(100%, 760px); margin-top: 16px; }
+		.lead.intro-by { margin-top: 12px; }
 	}
 	@media (max-width: 600px) {
 		.title { font-size: 20px; line-height: 1.15; }

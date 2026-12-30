@@ -49,6 +49,8 @@
 	@media (hover: hover) { .tile:hover { border-color: var(--line-strong); } }
 	.tile:active { transform: scale(0.98); }
 	.tile.on { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+	/* The picked fill drops grey text under 4.5:1, so the description takes the tile's own colour, like the icon. */
+	.tile.on .tile-desc { color: inherit; }
 	.tile:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 	.tick {
 		position: absolute;
@@ -77,7 +79,7 @@
 	:global(.glass) .tile { border-color: rgb(var(--ink-rgb) / 0.14); background: transparent; color: rgb(var(--ink-rgb) / 0.75); }
 	@media (hover: hover) { :global(.glass) .tile:hover { border-color: rgb(var(--ink-rgb) / 0.24); background: rgb(var(--ink-rgb) / 0.05); } }
 	:global(.glass) .tile-label { color: var(--ink); }
-	:global(.glass) .tile-desc { color: rgb(var(--ink-rgb) / 0.62); }
+	:global(.glass) .tile-desc { color: var(--ink-2); }
 	:global(.glass) .tile.on { border-color: rgb(var(--ink-rgb) / 0.9); background: rgb(var(--ink-rgb) / 0.1); color: var(--ink); }
 	:global(.glass) .tile { border-radius: var(--g-r); }
 	:global(.glass) .tile { border-color: var(--g-line); background: var(--g-bg); }

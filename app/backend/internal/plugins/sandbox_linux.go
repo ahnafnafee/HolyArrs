@@ -170,7 +170,9 @@ func (s LinuxSandbox) Apply(cmd *exec.Cmd, spec Spec) error {
 		// A plugin with the card may write existing files under /proc (its
 		// driver names its threads there). Marking HolyArrs not dumpable gives
 		// root its /proc files, so such a plugin cannot change it (memory
-		// priority, thread names and the like). It costs HolyArrs only core
+		// priority, thread names and the like). In a rootless container with
+		// PUID=0 the plugin is that root and can; memory and open files stay
+		// closed, Landlock refuses them. It costs HolyArrs only core
 		// dumps, which are off anyway.
 		if err := unix.Prctl(unix.PR_SET_DUMPABLE, 0, 0, 0, 0); err != nil {
 			return fmt.Errorf("plugin sandbox: guard the app: %w", err)

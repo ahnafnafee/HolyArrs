@@ -2,9 +2,13 @@ package requests
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 func TestOwnerAutoApproveDefaultsOnAndSaves(t *testing.T) {
@@ -68,5 +72,16 @@ func TestOwnerWatchlistWaitsWhenSwitchIsOff(t *testing.T) {
 	vs, _ := r.svc.Views(ctx, "a.tmdb_id = ?", "900002")
 	if len(vs) != 1 || vs[0].State != domain.AskAsked {
 		t.Fatalf("owner's watchlist ask %+v", vs)
+	}
+}
+
+// On the requests address the owner's role says member; the switch still
+// reads them as the owner.
+func TestPersonOfOwnerHere(t *testing.T) {
+	r := httptest.NewRequest("POST", "/api/v1/asks", nil)
+	who := webserver.Caller{UserID: 1, Role: webserver.RoleMember, OwnerHere: true}
+	p := PersonOf(r.WithContext(webserver.ContextWith(r.Context(), who)), func(*http.Request) metadata.View { return metadata.View{} }, func(context.Context) string { return "" })
+	if !p.Owner {
+		t.Error("the owner is not read as the owner")
 	}
 }

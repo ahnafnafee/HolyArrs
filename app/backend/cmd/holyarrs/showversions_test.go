@@ -56,7 +56,6 @@ func TestShowVersionsAPI(t *testing.T) {
 	var v VersionView
 	_ = json.Unmarshal(do(t, "POST", base, `{"label":"Remux"}`, 201), &v)
 	do(t, "PUT", fmt.Sprintf("%s/%d", base, v.ID), `{"keep_up_to_date":false}`, 200)
-	do(t, "DELETE", fmt.Sprintf("%s/%d", base, tv.Versions[0].ID), "", 409)
 	do(t, "DELETE", fmt.Sprintf("%s/%d", base, v.ID), "", 204)
 
 	// History names the Version of an Event on a 4K Slot.
@@ -70,6 +69,10 @@ func TestShowVersionsAPI(t *testing.T) {
 	if len(hist.Events) != 1 || hist.Events[0].Version != "4K" {
 		t.Fatalf("history %+v", hist.Events)
 	}
+
+	// The only Version left stays.
+	do(t, "DELETE", fmt.Sprintf("%s/%d", base, tv.Versions[1].ID), "", 204)
+	do(t, "DELETE", fmt.Sprintf("%s/%d", base, tv.Versions[0].ID), "", 409)
 }
 
 // 4.8.11 review: a Version takes only Pick rules that fit its title (music

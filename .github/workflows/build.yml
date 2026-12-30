@@ -112,3 +112,10 @@ jobs:
 
       - name: Vet
         run: go vet ./...
+
+      # An amd64 runner runs 386 programs as they are, so this needs no emulator (#3086).
+      - name: Test the 32-bit clock
+        if: matrix.goarch == 'arm'
+        env:
+          GOARCH: '386'
+        run: go test -run TestOldSynologyClock ./app/backend/internal/core/database/

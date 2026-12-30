@@ -87,10 +87,10 @@
 	@media (max-width: 767px) and (pointer: coarse) { .help summary { min-height: 44px; }
 }
 	.help p { margin-top: 6px; }
-	.help .ans { padding: 12px 0; text-align: left; }
+	.help .ans { padding: 12px 0; text-align: start; }
 	.help .ans + .ans { border-top: 1px solid rgb(255 255 255 / 0.08); }
 	.help .ans b { display: block; color: var(--text); font-weight: 600; }
-	.help .note { margin-top: 10px; text-align: left; font-size: 12px; }
+	.help .note { margin-top: 10px; text-align: start; font-size: 12px; }
 	.cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 12px; border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.08); }
 	.cmd code { flex: 1; min-width: 0; font-size: 12px; line-height: 1.45; }
 	.cp { flex: none; min-height: 32px; min-width: 64px; padding: 0 12px; border-radius: calc(8px * var(--radius-scale, 1)); border: 1px solid rgb(255 255 255 / 0.14); background: transparent; color: var(--text); font: 500 12px/1 var(--font-ui); cursor: pointer; }

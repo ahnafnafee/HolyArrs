@@ -93,7 +93,7 @@ func TestFileRulesDefaultsAndFloor(t *testing.T) {
 	w := setup(t)
 	ctx := context.Background()
 	r, err := ReadFileRules(ctx, w.s.Read())
-	if err != nil || r != (FileRules{HoldingDays: 7, MinFreeMB: 100, IDFiles: "off"}) {
+	if err != nil || r != (FileRules{HoldingDays: 7, MinFreeMB: 100, IDFiles: "off", LookAgainDeletedTracks: true}) {
 		t.Fatalf("defaults %+v %v", r, err)
 	}
 	for _, bad := range []FileRules{{HoldingDays: 7, MinFreeMB: 99}, {HoldingDays: -1, MinFreeMB: 100}, {HoldingDays: 3651, MinFreeMB: 100}} {

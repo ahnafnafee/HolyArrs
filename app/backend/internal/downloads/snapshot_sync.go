@@ -594,16 +594,21 @@ func widen(every time.Duration, fails int, shared bool) time.Duration {
 	return time.Duration(float64(w) * j)
 }
 
+const (
+	syncActiveCountSQL = "SELECT COUNT(*) FROM downloads WHERE downloader_id = ? AND state IN (" + activeStates + ")"
+	syncFollowingSQL   = "SELECT external_id FROM downloads WHERE downloader_id = ? AND state IN (" + activeStates + ") AND external_id <> ''"
+)
+
 // active counts the client's active HolyArrs Downloads.
 func (s *Sync) active(ctx context.Context, id int64) int {
 	var n int
-	_ = s.DB.Read().QueryRowContext(ctx, "SELECT COUNT(*) FROM downloads WHERE downloader_id = ? AND state IN ('sent', 'queued', 'downloading', 'stalled', 'paused')", id).Scan(&n)
+	_ = s.DB.Read().QueryRowContext(ctx, syncActiveCountSQL, id).Scan(&n)
 	return n
 }
 
 // following lists the ids of the client's active HolyArrs Downloads.
 func (s *Sync) following(ctx context.Context, id int64) []string {
-	rows, err := s.DB.Read().QueryContext(ctx, "SELECT external_id FROM downloads WHERE downloader_id = ? AND state IN ("+activeStates+") AND external_id <> ''", id)
+	rows, err := s.DB.Read().QueryContext(ctx, syncFollowingSQL, id)
 	if err != nil {
 		return nil
 	}
@@ -614,6 +619,9 @@ func (s *Sync) following(ctx context.Context, id int64) []string {
 		if rows.Scan(&x) == nil {
 			out = append(out, x)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil
 	}
 	return out
 }

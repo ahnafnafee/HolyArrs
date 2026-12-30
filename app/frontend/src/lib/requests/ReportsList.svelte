@@ -96,7 +96,7 @@
 		if (ended.length === 1) {
 			const [e] = ended;
 			if (e.kind === 'none') toasts.push(t('requests.reports.noBetter', { name: e.name }), 'info', { body: t('requests.reports.nothingYet') });
-			else if (e.kind === 'failed') toasts.push(t('requests.reports.searchFailed', { name: e.name }), 'fail', e.error ? { body: e.error } : {});
+			else if (e.kind === 'failed') toasts.push(t('requests.reports.searchFailed', { name: e.name }), 'fail', e.error ? { body: serverWords(e.error) } : {});
 			else toasts.push(t('requests.reports.anotherFound', { name: e.name }), 'ok');
 		} else if (ended.length > 1) {
 			const found = ended.filter((e) => e.kind === 'found').length;
@@ -116,24 +116,13 @@
 		if (job.outcome === 'chosen' || job.outcome === 'held' || job.outcome === 'episodes' || job.outcome === 'album') return { name, kind: 'found' };
 	}
 
-	// The wide art comes from each title (a report carries only its poster). A title that gives none keeps the poster, blurred for a movie or show and as it is for an artist.
-	let wides = $state<Record<number, string>>({});
-	const asked = new Set<number>();
-	$effect(() => {
-		for (const r of shown.slice(0, 30)) {
-			if (asked.has(r.title_id)) continue;
-			asked.add(r.title_id);
-			void api
-				.get<{ backdrop?: string }>(`/titles/${r.title_id}`)
-				.then((full) => {
-					const b = (full.backdrop ?? '').replace('/t/p/w1280/', '/t/p/w780/').replace('/t/p/original/', '/t/p/w780/');
-					if (!b) return;
-					const p = proxied(b);
-					wides[r.title_id] = p !== b ? p : to(b);
-				})
-				.catch(() => {});
-		}
-	});
+	// A report carries its title's wide art directly; one without keeps the poster, blurred for a movie or show and as it is for an artist.
+	function wideOf(r: ReportView): string {
+		const b = (r.backdrop ?? '').replace('/t/p/w1280/', '/t/p/w780/').replace('/t/p/original/', '/t/p/w780/');
+		if (!b) return '';
+		const p = proxied(b);
+		return p !== b ? p : to(b);
+	}
 
 	function pick(f: ReportFilter) {
 		filter = f;
@@ -258,14 +247,14 @@
 		{#key filter}
 		<ul class="cards" aria-label={t('requests.reports.title')} in:fade={{ duration: ms(150) }}>
 			{#each shown as r (r.id)}
-				{@const wide = wides[r.title_id]}
+				{@const wide = wideOf(r)}
 				{@const open = r.state === 'open'}
 				<li class="bc" class:answered={!open} data-testid="report" animate:rowGlide={{ duration: ms(340) }} in:fade={{ duration: ms(150) }} out:fade={{ duration: ms(220) }}>
 					<!-- The whole card opens the report; the answers sit above this layer. -->
 					<button type="button" class="open" aria-label={t('requests.reports.openReport', { title: titleLine(r) })} aria-haspopup="dialog" onclick={() => show(r)}></button>
 					<a class="cl-go" href={to(reportHref(r))} aria-label={t('requests.reports.pageFor', { name: r.title_name })} title={t('requests.reports.openTitle')}><Icon name="arrowUpRight" size={16} /></a>
 					<div class="ban" class:noart={!wide && !r.poster}>
-						{#if wide}<img class="ban-img" src={wide} alt="" loading="lazy" decoding="async" />{:else if r.poster}<span class="ban-img" class:soft={r.title_kind !== 'artist'} aria-hidden="true" style:background-image={`url("${poster(r)}")`}></span>{/if}
+						{#if wide}{#key wide}<img class="ban-img" src={wide} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).hidden = true)} />{/key}{:else if r.poster}<span class="ban-img" class:soft={r.title_kind !== 'artist'} aria-hidden="true" style:background-image={`url("${poster(r)}")`}></span>{/if}
 					</div>
 					<div class="top">
 						<div class="ban-cap">
@@ -330,7 +319,7 @@
 <Sheet bind:open={winOpen} title={win ? titleLine(win) : t('requests.reports.report')} description={win ? factsLine(win) : undefined} size="md" placement="auto" footer={manage ? answers : undefined}>
 	{#if win}
 		{@const open = win.state === 'open'}
-		{@const wide = wides[win.title_id]}
+		{@const wide = wideOf(win)}
 		<div class="rw" data-testid="report-window">
 			<div class="rw-art" class:noart={!wide && !win.poster}>
 				{#if wide}<img class="rw-img" src={wide} alt="" />{:else if win.poster}<span class="rw-img" class:soft={win.title_kind !== 'artist'} aria-hidden="true" style:background-image={`url("${poster(win)}")`}></span>{/if}
@@ -386,7 +375,7 @@
 	.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 	.lead { display: flex; align-items: center; gap: 16px; min-width: 0; }
 	.rp-h { margin: 0; font: 800 22px/1.05 var(--font-display, var(--font-ui)); letter-spacing: -0.02em; white-space: nowrap; }
-	.tabs { position: relative; display: flex; align-items: center; gap: 2px; height: 40px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
+	.tabs { position: relative; display: flex; align-items: center; gap: 2px; height: 40px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.pw { position: relative; display: flex; align-items: center; flex: none; height: 32px; }
 	.pw.on .tab { background: var(--seg-thumb); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent); }
 	.tab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 0; border-radius: calc(9px * var(--radius-scale, 1)); background: none; color: color-mix(in srgb, var(--text) 88%, var(--bg)); font: 500 13.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: color 200ms var(--ease-out), background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
@@ -405,10 +394,10 @@
 	@media (pointer: coarse) { .tab::after { content: ''; position: absolute; inset: -6px 0; } .back { height: 44px; } }
 
 	.cards { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-	.bc { --top: 170px; --gap: 10px; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--r-modal); background: #17181d; box-shadow: 0 0 0 1px var(--line), 0 12px 32px -16px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	.bc { --top: 170px; --gap: 10px; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--r-modal); background: #17181d; box-shadow: 0 0 0 1px var(--line), 0 12px 32px -16px color-mix(in srgb, var(--shade, #000) 60%, transparent); content-visibility: auto; contain-intrinsic-size: auto 318px; }
 	.bc.ghost { height: 318px; background: var(--surface-1); animation: ghost 1.4s ease-in-out calc(var(--i) * 140ms) infinite alternate; }
 	@keyframes ghost { from { opacity: 0.9; } to { opacity: 0.45; } }
-	.cl-go { position: absolute; top: 10px; right: 10px; z-index: 5; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-btn); color: #fff; background: rgb(20 20 24 / 0.42); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 16px -6px color-mix(in srgb, var(--shade, #000) 50%, transparent); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); opacity: 0; transform: translateY(-3px) scale(0.96); transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease; }
+	.cl-go { position: absolute; top: 10px; right: 10px; z-index: 5; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-btn); color: #fff; background: rgb(20 20 24 / 0.42); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 16px -6px color-mix(in srgb, var(--shade, #000) 50%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); opacity: 0; transform: translateY(-3px) scale(0.96); transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease; }
 	.cl-go:hover { background: rgb(20 20 24 / 0.62); }
 	.cl-go:focus-visible { opacity: 1; transform: none; outline: none; box-shadow: var(--focus-ring); }
 	@media (hover: hover) and (pointer: fine) { .bc:hover .cl-go { opacity: 1; transform: none; } }
@@ -426,7 +415,7 @@
 	.answered .ban-img:not(.soft) { filter: saturate(0.6); }
 	.top { flex: none; height: var(--top); display: flex; align-items: flex-end; box-sizing: border-box; padding: 0 14px 10px; }
 	.ban-cap { min-width: 0; display: flex; flex-direction: column; gap: 3px; color: #fff; }
-	.tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; height: 24px; margin-bottom: 5px; padding: 0 10px 0 8px; border-radius: var(--r-pill); background: rgb(20 20 24 / 0.5); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px rgb(255 255 255 / 0.16); color: #fff; font: 600 12px/1 var(--font-ui); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+	.tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 5px; background: rgb(20 20 24 / 0.5); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px rgb(255 255 255 / 0.16); color: #fff; -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.ban-t { margin: 0; font: 800 22px/1.05 var(--font-display, var(--font-ui)); letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	.ban-f { font: 600 12px/1.3 var(--font-ui); color: rgb(255 255 255 / 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	/* Clicks pass through the panel to the card's open layer; only its buttons take their own. */
@@ -457,7 +446,8 @@
 	.b:disabled { opacity: 0.55; cursor: default; }
 	.b.no { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); }
 	.b.no:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 13%, transparent); }
-	.b.yes { background: var(--text); color: var(--bg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -8px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	.b.yes { background: var(--ok-fill); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -8px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	.b.yes:hover { background: var(--ok-fill-hover); }
 	.b:focus-visible { box-shadow: var(--focus-ring); }
 	.re-b { width: 40px; padding: 0; }
 	.st-wait { --st-c: var(--st-wait); --st-ink: var(--st-wait-ink); }
@@ -491,7 +481,7 @@
 	.rw-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; background-size: cover; background-position: center 28%; }
 	.rw-img.soft { filter: blur(18px) saturate(1.3); transform: scale(1.3); opacity: 0.8; }
 	.rw-art::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.2) 35%, rgb(0 0 0 / 0.78)); }
-	.rw-state { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 9px; border-radius: var(--r-pill); background: rgb(20 20 24 / 0.5); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px rgb(255 255 255 / 0.16); color: #fff; font: 600 12px/1 var(--font-ui); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+	.rw-state { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; background: rgb(20 20 24 / 0.5); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px rgb(255 255 255 / 0.16); color: #fff; -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
 	.rw-state .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--wait, #ffb340); }
 	.rw-state.ok .dot { background: var(--ok, #30d158); }
 	.rw-kind { display: flex; align-items: center; gap: 11px; min-width: 0; color: #fff; }
@@ -541,7 +531,6 @@
 		.bc { --top: 124px; --gap: 8px; }
 		.bc.ghost { height: 268px; }
 		.top { padding: 0 10px 8px; }
-		.tag { height: 22px; padding: 0 8px 0 7px; font-size: 11.5px; }
 		.ban-t { font-size: 17px; }
 		.ban-f { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 		.sheet-b { border-radius: var(--r-card); }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"log"
+	"maps"
 	"math"
 	"net/http"
 	"reflect"
@@ -155,7 +156,7 @@ func stepLimits(rows []obj) map[string]mediafiles.SizeLimit {
 	}
 	for _, row := range rows {
 		q, _ := row["quality"].(obj)
-		step := library.QualityStep(cmpOr(strOf(q["name"]), strOf(row["title"])))
+		step := library.SizeStep(cmpOr(strOf(q["name"]), strOf(row["title"])))
 		if !ladder[step] {
 			continue
 		}
@@ -187,10 +188,81 @@ func stepLimits(rows []obj) map[string]mediafiles.SizeLimit {
 	return out
 }
 
-// refold applies this side's settings to every Pick rules body it was sent.
-// A body the checks refuse is logged and left as it was.
-func (h *handler) refold(ctx context.Context, r *http.Request) error {
+// listedConfig is loadConfig with the values the side lists for what it was
+// never sent, so sending those back counts as no change.
+func (h *handler) listedConfig(ctx context.Context) (sideConfig, error) {
 	c, err := h.loadConfig(ctx)
+	if err != nil {
+		return c, err
+	}
+	if c.delay == nil {
+		c.delay = defaultDelay()
+	}
+	if c.media == nil {
+		c.media = defaultMedia()
+	}
+	c.sizes, err = h.currentSizes(ctx)
+	return c, err
+}
+
+// foldImported puts on an imported body only what differs between was and c:
+// what an app sends back as it read it, or a switch that means nothing here,
+// leaves the sizes, waits and re-release rule the import or the owner set.
+func (c sideConfig) foldImported(b *mediafiles.PickRulesBody, was sideConfig) {
+	var before, after mediafiles.PickRulesBody
+	was.fold(&before)
+	c.fold(&after)
+	if a, o := after.Protocol, before.Protocol; a != o {
+		if a.Prefer != o.Prefer {
+			b.Protocol.Prefer = a.Prefer
+		}
+		if a.WaitMinutesTorrent != o.WaitMinutesTorrent {
+			b.Protocol.WaitMinutesTorrent = a.WaitMinutesTorrent
+		}
+		if a.WaitMinutesUsenet != o.WaitMinutesUsenet {
+			b.Protocol.WaitMinutesUsenet = a.WaitMinutesUsenet
+		}
+		if a.SkipWaitAtGoodEnough != o.SkipWaitAtGoodEnough {
+			b.Protocol.SkipWaitAtGoodEnough = a.SkipWaitAtGoodEnough
+		}
+	}
+	if after.ProperPolicy != before.ProperPolicy {
+		b.ProperPolicy = after.ProperPolicy
+	}
+	limits, old := maps.Clone(b.SizeLimits), importedLimits(was.sizes)
+	if limits == nil {
+		limits = map[string]mediafiles.SizeLimit{}
+	}
+	for step, l := range importedLimits(c.sizes) {
+		if l != old[step] {
+			limits[step] = l
+		}
+	}
+	if len(limits) > 0 {
+		b.SizeLimits = limits
+	}
+}
+
+// importedLimits reads a size table as an import does, preferred sizes too.
+func importedLimits(rows []obj) map[string]mediafiles.SizeLimit {
+	l := make([]library.OldQualitySize, 0, len(rows))
+	for _, row := range rows {
+		q, _ := row["quality"].(obj)
+		l = append(l, library.OldQualitySize{Quality: cmpOr(strOf(q["name"]), strOf(row["title"])),
+			Min: num(row["minSize"]), Max: num(row["maxSize"]), Preferred: num(row["preferredSize"])})
+	}
+	return library.OldSizeLimits(l)
+}
+
+// refold applies this side's settings to every Pick rules body it was sent,
+// and to imported ones what changed since was. A body the checks refuse is
+// logged and left as it was.
+func (h *handler) refold(ctx context.Context, r *http.Request, was sideConfig) error {
+	c, err := h.loadConfig(ctx)
+	if err != nil {
+		return err
+	}
+	now, err := h.listedConfig(ctx)
 	if err != nil {
 		return err
 	}
@@ -203,7 +275,11 @@ func (h *handler) refold(ctx context.Context, r *http.Request) error {
 			continue
 		}
 		body := p.Body
-		c.fold(&body)
+		if importedApp(p) != "" {
+			now.foldImported(&body, was)
+		} else {
+			c.fold(&body)
+		}
 		if reflect.DeepEqual(body, p.Body) {
 			continue
 		}
@@ -216,11 +292,14 @@ func (h *handler) refold(ctx context.Context, r *http.Request) error {
 
 // saveAndFold stores one settings object and applies the side's settings.
 func (h *handler) saveAndFold(w http.ResponseWriter, r *http.Request, kind string, v any) bool {
-	if err := saveConfig(r.Context(), h.Store, h.side, kind, v, actor(r)); err != nil {
-		internalError(w, err)
-		return false
+	was, err := h.listedConfig(r.Context())
+	if err == nil {
+		err = saveConfig(r.Context(), h.Store, h.side, kind, v, actor(r))
 	}
-	if err := h.refold(r.Context(), r); err != nil {
+	if err == nil {
+		err = h.refold(r.Context(), r, was)
+	}
+	if err != nil {
 		internalError(w, err)
 		return false
 	}

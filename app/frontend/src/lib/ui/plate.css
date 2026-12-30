@@ -21,7 +21,7 @@
 .st-dot.fail { background: var(--fail); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fail) 22%, transparent); }
 .st-dot.idle { background: var(--text-faint); }
 .st-dot.none { background: none; box-shadow: inset 0 0 0 1.5px var(--text-faint); }
-.st-plate > h2 .cnt { margin-inline-start: auto; padding: 2px 9px; border-radius: var(--r-pill); background: var(--surface-2, var(--surface-1)); font-size: 12px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.st-plate > h2 .cnt { display: inline-flex; align-items: center; justify-content: center; margin-inline-start: auto; background: var(--surface-2, var(--surface-1)); color: var(--text-muted);  min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) {
 	.st-plate { padding: 14px 14px 16px; border-radius: calc(16px * var(--radius-scale, 1)); }
 	.st-plate > h2 { margin: 0 -14px 12px; padding: 0 14px 12px; }

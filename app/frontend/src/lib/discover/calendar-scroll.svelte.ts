@@ -12,7 +12,7 @@ import type { CalendarEntry } from '#lib/core/types.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { views } from '#lib/core/views.svelte.ts';
 
-export type CalendarAnswer = { dates: CalendarEntry[] | null; my_follows?: number; people?: number; personal?: boolean };
+export type CalendarAnswer = { dates: CalendarEntry[] | null; my_follows?: number; people?: number; personal?: boolean; library_empty?: boolean };
 
 export function createCalendarScroll(ctx: any) {
 	function jump(d: Date) {

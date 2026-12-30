@@ -42,6 +42,15 @@ export const fakeArtists = [
 		id: mbid('a6666666', 6), name: 'Quartz Gulls', type: 'Group', country: 'NO', ended: false, disambiguation: '',
 		albums: [[mbid('b6666666', 1), 'Tide Clock', 'Album', [], '2019-11-11', [[mbid('c6666666', 1), '', 'NO', '2019-11-11', 'Digital Media', 2]]]]
 	},
+	// Only change-match.spec.ts uses these two: one name, other albums, the wrong one adopted first.
+	{
+		id: mbid('a7777777', 7), name: 'Pale Kites', type: 'Person', country: 'DE', ended: true, disambiguation: 'lab pianist',
+		albums: [[mbid('b7777777', 1), 'Winter Keys', 'Album', [], '1981-01-01', [[mbid('c7777777', 1), '', 'DE', '1981-01-01', 'CD', 2]]]]
+	},
+	{
+		id: mbid('a7777777', 8), name: 'Pale Kites', type: 'Group', country: 'US', ended: false, disambiguation: 'lab rock band',
+		albums: [[mbid('b7777777', 2), 'Long String', 'Album', [], '2015-05-05', [[mbid('c7777777', 2), '', 'US', '2015-05-05', 'Digital Media', 2]]]]
+	},
 	// Only the Library folder tests use it (library-folders.spec.ts): adopted from disk, then moved to a second music folder.
 	{
 		id: mbid('a5555555', 5), name: 'Slate Herons', type: 'Group', country: 'AU', ended: false, disambiguation: '',

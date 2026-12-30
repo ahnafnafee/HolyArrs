@@ -321,12 +321,12 @@
 	.found .tick { flex: none; display: inline-flex; color: var(--ok-text); margin-top: 2px; }
 	.docker { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 	.seen { margin: 0; display: flex; align-items: center; gap: 6px; font: var(--t-footnote); color: var(--ok-text); }
-	.seen.some { color: var(--warn-text, #f5a524); }
+	.seen.some { color: var(--wait-text); }
 	.frows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 	.frow { display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding-block: 8px; padding-inline: 16px 8px; border-radius: calc(14px * var(--radius-scale, 1)); border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); background: var(--g-bg, rgb(255 255 255 / 0.05)); }
-	.pickhit .hit { flex: none; margin-inline-start: auto; font: 600 12px/1 var(--font-ui); padding: 3px 8px; border-radius: var(--r-pill); color: var(--ok-text); background: color-mix(in srgb, var(--ok-text) 16%, transparent); }
-	.pickhit .hit.some { color: var(--warn-text, #f5a524); background: color-mix(in srgb, var(--warn-text, #f5a524) 16%, transparent); }
-	.pickhit .hit.bad { color: var(--bad-text, #ff6b6b); background: color-mix(in srgb, var(--bad-text, #ff6b6b) 16%, transparent); }
+	.pickhit .hit { display: inline-flex; align-items: center; flex: none; margin-inline-start: auto; color: color-mix(in srgb, var(--ok-text) 80%, var(--text)); background: color-mix(in srgb, var(--ok-text) 16%, transparent); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); }
+	.pickhit .hit.some { color: var(--wait-text); background: color-mix(in srgb, var(--wait-text) 16%, transparent); }
+	.pickhit .hit.bad { color: color-mix(in srgb, var(--fail-text) 80%, var(--text)); background: color-mix(in srgb, var(--fail-text) 16%, transparent); }
 	.ferr { grid-column: 2 / -1; margin: 0; }
 	.spin { flex: none; margin-inline-start: auto; width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 20%, transparent); border-top-color: var(--ok-text); animation: sc-spin 0.8s linear infinite; }
 	@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
@@ -341,7 +341,7 @@
 	.fp .col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 	.fp .h { margin: 0 0 2px; display: flex; align-items: center; gap: 8px; font: 600 16px/1.2 var(--font-ui); color: var(--text); }
 	.fp .saved { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border-radius: var(--r-card); border: 1px solid var(--g-line, var(--line)); background: var(--g-bg, var(--surface-1)); min-width: 0; }
-	.fp .saved.skipped { opacity: 0.55; }
+	.fp .saved.skipped { opacity: 0.8; }
 	.fp .pickhit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; border: 0; border-radius: calc(9px * var(--radius-scale, 1)); background: none; color: var(--text); cursor: pointer; text-align: start; }
 	.fp .pickhit:hover, .fp .q:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 	.fp .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/1.3 var(--font-ui); }

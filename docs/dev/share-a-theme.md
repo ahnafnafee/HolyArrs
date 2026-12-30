@@ -30,7 +30,7 @@ The form sends themes with up to 10 files. For a bigger one, use a pull request.
 ## A pull request instead
 
 1. Fork [HolyArrs/HolyArrs-Themes](https://github.com/HolyArrs/HolyArrs-Themes).
-2. Add `themes/<id>/theme.json`, and `themes/<id>/files/` for any pictures or video.
+2. Add `themes/community/active/<id>/theme.json`, and `themes/community/active/<id>/files/` for any pictures or video. Put your GitHub name in `github`, and your name on the theme links to your profile. Put an email in `contact` if you want people to be able to write to you.
 3. Open one pull request titled `Add <id> 1.0.0`.
 
 ## What happens next

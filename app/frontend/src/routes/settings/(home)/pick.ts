@@ -5,7 +5,7 @@ export interface Person {
 	avatar: string | null;
 }
 
-interface Brief {
+export interface Brief {
 	id: number;
 	kind?: string;
 	artwork?: string[];

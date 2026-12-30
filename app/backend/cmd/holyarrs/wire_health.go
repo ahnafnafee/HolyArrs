@@ -33,10 +33,11 @@ func (a *handlers) listJobs(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	if js == nil {
-		js = []domain.Job{}
+	out := make([]domain.Job, 0, len(js))
+	for _, j := range js {
+		out = append(out, j.Shown())
 	}
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"jobs": js})
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"jobs": out})
 }
 
 func (a *handlers) health(w http.ResponseWriter, r *http.Request) {

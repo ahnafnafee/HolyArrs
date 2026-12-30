@@ -47,6 +47,16 @@ func releaseDecisionTx(tx *sql.Tx, slotID int64, reason string, by domain.Actor)
 	return to, mediafiles.ClearSlotDownloadTx(tx, slotID)
 }
 
+// waitNotReplacedTx leaves a Slot whose download was removed in the Downloader
+// to a person. The download is over, so the Slot lets it go: releaseStuckDecisions
+// would else take the card for a stuck one and end the wait on the next sync.
+func waitNotReplacedTx(tx *sql.Tx, slotID int64, reason string, by domain.Actor) error {
+	if err := mediafiles.MoveSlotTx(tx, slotID, mediafiles.SlotNeedsADecision, reason+"; not replaced (setting)", by); err != nil {
+		return err
+	}
+	return mediafiles.ClearSlotDownloadTx(tx, slotID)
+}
+
 // releaseStuckDecisions frees Slots left in Review on a download that already
 // ended (removed before #1070 was fixed), once per sync and cheaply: the
 // query only finds rows that are stuck.

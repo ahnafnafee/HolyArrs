@@ -7,7 +7,7 @@ import { t } from '#lib/core/i18n/i18n.svelte.ts';
 export type ImportView = 'rows' | 'banners' | 'posters' | 'overview';
 export type ImportFilter = 'all' | AdoptStatus;
 /** A title picked by a lookup, kept by its id so the folder shows what was chosen. */
-export type Named = { name: string; year?: number; poster?: string };
+export type Named = { name: string; year?: number; poster?: string; /** Already in the Library: the folder comes in as another copy. */ owned?: boolean };
 /** What a folder shows for its pick: the scan's match, one of its others, or a looked-up title. */
 export type Picked = { name: string; year?: number; score?: number; poster: string };
 type BannerTitle = Pick<TitleView, 'kind' | 'name' | 'ids' | 'artist' | 'artwork' | 'backdrop' | 'logo'>;
@@ -86,14 +86,25 @@ export function statusCounts(folders: AdoptCandidate[]): { status: AdoptStatus; 
 	return filterOrder.map((status) => ({ status, n: folders.filter((f) => f.status === status).length })).filter((c) => c.n > 0);
 }
 
+/** One video without a folder of its own: it can't come in as a copy of a title in the Library. */
+export function singleFile(f: AdoptCandidate): boolean {
+	return !!f.loose || f.folder === f.main;
+}
+
+/** The folder can come in as another copy of a movie or show in the Library: it has a folder of its own with a video in it. An artist has one folder. */
+export function canCopy(f: AdoptCandidate, kind: 'movie' | 'show' | 'music'): boolean {
+	return kind === 'movie' ? !!f.main && !singleFile(f) : kind === 'show' && f.videos.length > 0;
+}
+
 // The choices of the match picker: the scan's match and its others once each, plus a looked-up pick.
-export function matchOptions(f: AdoptCandidate, id: string | undefined, named: Record<string, Named> = {}): { value: string; label: string }[] {
-	const out: { value: string; label: string }[] = [];
+export function matchOptions(f: AdoptCandidate, id: string | undefined, named: Record<string, Named> = {}): { value: string; label: string; off?: boolean }[] {
+	const out: { value: string; label: string; off?: boolean }[] = [];
 	for (const m of [f.match, ...f.others]) {
 		if (!m) continue;
 		const value = matchKey(m);
 		if (!value || out.some((o) => o.value === value)) continue;
-		out.push({ value, label: `${m.name}${m.year ? ` (${m.year})` : ''}${m.disambiguation ? ` (${m.disambiguation})` : ''} · ${score(m.score)}` });
+		const have = !!m.title_id || !!named[value]?.owned;
+		out.push({ value, label: `${m.name}${m.year ? ` (${m.year})` : ''}${m.disambiguation ? ` (${m.disambiguation})` : ''} · ${score(m.score)}${have ? ` · ${t('mediafiles.adopt.inLibrary')}` : ''}`, ...(have && singleFile(f) && { off: true }) });
 	}
 	if (id && !out.some((o) => o.value === id)) {
 		const n = named[id];
@@ -109,6 +120,11 @@ export function statusLabel(s: AdoptStatus, kind: 'movie' | 'show' | 'music' = '
 	if (s === 'never_add') return t('mediafiles.adopt.neverAdd');
 	if (s === 'no_video') return t(kind === 'music' ? 'mediafiles.adopt.noAudio' : 'mediafiles.adopt.noVideo');
 	return t(`mediafiles.adopt.${s}`);
+}
+
+/** The folder's pick was looked up for it, not found by the scan, and is in the Library already. */
+export function pickOwned(f: AdoptCandidate, id: string | undefined, named: Record<string, Named>): boolean {
+	return !!id && !!named[id]?.owned && ![f.match, ...f.others].some((m) => m && matchKey(m) === id);
 }
 
 /** A folder can be ticked once it can be adopted and has a pick. */

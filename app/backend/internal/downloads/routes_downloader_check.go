@@ -26,12 +26,13 @@ type DownloaderAttemptView struct {
 	State        string `json:"state"`
 	CreatedAt    string `json:"created_at"`
 	UpdatedAt    string `json:"updated_at"`
+	ReleaseName  string `json:"release_name"`
 }
 
 func downloaderAttemptView(attempt Attempt) DownloaderAttemptView {
 	return DownloaderAttemptView{
 		ID: attempt.ID, DownloaderID: attempt.DownloaderID, ReleaseID: attempt.ReleaseID, SlotID: attempt.SlotID,
-		State: string(attempt.State), CreatedAt: attempt.CreatedAt, UpdatedAt: attempt.UpdatedAt,
+		State: string(attempt.State), CreatedAt: attempt.CreatedAt, UpdatedAt: attempt.UpdatedAt, ReleaseName: attempt.ReleaseName,
 	}
 }
 
@@ -47,8 +48,15 @@ func (a *Web) listDownloaderAttempts(w http.ResponseWriter, r *http.Request) {
 		downloaderError(w, err)
 		return
 	}
+	// A Release name can give away a title the caller may not see, so anyone with
+	// a hidden Library part or an age-rating limit gets none.
+	who, _ := webserver.From(r.Context())
+	limited := len(who.HiddenParts) > 0 || who.MaxRating != ""
 	out := make([]DownloaderAttemptView, 0, len(attempts))
 	for _, attempt := range attempts {
+		if limited {
+			attempt.ReleaseName = ""
+		}
 		out = append(out, downloaderAttemptView(attempt))
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"attempts": out})
@@ -174,6 +182,7 @@ func (a *Web) TestDownloader(w http.ResponseWriter, r *http.Request) {
 		if len(d.PathMap) == 0 && mayKeepSaveRoot(r) {
 			if _, kept := m.LearnSaveRoot(ctx, d, actor(r)); len(kept) > 0 {
 				out["text"] = out["text"].(string) + " HolyArrs reads its finished downloads from " + strings.Join(kept, ", ") + "."
+				m.importUnreadAgain(ctx, id, actor(r))
 			}
 		}
 	}

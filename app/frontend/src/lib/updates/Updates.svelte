@@ -4,6 +4,7 @@
 	import Releases from './Releases.svelte';
 	import GoBack from './GoBack.svelte';
 	import InApp from './InApp.svelte';
+	import type { Ready } from './steps.ts';
 	import { RELEASE_PAGES, plainVersion, releaseLink } from './update-notice.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { page } from '$app/state';
@@ -39,7 +40,7 @@
 			: real
 	);
 	let busy = $state(false);
-	let ready = $state<{ busy: boolean; install: () => void } | null>(null);
+	let ready = $state<Ready | null>(null);
 	async function check() {
 		busy = true;
 		try {
@@ -85,7 +86,7 @@
 			<div class="sx-tx">
 				{#if standing === 'behind' && upd?.latest}
 					<b>{t('health.sx.versionTo', { from: upd.version ? plainVersion(upd.version) : '\u2026', to: plainVersion(upd.latest) })}</b>
-					<small class="am">{ready ? t('health.sx.updateReady') : t('health.sx.updateSeen')}</small>
+					<small class="am">{ready?.says || (ready?.down ? t('health.sx.updateReady') : t('health.sx.updateSeen'))}</small>
 				{:else if standing === 'current'}
 					<b>{t('health.sx.upToDate')}</b>
 					<small>{t('health.sx.youHave', { version: upd?.version ? plainVersion(upd.version) : '\u2026' })}</small>
@@ -95,10 +96,10 @@
 				{/if}
 			</div>
 			<div class="sx-ac">
-				{#if link}<a class="sx-b q" href={link} target="_blank" rel="noopener noreferrer">{standing === 'behind' ? "What's new" : t('updates.band.whatChanged')}</a>{/if}
+				{#if link}<a class="sx-b q" href={link} target="_blank" rel="noopener noreferrer">{standing === 'behind' ? t('updates.releases.title') : t('updates.band.whatChanged')}</a>{/if}
 				{#if canAct && upd?.offline}<button type="button" class="sx-b q" disabled title={t('updates.offline')} data-testid="update-check-offline">{t('updates.band.checkNow')}</button>{/if}
 				{#if canAct && upd?.on}<button type="button" class="sx-b q" aria-busy={busy} disabled={busy} onclick={check}>{upd.checked_at ? t('updates.band.checkAgain') : t('updates.band.checkNow')}</button>{/if}
-				{#if canAct && standing === 'behind' && ready}<button type="button" class="sx-b p" aria-busy={ready.busy} disabled={ready.busy} onclick={ready.install} data-testid="in-app-update-now">{t('health.sx.update')}</button>{/if}
+				{#if canAct && standing === 'behind' && ready?.can}<button type="button" class="sx-b p" aria-busy={ready.busy} onclick={ready.install} data-testid="in-app-update-now">{t('health.sx.update')}</button>{/if}
 			</div>
 		</div>
 	</div>
@@ -117,6 +118,6 @@
 
 <Releases {upd} />
 
-<InApp {canAct} onready={(r) => (ready = r)} onchecked={async () => { try { onupd(await api.get<Update>('/app/update')); } catch { /* the row keeps its last state */ } }} />
+<InApp {canAct} latest={standing === 'behind' ? upd?.latest : undefined} onready={(r) => (ready = r)} onchecked={async () => { try { onupd(await api.get<Update>('/app/update')); } catch { /* the row keeps its last state */ } }} />
 
 {#if !session.held('go_back')}<GoBack version={real?.version} {canAct} />{/if}

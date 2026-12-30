@@ -35,8 +35,9 @@ var (
 	reLangCount  = regexp.MustCompile(`^\d+[xX]([A-Za-z]+)$`)
 	reSeparators = regexp.MustCompile(`[\s._()\[\]]+`)
 	reLastBrack  = regexp.MustCompile(`\[([^\[\]]+)\]\s*$`)
+	reBitDepth   = regexp.MustCompile(`(?i)^(8|10|12)-bit,?$`)
 	reCRC        = regexp.MustCompile(`\s*\[[0-9A-Fa-f]{8}\]\s*$`)
-	reNumNext    = regexp.MustCompile(`(?i)^[EXS]?\d{1,4}(?:E\d{1,4})?$`)
+	reNumNext    = regexp.MustCompile(`(?i)^(?:EP?|[XS])?\d{1,4}(?:E\d{1,4}|v\d|END)?$`)
 	reLeadBrack  = regexp.MustCompile(`^\[([^\[\]]+)\]\s*`) // a group name may hold spaces: [Lab Fansub]
 	reResWord    = regexp.MustCompile(`^(480|576|720|1080|2160)[pi]$`)
 	reYear       = regexp.MustCompile(`^(19|20)\d\d$`)
@@ -56,7 +57,7 @@ var (
 // siteTags are sites whose tag ends a name in brackets.
 var siteTags = setOf("rarbg", "eztv", "ettv", "tgx", "yts")
 
-var videoExt = map[string]bool{"mkv": true, "mp4": true, "avi": true, "m4v": true, "wmv": true, "mov": true}
+var videoExt = map[string]bool{"mkv": true, "mp4": true, "avi": true, "m4v": true, "wmv": true, "mov": true, "webm": true, "mpg": true, "mpeg": true, "strm": true}
 
 var exeExt = setOf("exe", "scr", "bat", "cmd", "msi", "msp", "lnk", "js", "jse", "vbs", "vbe", "ps1", "psm1", "com", "pif",
 	"hta", "jar", "wsf", "wsh", "cpl", "msc", "reg", "scf", "inf", "application", "gadget", "appref-ms", "dll", "sys")
@@ -167,6 +168,9 @@ type Hints struct {
 	// NoLanguage are the languages a name from that Source carries when it
 	// shows none (its per-Source list).
 	NoLanguage []string
+	// tagCut says an edition or ID tag was taken out of the name, so a bare year
+	// may now end it. No more tags are taken out then.
+	tagCut bool
 }
 
 // Result is a parsed Release name.
@@ -202,8 +206,20 @@ type Result struct {
 	// knows them; Parse leaves both unset.
 	OriginalLanguage string   `json:"-"`
 	AudioLanguages   []string `json:"-"`
+	// AudioUnlabelled says an audio track of a library file names no language,
+	// and VersionLanguages are those the Version it is in asks for.
+	AudioUnlabelled  bool     `json:"-"`
+	VersionLanguages []string `json:"-"`
+	// NoAudio says a library file was read in full and has no audio track.
+	NoAudio bool `json:"-"`
 	// SourceLanguages are the audio languages the Source sent.
 	SourceLanguages []string `json:"source_languages,omitempty"`
+	// SourceAudio is the main audio track the Source's own report named;
+	// it fills Audio when the release name says none.
+	SourceAudio *Audio `json:"source_audio,omitempty"`
+	// SourceFlags are the indexer flags the Source sent (freeleech,
+	// internal, scene). Parse leaves them unset.
+	SourceFlags []string `json:"source_flags,omitempty"`
 	// TitleYear is the matched title's year when the judge knows it (0:
 	// not known); a year trait test reads it when the name has no year.
 	TitleYear int `json:"-"`
@@ -217,9 +233,16 @@ type ShowNumbers struct {
 	Absolute []int  `json:"absolute,omitempty"` // anime running numbers
 	Special  bool   `json:"special,omitempty"`  // season 0, episode 0, OVA
 	Conf     Conf   `json:"conf"`               // guess when a number may be something else
-	// Name is the episode name a single-episode name gives after its
+	// Name is the episode name a single-episode or daily name gives after its
 	// numbers ("Show.S07E13.Ultimatum.1080p": "Ultimatum"); "" when none.
 	Name string `json:"name,omitempty"`
+	// SeasonByName says the season was given by its name ("Show Rising 05"),
+	// so it is the show's own season, however releases number it.
+	SeasonByName bool `json:"-"`
+	// SeasonGiven is another season number beside that name ("Show Rising
+	// S05"): it must be the one releases use for the season named. Beside
+	// running numbers it is the season named, which must have all of them.
+	SeasonGiven int `json:"-"`
 }
 
 // IsShow says whether the name is a show Release (any kind but movie).
@@ -246,9 +269,35 @@ func Parse(name string, h Hints) Result {
 	if h.Music {
 		return parseMusic(name, h)
 	}
+	if file, ok := QuotedFile(name); ok {
+		r := Parse(file, h)
+		r.Original = name
+		return r
+	}
+	// An "{edition-…}" tag is the edition, and its words and those of a media
+	// ID tag are no part of the title or the other facts. A cut in the rest of
+	// the name goes before a tag that names none ("Extended {edition-4K}").
+	// Tags left after that one pass (tags inside tags) stay in the name.
+	if !h.tagCut {
+		bare, editions := CutEditionTags(name)
+		if bare = CutIDTags(bare); bare != name {
+			h.tagCut = true
+			r := Parse(bare, h)
+			r.Original = name
+			cut := slices.IndexFunc(r.Edition, NamesCut)
+			switch {
+			case editions == nil:
+			case cut >= 0 && !NamesCut(KnownEdition(strings.Join(editions, " "))):
+				r.Edition = r.Edition[cut : cut+1]
+			default:
+				r.Edition = editions
+			}
+			return r
+		}
+	}
 	r := Result{Original: name, Kind: sure("movie")}
 	flags := map[string]bool{}
-	s := strings.TrimSpace(name)
+	s := strings.TrimSpace(decodeHTMLCodes(name))
 
 	if n := sitePrefixLen(s); n > 0 {
 		s = s[n:]
@@ -256,7 +305,7 @@ func Parse(name string, h Hints) Result {
 	}
 
 	// Known extensions at the end. A program extension after a video one hides a program.
-	sawExe, tsOver := false, false
+	sawExe, tsOver, file := false, false, false
 	for {
 		i := strings.LastIndexByte(s, '.')
 		if i < 0 {
@@ -276,11 +325,12 @@ func Parse(name string, h Hints) Result {
 			}
 		default:
 			i = -1
+			file = file || ext == "ts" || ext == "m2ts" // a file or telesync
 		}
 		if i < 0 {
 			break
 		}
-		s = s[:i]
+		s, file = s[:i], true
 	}
 	if sawExe {
 		flags["executable"] = true
@@ -367,25 +417,37 @@ func Parse(name string, h Hints) Result {
 			}
 		}
 		after := reSeparators.Split(strings.Trim(tail, " ._"), -1)
+		// "-FLUX.heb", "-FLUX heb": a Hebrew-subtitle upload of the group's
+		// release. The suffix says nothing about the audio and is not part
+		// of the group; the old apps do not read "heb" either.
+		if len(after) == 2 && strings.EqualFold(after[1], "heb") {
+			after = after[:1]
+		}
 		before := s[:i]
 		if j := strings.LastIndexAny(before, " ._()[]"); j >= 0 {
 			before = before[j+1:]
 		}
 		// A name whose marker was cut may have a hyphen inside its title
 		// (Spider-Man); the words after it are then not a group.
-		compound := tagWords[strings.ToLower(before+"-"+after[0])] || (repost && len(after) > 1)
+		compound := tagWords[strings.ToLower(before+"-"+after[0])] || (repost && len(after) > 1) ||
+			reBitDepth.MatchString(before+"-"+after[0]) // "[4K, SDR, 10-bit]"
 		// "S01E01-02", "1x01-02", a date: a number after the hyphen
 		// that the episode reader takes as part of the episode numbers is
 		// not a group. One reader decides, so a new episode form needs no
 		// second pattern here.
 		if !compound && reNumNext.MatchString(after[0]) {
-			if _, _, end, ok := findShow(strings.ReplaceAll(s, "_", " "), false, false); ok && end > i {
+			if _, _, end, ok := findShow(strings.ReplaceAll(s, "_", " "), false, h.Show, file); ok && end > i {
 				compound = true
 			}
 		}
 		allTags := true
 		for _, t := range after[1:] {
 			allTags = allTags && isTag(t)
+		}
+		// "Spider-Man 1080p": only title words come before the hyphen, so it
+		// is one in the title.
+		if !repost && onlyTitleWords(s[:i]) && !strings.ContainsAny(s[i+1:i+2], "._") && !rePartOrYear.MatchString(after[0]) {
+			compound = true
 		}
 		// "WEBDL-1080p", the old apps' quality word at the end of a Library
 		// file name: the part after the hyphen is a tag, not a group.
@@ -395,20 +457,36 @@ func Parse(name string, h Hints) Result {
 			s = s[:i]
 		}
 	}
+	// "(2160p WEB-DL English - GROUP)": the group ends a bracket of tags. The
+	// " - GROUP" part is cut so the tags before it still read.
+	if r.Group.Value == "" {
+		if g, start, end := creditGroup(s); g != "" {
+			r.Group = sure(g)
+			s = s[:start] + s[end:]
+		}
+	}
 	bracketGroup := false
 	if r.Group.Value == "" {
 		if m := reLastBrack.FindStringSubmatchIndex(s); m != nil {
 			inner := s[m[2]:m[3]]
-			// "[Thai]" at the end is a language, not the group.
-			if !strings.ContainsAny(inner, " .") && !isTag(inner) && !strings.EqualFold(inner, "ad") && !allLangWords(inner) {
+			// "[Thai]" at the end is a language, not the group, "[Bluray-1080p]"
+			// the quality, and "[H265/2160p]" or "[10-bit]" neither.
+			allTags := !slices.ContainsFunc(strings.Split(inner, "-"), func(w string) bool { return !isTag(w) })
+			if specList(inner) == nil && !reBitDepth.MatchString(inner) && !strings.ContainsAny(inner, " .") && !isTag(inner) && !allTags && !strings.EqualFold(inner, "ad") && !allLangWords(inner) {
 				r.Group = sure(inner)
 				bracketGroup = true
 				s = s[:m[0]]
+			} else if allTags && !isTag(inner) {
+				// "[WEBDL-1080p]", "[DV-HDR10+]": read each tag on its own.
+				s = s[:m[2]] + strings.ReplaceAll(inner, "-", " ") + s[m[3]:]
 			} else if strings.ContainsAny(inner, "-+") && allLangWords(inner) {
 				// "[Hindi-English]": read each language on its own.
 				s = s[:m[2]] + strings.NewReplacer("-", " ", "+", " ").Replace(inner) + s[m[3]:]
 			}
 		}
+	}
+	if IsIDTagGroup(r.Group.Value) { // "-78}" as HolyArrs before 1.4.18 could write it
+		r.Group.Value = ""
 	}
 	if r.Group.Value == "" && siteGroup != "" {
 		r.Group = sure(siteGroup)
@@ -427,14 +505,19 @@ func Parse(name string, h Hints) Result {
 	body = strings.ReplaceAll(body, "_", " ")
 	// "[Group].Title.-.05.[1080p]": a dotted anime name reads like a
 	// spaced one (same length, so the places found stay right).
-	if lead != "" && !strings.Contains(strings.TrimSpace(body), " ") {
+	dotted := lead != "" && !strings.Contains(strings.TrimSpace(body), " ")
+	if dotted {
 		body = strings.ReplaceAll(body, ".", " ")
 	}
 	sh, pre, kana, post, isShow, backwards := bracketTitleShow(body, lead != "", h.Show)
 	if !isShow && !backwards {
 		var start, end int
-		if sh, start, end, isShow = findShow(body, lead != "", h.Show); isShow {
+		if sh, start, end, isShow = findShow(body, lead != "", h.Show, file); isShow {
 			pre, post = body[:start], body[end:]
+		} else if glued := spaceGluedNumber(body); dotted && h.Show && glued != body {
+			if sh, start, end, isShow = findShow(glued, true, true, file); isShow {
+				pre, post = glued[:start], glued[end:]
+			}
 		}
 	}
 	if isShow {
@@ -489,7 +572,7 @@ func Parse(name string, h Hints) Result {
 		// dash ("Title - 2003.avi") set it apart.
 		last := i+1 == len(toks)
 		// "*2005*": some anime names star the year.
-		if t := strings.Trim(toks[i], "*"); reYear.MatchString(t) && (!last || tsOver || parenYear && i == titleUpTo || toks[i-1] == "-") {
+		if t := strings.Trim(toks[i], "*"); reYear.MatchString(t) && (!last || tsOver || h.tagCut || parenYear && i == titleUpTo || toks[i-1] == "-") {
 			if y, _ := strconv.Atoi(t); y <= nextYear {
 				yearAt = i
 			}
@@ -508,7 +591,7 @@ func Parse(name string, h Hints) Result {
 		r.Year.Conf = Unknown
 	}
 	r.KanaTitle = kanaReading(toks[:end])
-	title := strings.Join(latinRun(toks[:end]), " ")
+	title := strings.TrimRight(strings.Join(latinRun(toks[:end]), " "), " /") // "RU / EN / (2026)"
 	if m := reArticle.FindStringSubmatch(title); m != nil {
 		title = m[2] + " " + m[1]
 	}
@@ -570,6 +653,32 @@ func isTag(tok string) bool {
 		return true
 	}
 	return false
+}
+
+// rePartOrYear is what a name may put after a title's hyphen itself:
+// "Movie-2010", "Movie-cd1".
+var rePartOrYear = regexp.MustCompile(`(?i)^(?:(?:19|20)\d\d|(?:cd|dis[ck]|part|pt)\d+)$`)
+
+// onlyTitleWords says s ends in a word and has no digit and no word a release
+// name adds to the title. In doubt it says no.
+func onlyTitleWords(s string) bool {
+	if strings.ContainsAny(s, "0123456789") || strings.TrimRight(s, " ._") != s || len(KnownEditions(s)) > 0 {
+		return false
+	}
+	return !slices.ContainsFunc(reSeparators.Split(s, -1), func(w string) bool {
+		return isTag(w) || slices.ContainsFunc(strings.FieldsFunc(w, func(r rune) bool { return r == '-' || r == '+' || r == '_' }), func(w string) bool {
+			low := strings.ToLower(w)
+			return isTag(w) || isLangWord(w) || notGroupWords[low] || low == "limited" || low == "nordic"
+		})
+	})
+}
+
+// IsTitleEnd says g is no group but the end of a title with a hyphen: "Man"
+// of "Spider-Man 1080p".
+func IsTitleEnd(name, g string) bool {
+	before, after, ok := strings.Cut(name, "-"+g)
+	return ok && g != "" && before != "" && onlyTitleWords(before) && !rePartOrYear.MatchString(g) &&
+		(after == "" || strings.ContainsAny(after[:1], " ._([{"))
 }
 
 // HasTag says one of the words of s is a quality, source or language tag.

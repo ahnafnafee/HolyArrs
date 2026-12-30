@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.8: meno download bloccati.** Sono stati corretti i torrent morti e bloccati, le importazioni Usenet e il banner dei metadati. [Novità](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.26: i film mancanti e i pacchetti di stagione si trovano più spesso.** La ricerca prova gli anni vicini a quello del film, l'accesso singolo compila la tua email e le librerie grandi restano veloci. [Novità](https://holyarrs.com/whats-new/)
 
 > Ogni locandina, trailer e voto del tuo HolyArrs arriva da un server che gestisco e pago di tasca mia, così resta gratis per tutti. Se HolyArrs ha reso la tua serata film un po' più bella, una sponsorizzazione tiene le luci accese per tutti noi 💛
 >

@@ -55,12 +55,22 @@ func scoreTraits(p releasename.Result, rules PickRulesBody) (int, []traitHit) {
 }
 
 // sameRelease says two release names are one release, written with other
-// separators or case ("S W A T S01 DDP5 1" and "S.W.A.T.S01.DDP5.1").
+// separators, case or a file extension ("S W A T S01 DDP5 1" and
+// "S.W.A.T.S01.DDP5.1.mkv"). A plus still counts (HDR10+ is not HDR10). A
+// Source lists a release with the extension where the stored name of the
+// file has none.
 func sameRelease(a, b string) bool {
 	key := func(s string) string {
+		s = strings.ToLower(strings.TrimSpace(s))
+		for _, ext := range []string{".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".mpg", ".ts", ".torrent", ".nzb"} {
+			if strings.HasSuffix(s, ext) {
+				s = strings.TrimSuffix(s, ext)
+				break
+			}
+		}
 		return strings.Map(func(r rune) rune {
-			if unicode.IsLetter(r) || unicode.IsDigit(r) {
-				return unicode.ToLower(r)
+			if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '+' {
+				return r
 			}
 			return -1
 		}, s)
@@ -71,6 +81,17 @@ func sameRelease(a, b string) bool {
 // gainOver reports whether points beat cur by at least step, worked out in
 // 64 bits so the difference of two large totals cannot wrap around.
 func gainOver(points, cur, step int) bool { return int64(points)-int64(cur) >= int64(step) }
+
+// titleSaysSample says the word "sample" in a Release's name is only part of
+// the names of its title and episodes, as in "S01E02.The.Free.Sample".
+func titleSaysSample(rel ReleaseFacts, set SlotSet) bool {
+	names := set.EpisodeTitles
+	if t := set.Match.Title; t != nil {
+		names = append(t.Names(), names...)
+	}
+	inTitle, outside := releasename.SampleWord(rel.Name, names...)
+	return inTitle && !outside
+}
 
 func (v *Verdict) safety(rel ReleaseFacts, rules PickRulesBody, step string, set SlotSet) {
 	p := rel.Parse
@@ -103,7 +124,7 @@ func (v *Verdict) safety(rel ReleaseFacts, rules PickRulesBody, step string, set
 	if p.Has("password_hint") {
 		v.add("hard", "safety:password_protected", "fail", "archive needs a password", 0)
 	}
-	if p.Has("sample") && (rel.Size == 0 || rel.Size < 150<<20) {
+	if p.Has("sample") && (rel.Size == 0 || rel.Size < SampleBelow) && !titleSaysSample(rel, set) {
 		v.add("hard", "safety:sample", "fail", "is a sample", 0)
 	}
 	if p.Has("extras") {
@@ -177,6 +198,11 @@ var langNames = map[string]string{"en": "English", "fr": "French", "de": "German
 
 func (v *Verdict) language(p releasename.Result, rules PickRulesBody, t *TitleRef) {
 	langs := p.Languages
+	// Only ever stricter than the reading below: a dub the rules may want is left to it.
+	if len(langs) == 0 && DubbedAway(p, t.OriginalLanguage) && onlyOriginalWanted(rules.Language, t.OriginalLanguage) {
+		v.add("hard", "language", "fail", "dubbed, with no language named, so not the original language, "+LanguageName(t.OriginalLanguage), 0)
+		return
+	}
 	if len(langs) == 0 && rules.Synced.OldApp() && t.OriginalLanguage != "" {
 		// As the old apps: no language word means the original language.
 		langs = []string{t.OriginalLanguage}
@@ -233,9 +259,10 @@ func (v *Verdict) language(p releasename.Result, rules PickRulesBody, t *TitleRe
 
 // SameLanguage says whether two language codes name one language. TMDB writes Cantonese as "cn",
 // release names read Chinese, Mandarin and Cantonese as "zh", and audio tracks say "yue" or "cmn".
+// Norwegian tracks say "nb" or "nn", Filipino ones "fil". "mo" is the old code of Moldavian, which is Romanian.
 func SameLanguage(a, b string) bool {
-	chinese := func(c string) bool { return c == "zh" || c == "cn" || c == "yue" || c == "cmn" }
-	return strings.EqualFold(a, b) || chinese(a) && chinese(b)
+	in := func(codes ...string) bool { return slices.Contains(codes, a) && slices.Contains(codes, b) }
+	return strings.EqualFold(a, b) || in("zh", "cn", "yue", "cmn") || in("no", "nb", "nn") || in("tl", "fil") || in("ro", "mo")
 }
 
 // containsLanguage says whether list holds code, folding Chinese codes the way SameLanguage does.
@@ -281,9 +308,11 @@ func LanguageCode(v string) string {
 // first under take_any, with no time limit, so a proper replaces a copy that is already good enough.
 // One from another group repairs that group's copy, not this one, so it may not lose points.
 func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, idx, points, runtime int) {
-	if sameRelease(rel.Name, cur.Download) {
+	if sameRelease(rel.Name, cur.Download) || sameRelease(rel.Name, cur.Release) {
 		// The same release from another Source or protocol: its points can
-		// differ only by how the name is written, never by the copy.
+		// differ only by how the name is written, never by the copy. This
+		// holds for a fix tag too: a file that is already "E42v2" is not
+		// repaired by "E42v2", however the file's own name was read.
 		v.add("better", "same_release", "fail", "the same release as the current file", 0)
 		return
 	}
@@ -306,7 +335,7 @@ func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, id
 		}
 	}
 	for _, r := range v.Reasons[n:] {
-		if r.Effect == "fail" && (r.Rule == "french_version" || r.Rule == "spanish_version" || r.Rule == "preferred_protocol") {
+		if r.Effect == "fail" && (r.Rule == "wanted_language" || r.Rule == "french_version" || r.Rule == "spanish_version" || r.Rule == "preferred_protocol") {
 			return
 		}
 	}
@@ -356,6 +385,10 @@ func (v *Verdict) betterStock(rel ReleaseFacts, rules PickRulesBody, cur *Curren
 	}
 	if idx >= curIdx && languageUpgrade(p, rules, cur) {
 		v.add("better", "language", "pass", "in a wanted language; the current file is not", 0)
+		return
+	}
+	if losesLanguage(p, rules, cur) {
+		v.add("better", "wanted_language", "fail", "the current file is in a wanted language; this name does not show one", 0)
 		return
 	}
 	switch frenchBetter(p, rules, cur) {

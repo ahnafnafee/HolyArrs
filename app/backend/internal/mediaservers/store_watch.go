@@ -3,6 +3,7 @@ package mediaservers
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -70,6 +71,58 @@ func SetWatchHistory(ctx context.Context, s *database.Store, on bool, by domain.
 	})
 }
 
+// forgetWatchRead forgets how far and when a server's watch history was read,
+// so a server at a new address, or a new one that gets its id, counts as never
+// read.
+func forgetWatchRead(ctx context.Context, tx *sql.Tx, serverID int64) error {
+	for _, k := range []string{watchMarkKey, watchReadKey} {
+		if err := database.PutSetting(tx, watchGroup, k+strconv.FormatInt(serverID, 10), "", domain.System, time.Now().UTC()); err != nil {
+			return err
+		}
+	}
+	return raiseMatchGen(ctx, tx) // a read going on now saves nothing
+}
+
+// forgetWatchIfMoved does that for a server with a new address: it may be
+// another server.
+func forgetWatchIfMoved(ctx context.Context, tx *sql.Tx, old, m domain.MediaServer) error {
+	if m.URL == old.URL {
+		return nil
+	}
+	return forgetWatchRead(ctx, tx, m.ID)
+}
+
+// watchStale is how old a media server's last whole watch history read may
+// be before clean-up rules stop trusting it. It is read every half hour, so
+// this lets a server or this app be off for a day.
+const watchStale = 48 * time.Hour
+
+// watchHistoryOld says why the watch history is too old to judge on, or ""
+// when it is not: a media server HolyArrs reads it from has no read newer than
+// limit, or there is no such server. One that is switched off or only told to
+// refresh is never read (ReadWatchHistory), so waiting for it would never end.
+func watchHistoryOld(ctx context.Context, q watchReader, now time.Time, limit time.Duration) (string, error) {
+	ms, err := enabledServers(ctx, q)
+	if err != nil {
+		return "", err
+	}
+	why := "there is no media server to read it from"
+	for _, m := range ms {
+		if refreshOnly(m) {
+			continue
+		}
+		at, err := time.Parse(database.TimeLayout, database.SettingOr(ctx, q, watchGroup, watchReadKey+strconv.FormatInt(m.ID, 10), ""))
+		if err != nil {
+			return m.Name + " has not been read yet", nil
+		}
+		if now.Sub(at) > limit {
+			return fmt.Sprintf("%s has not been read for %d hours", m.Name, int(limit.Hours())), nil
+		}
+		why = ""
+	}
+	return why, nil
+}
+
 // watchRow is one thing one account watched.
 type watchRow struct {
 	account, name   string
@@ -84,7 +137,7 @@ type watchRow struct {
 // owner turned watch history off while it was read.
 func replaceWatchState(ctx context.Context, s *database.Store, serverID int64, rows []watchRow, at time.Time) error {
 	return s.Write(ctx, func(tx *sql.Tx) error {
-		if !WatchHistoryOn(ctx, tx) {
+		if !keepWatchTx(ctx, tx) {
 			return nil
 		}
 		return replaceWatchRows(tx, serverID, rows, at)
@@ -146,8 +199,12 @@ func watchedOfTitle(ctx context.Context, q database.Lister, server, title int64)
 
 // watchRowCount is how many rows one server's last kept pass left.
 func watchRowCount(ctx context.Context, q database.Querier, serverID int64) (int, error) {
+	at, err := database.Setting(ctx, q, watchGroup, watchReadKey+strconv.FormatInt(serverID, 10))
+	if err != nil || at == "" {
+		return 0, err // not read at this address yet: the rows are the old one's
+	}
 	var n int
-	err := q.QueryRowContext(ctx, "SELECT count(*) FROM watch_state WHERE media_server_id = ?", serverID).Scan(&n)
+	err = q.QueryRowContext(ctx, "SELECT count(*) FROM watch_state WHERE media_server_id = ?", serverID).Scan(&n)
 	return n, err
 }
 
@@ -160,15 +217,19 @@ type WatchedPerson struct {
 	// Name is the account's name on the media server.
 	Name string `json:"name"`
 	// Linked says the account belongs to a person here (UserID, UserName).
-	Linked        bool    `json:"linked"`
-	UserID        *int64  `json:"user_id,omitempty"`
-	UserName      string  `json:"user_name,omitempty"`
+	Linked   bool   `json:"linked"`
+	UserID   *int64 `json:"user_id,omitempty"`
+	UserName string `json:"user_name,omitempty"`
+	// Avatar is the address of that person's picture here, or else of the
+	// account's own on the media server, which may turn out to have none.
+	Avatar        *string `json:"avatar,omitempty"`
 	Movies        int     `json:"movies"`
 	Shows         int     `json:"shows"`
 	Episodes      int     `json:"episodes"`
 	Plays         int     `json:"plays"`
 	LastWatchedAt *string `json:"last_watched_at,omitempty"`
 
+	server  int64
 	account string // the account's id on the server
 	// provider is the kind its links are kept under (see linkKind).
 	provider string
@@ -224,12 +285,11 @@ func watchedRows(ctx context.Context, q watchReader) (WatchedSummary, error) {
 	for rows.Next() {
 		var p WatchedPerson
 		var last sql.NullString
-		var server int64
 		var addr string
-		if err := rows.Scan(&server, &p.Server, &p.ServerKind, &addr, &p.account, &p.Name, &p.Movies, &p.Shows, &p.Episodes, &p.Plays, &last); err != nil {
+		if err := rows.Scan(&p.server, &p.Server, &p.ServerKind, &addr, &p.account, &p.Name, &p.Movies, &p.Shows, &p.Episodes, &p.Plays, &last); err != nil {
 			return out, err
 		}
-		p.Key = strconv.FormatInt(server, 10) + "/" + p.account
+		p.Key = strconv.FormatInt(p.server, 10) + "/" + p.account
 		p.provider = linkKind(domain.MediaServer{Kind: p.ServerKind, URL: addr})
 		if last.Valid {
 			p.LastWatchedAt = &last.String

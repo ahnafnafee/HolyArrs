@@ -14,6 +14,14 @@ var resultWords = map[string]string{
 	ResSkipped: "left out", ResNotFound: "not found here", ResFailed: "failed", ResRemoved: "removed", ResKept: "kept",
 }
 
+func (r *run) line(group string, it Item, res, detail, needs string) {
+	r.rep.Lines = append(r.rep.Lines, Line{Group: group, Key: it.Key, Name: it.Name, Result: res, Detail: detail, Needs: needs})
+	r.rep.Counts[res]++
+	if needs != "" {
+		r.rep.NeedsInput = append(r.rep.NeedsInput, GroupLabels[group]+" \""+it.Name+"\": "+needs)
+	}
+}
+
 // md keeps text from an old app from breaking the report's tables.
 func md(s string) string {
 	s = strings.NewReplacer("|", "\\|", "\n", " ", "\r", " ", "<", "&lt;", ">", "&gt;").Replace(s)

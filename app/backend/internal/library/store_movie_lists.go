@@ -2,6 +2,8 @@ package library
 
 import (
 	"context"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // MissingMovieSortColumns are the columns the movie missing list may sort on.
@@ -28,7 +30,7 @@ func MissingMovies(ctx context.Context, q MissingReader, kept bool, sortColumn s
 	from := `FROM items i JOIN titles t ON t.id = i.title_id JOIN versions v ON v.title_id = i.title_id AND v.is_main = 1
 		JOIN slots s ON s.item_id = i.id AND s.version_id = v.id
 		WHERE i.kind = 'movie' AND i.dropped_at IS NULL AND t.kind = 'movie' AND t.state != 'removed' AND s.state != 'removed'
-		AND s.file_id IS NULL AND ` + filter
+		AND ` + mediafiles.NoFileSQL + ` AND ` + filter
 	var total int
 	if err := q.QueryRowContext(ctx, "SELECT count(DISTINCT t.id) "+from).Scan(&total); err != nil {
 		return MissingPage{}, err

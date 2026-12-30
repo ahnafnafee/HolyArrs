@@ -111,11 +111,12 @@ func (h *AddHandlers) lookupShows(w http.ResponseWriter, r *http.Request) {
 			h.Fail(w, err)
 			return
 		}
-		if list, err = p.SearchShows(r.Context(), term); err != nil {
+		ctx := metadata.SearchContext(r.Context(), r)
+		if list, err = p.SearchShows(ctx, term); err != nil {
 			h.Fail(w, err)
 			return
 		}
-		list = WithYear(r.Context(), p.SearchShows, term, list)
+		list = WithYear(ctx, p.SearchShows, term, list)
 	}
 	fillTMDBIDs(r.Context(), h.finderFor(source), list)
 	out := []ShowResult{}
@@ -172,6 +173,7 @@ func (h *AddHandlers) lookupShows(w http.ResponseWriter, r *http.Request) {
 	if source == "tmdb" {
 		res["attribution"] = metadata.Attribution
 	}
+	webserver.CacheHeaders(w, "", false)
 	webserver.WriteJSON(w, http.StatusOK, res)
 }
 

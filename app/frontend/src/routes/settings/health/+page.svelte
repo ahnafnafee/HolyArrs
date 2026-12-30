@@ -220,7 +220,7 @@
 	.checks > li { display: grid !important; grid-template-columns: minmax(0, 1fr) 96px 72px; align-items: center; column-gap: 16px; min-height: 52px; padding: 10px 0 !important; }
 	.checks > li > .grow { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 	.checks > li > .grow :global(.muted) { font-size: 13px; }
-	.checks > li > time { text-align: right; font-variant-numeric: tabular-nums; }
+	.checks > li > time { text-align: end; font-variant-numeric: tabular-nums; }
 	.sub { color: var(--text-muted); font-weight: 400; letter-spacing: 0; }
 	.two {
 		display: grid;

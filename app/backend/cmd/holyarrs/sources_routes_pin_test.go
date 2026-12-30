@@ -200,7 +200,9 @@ func TestPinSourceAndMediaServerViewGolden(t *testing.T) {
 	src.ID = 3
 	pinSMGolden(t, "pin_source_view.golden.json", sources.SourceViewOf(src, sources.Summary{}))
 	ms := domain.MediaServer{Name: "Jellyfin", Kind: "jellyfin", URL: "http://jf:8096", TokenSecretID: &ref, Enabled: true, OnImport: true,
-		OnRename: true, OnDelete: false, PathFrom: "/data", PathTo: "/media", AllowLocal: true, LastOKAt: &at, LastError: "slow"}
+		OnRename: true, OnDelete: false, PathFrom: "/data", PathTo: "/media",
+		ExtraPathMappings: []domain.MediaServerPath{{PathFrom: "/shows", PathTo: "/tv"}},
+		AllowLocal:        true, LastOKAt: &at, LastError: "slow"}
 	ms.ID = 2
 	pinSMGolden(t, "pin_media_server_view.golden.json", mediaservers.ViewOf(ms))
 }

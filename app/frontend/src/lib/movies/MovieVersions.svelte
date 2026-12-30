@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import VersionRoutingFields from '#lib/ui/VersionRoutingFields.svelte';
@@ -7,7 +8,7 @@
 	import VersionRows, { type VersionRow } from '#lib/ui/VersionRows.svelte';
 	import { shortFolder } from '#lib/ui/TitleHero.svelte';
 	import { api, ApiError, message } from '../core/api.ts';
-	import { RelinkFolder, removeCopy, secondVersion, stopItems } from '../mediafiles/index.ts';
+	import { RelinkFolder, removeCopy, removeQuestion, secondVersion, stopItems } from '../mediafiles/index.ts';
 	import { copyActions, editionDevice, editionProblem, editionRefused, saveThenReload, showSaved } from './copy-menu.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -32,6 +33,7 @@
 	let vError = $state('');
 	let vBusy = $state(false);
 	let keepFile = $state(0);
+	let editing = $state<VersionView | null>(null);
 	let relinker: RelinkFolder | undefined = $state();
 	let editDialog: HTMLDialogElement | undefined = $state();
 	let editFile = $state<SlotFile | null>(null);
@@ -49,14 +51,36 @@
 	const lead = $derived((title.versions.find((v) => v.main) ?? title.versions[0])?.id);
 	const movieFolders = $derived(folders.filter((f) => f.kind === 'movie'));
 
+	async function loadRules() {
+		if (!rules.length) rules = (await api.get<{ pick_rules: PickRulesView[] }>('/pick-rules')).pick_rules.filter((r) => !r.kinds.length || r.kinds.includes('movie'));
+	}
+
+	async function openEdit(v: VersionView) {
+		vError = '';
+		editing = v;
+		keepFile = 0;
+		vLabel = v.label;
+		vEdition = v.edition ?? '';
+		vAudio = v.audio_languages?.join(', ') ?? '';
+		vRules = v.pick_rules_id;
+		try {
+			await loadRules();
+		} catch (e) {
+			vError = message(e);
+		}
+		dialog?.showModal();
+	}
+
 	export async function openAdd(keepFileId = 0) {
 		vError = '';
+		editing = null;
 		keepFile = keepFileId;
 		try {
-			if (!rules.length) rules = (await api.get<{ pick_rules: PickRulesView[] }>('/pick-rules')).pick_rules.filter((r) => !r.kinds.length || r.kinds.includes('movie'));
+			await loadRules();
 			if (!folders.length) folders = (await api.get<{ library_folders: LibraryFolder[] }>('/library-folders')).library_folders;
 			vDownloader = 0;
 			vCategory = '';
+			await tick(); // the routing fields are not there while a Version is being changed
 			await addRouting?.load();
 			const used = new Set(title.versions.map((v) => v.label.toLowerCase()));
 			const sv = secondVersion(rules, movieFolders, title.library_folder_id ?? 0);
@@ -73,13 +97,18 @@
 		dialog?.showModal();
 	}
 
-	async function add(e: SubmitEvent) {
+	async function save(e: SubmitEvent) {
 		e.preventDefault();
 		vError = editionError(vEdition);
 		if (vError) return;
 		vBusy = true;
+		const label = vLabel.trim();
+		const audio_languages = vAudio.split(/[,\s]+/).filter(Boolean);
 		try {
-			await api.post(keepFile ? `/titles/${title.id}/files/${keepFile}/keep-and-add` : `/titles/${title.id}/versions`, { label: vLabel.trim(), pick_rules_id: vRules, library_folder_id: vFolder, edition: vEdition.trim(), audio_languages: vAudio.split(/[,\s]+/).filter(Boolean), folder_name: vFolderName, downloader_id: vDownloader, category: vCategory });
+			if (editing) {
+				await api.put(`/titles/${title.id}/versions/${editing.id}`, { label, pick_rules_id: vRules, edition: vEdition.trim(), audio_languages });
+				toasts.push(t('shows.versions.saved', { label }), 'ok');
+			} else await api.post(keepFile ? `/titles/${title.id}/files/${keepFile}/keep-and-add` : `/titles/${title.id}/versions`, { label, pick_rules_id: vRules, library_folder_id: vFolder, edition: vEdition.trim(), audio_languages, folder_name: vFolderName, downloader_id: vDownloader, category: vCategory });
 			dialog?.close();
 			await onchange();
 		} catch (err) {
@@ -120,10 +149,7 @@
 	}
 
 	export async function remove(v: VersionView) {
-		// The server hands Main to the oldest Version holding a file, else the oldest.
-		const rest = title.versions.filter((o) => o.id !== v.id).sort((a, b) => a.id - b.id);
-		const next = v.main ? (rest.find((o) => { const f = slotOf(o)?.file; return f && f.State !== 'missing'; }) ?? rest[0]) : undefined;
-		const question = t('movies.versions.stopConfirm', { label: v.label }) + (next ? ` ${t('movies.versions.becomesMain', { next: next.label })}` : '');
+		const question = removeQuestion(t('movies.versions.stopConfirm', { label: v.label }), v, title.versions);
 		if (!(await ask(question, { yes: t('ui.ask.remove'), danger: true }))) return;
 		try {
 			if (await removeCopy(title.id, v)) await onchange();
@@ -203,9 +229,8 @@
 			remove: { label: t('movies.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => remove(v) },
 			routing: { label: t('movies.versions.downloads'), icon: 'download', onselect: () => void openRouting(v) }
 		};
-		const filledElsewhere = title.versions.some((o) => { const f = o.id !== v.id && slotOf(o)?.file; return !!f && f.State !== 'missing'; });
 		const stops = stopItems(title.id, v, { hasFiles: !!file && file.State !== 'missing' }, onchange);
-		const actions = [...copyActions(v, file, title.versions.length > 1, filledElsewhere).map((a) => items[a]), ...stops];
+		const actions = [...copyActions(v, file).map((a) => items[a]), ...stops];
 		// Before the destructive actions, which stay last.
 		const end = actions.findIndex((a) => 'destructive' in a && a.destructive);
 		actions.splice(end < 0 ? actions.length : end, 0, items.routing);
@@ -229,7 +254,7 @@
 		if (f?.ReleaseName) more.push([t('ui.versions.release'), f.ReleaseName]);
 		if (v.folder_path) more.push([t('ui.versions.fullFolder'), v.folder_path]);
 		const label = v.label.trim().toLowerCase() === t('movies.versions.main').toLowerCase();
-		return { id: v.id, name: v.label, mainTag: v.main && !label && title.versions.length > 1, mainSr: v.main ? t('movies.versions.mainSr') : undefined, chip: v.pick_rules_name, facts, more, menu: copyMenu(v, f) };
+		return { id: v.id, name: v.label, mainTag: v.main && !label && title.versions.length > 1, mainSr: v.main ? t('movies.versions.mainSr') : undefined, chip: v.pick_rules_name, facts, more, menu: copyMenu(v, f), onchange: () => void openEdit(v) };
 	}));
 </script>
 
@@ -240,14 +265,14 @@
 			<Button icon="plus" onclick={() => openAdd()}>{t('ui.versions.add')}</Button>
 		</div>
 	{/snippet}
-	<VersionRows id="movie-versions-list" rows={rows} menuLabel={(r) => t('movies.versions.actionsFor', { label: r.name })} />
+	<VersionRows id="movie-versions-list" rows={rows} changeLabel={(r) => t('shows.versions.changeThe', { label: r.name })} menuLabel={(r) => t('movies.versions.actionsFor', { label: r.name })} />
 </TitleSection>
 {/if}
 
 <dialog bind:this={dialog} aria-labelledby="movie-version-title" class="modal">
-	<form onsubmit={add}>
-		<h2 id="movie-version-title" class="h2">{keepFile ? t('mediafiles.copy.keepAdd') : t('movies.versions.addOf', { name: title.name })}</h2>
-		<p class="small muted">{t('movies.versions.addIntro')}</p>
+	<form onsubmit={save}>
+		<h2 id="movie-version-title" class="h2">{editing ? t('shows.versions.changeTitle', { label: editing.label }) : keepFile ? t('mediafiles.copy.keepAdd') : t('movies.versions.addOf', { name: title.name })}</h2>
+		{#if !editing}<p class="small muted">{t('movies.versions.addIntro')}</p>{/if}
 		<div class="field" style="margin-top: var(--s-5)">
 			<label for="mv-label">{t('movies.versions.name')}</label>
 			<input id="mv-label" class="input" bind:value={vLabel} maxlength="40" required />
@@ -262,17 +287,20 @@
 			<input id="mv-audio" class="input" bind:value={vAudio} placeholder={t('movies.versions.audioExample')} />
 			<span class="hint">{t('movies.versions.audioHint')}</span>
 		</div>
+		{#if !editing}
 		<div class="field">
 			<label for="mv-existing-folder">{t('movies.versions.existingFolder')}</label>
 			<input id="mv-existing-folder" class="input" bind:value={vFolderName} maxlength="200" />
 			<span class="hint">{t('movies.versions.existingFolderHint')}</span>
 		</div>
+		{/if}
 		<div class="field">
 			<label for="mv-rules">{t('movies.versions.rulesLabel')}</label>
 			<select id="mv-rules" class="input" bind:value={vRules}>
 				{#each rules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 			</select>
 		</div>
+		{#if !editing}
 		<div class="field">
 			<label for="mv-folder">{t('movies.versions.folderLabel')}</label>
 			<select id="mv-folder" class="input" bind:value={vFolder}>
@@ -280,10 +308,11 @@
 			</select>
 		</div>
 		<VersionRoutingFields bind:this={addRouting} id="mv-add" bind:downloader={vDownloader} bind:category={vCategory} />
+		{/if}
 		{#if vError}<p class="form-error" role="alert">{vError}</p>{/if}
 		<div class="row modal-actions">
 			<Button variant="plain" onclick={() => dialog?.close()}>{t('movies.versions.cancel')}</Button>
-			<Button variant="primary" type="submit" disabled={vBusy || !vLabel.trim()} busy={vBusy}>{keepFile ? t('mediafiles.copy.protectAdd') : t('movies.versions.addButton')}</Button>
+			<Button variant="primary" type="submit" disabled={vBusy || !vLabel.trim()} busy={vBusy}>{editing ? t('shows.versions.save') : keepFile ? t('mediafiles.copy.protectAdd') : t('movies.versions.addButton')}</Button>
 		</div>
 	</form>
 </dialog>

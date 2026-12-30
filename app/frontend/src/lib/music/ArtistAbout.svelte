@@ -117,13 +117,13 @@
 	.acard.minimal .disc { position: static; flex: none; box-shadow: none; }
 	.acard.minimal .a-foot { position: static; min-width: 0; }
 	.acard.minimal .a-bio { color: var(--text); text-shadow: none; }
-	.acard.minimal .a-more { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
+	.acard.minimal .a-more { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
 	.acard.minimal:hover .a-more { background: var(--line); }
-	:global(html[data-look='minimal'] .ui-sheet:has(.sheet[data-testid='artist-about-sheet'])) { --text: inherit; --text-muted: inherit; --surface-1: inherit; --surface-2: inherit; --line: inherit; --border: inherit; color-scheme: inherit; color: var(--text); background: var(--surface-1); box-shadow: var(--shadow-modal); }
+	:global(html[data-look='minimal'] .ui-sheet:has(.sheet[data-testid='artist-about-sheet'])) { --bg: inherit; --text: inherit; --text-muted: inherit; --surface-1: inherit; --surface-2: inherit; --line: inherit; --border: inherit; color-scheme: inherit; color: var(--text); background: var(--surface-1); box-shadow: var(--shadow-modal); }
 	:global(html[data-look='minimal']) .chips span { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 	:global(html[data-look='minimal']) .col-bio p { color: var(--text); }
 	@media (prefers-reduced-motion: reduce) { .acard:hover { translate: none; } .ab-frame { transition: opacity 1.2s; scale: 1; } }
-	:global(.ui-sheet:has(.sheet[data-testid='artist-about-sheet'])) { --w: 1040px; max-height: min(92dvh, 980px); --text: #fff; --text-muted: rgb(235 235 245 / .62); --surface-1: rgb(255 255 255 / 7%); --surface-2: rgb(255 255 255 / 12%); --line: rgb(255 255 255 / 10%); --border: rgb(255 255 255 / 10%); color-scheme: dark; color: #fff; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint-bg, #2a2c33) 85%, #fff 6%), color-mix(in srgb, var(--tint-bg, #1b1c20) 55%, #050506) 70%); box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 40px 120px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	:global(.ui-sheet:has(.sheet[data-testid='artist-about-sheet'])) { --w: 1040px; max-height: min(92dvh, 980px); --bg: color-mix(in srgb, var(--tint-bg, #1b1c20) 55%, #050506); --text: #fff; --text-muted: rgb(235 235 245 / .62); --surface-1: rgb(255 255 255 / 7%); --surface-2: rgb(255 255 255 / 12%); --line: rgb(255 255 255 / 10%); --border: rgb(255 255 255 / 10%); color-scheme: dark; color: #fff; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint-bg, #2a2c33) 85%, #fff 6%), color-mix(in srgb, var(--tint-bg, #1b1c20) 55%, #050506) 70%); box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 40px 120px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
 	.sheet { display: flex; flex-direction: column; gap: 24px; }
 	.chg { font-style: normal; }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -33,9 +33,14 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	m.keepEarlyMarks(dls)
 	useStore := m.storeOn()
 	finished := finishedRows(ctx, db)
 	if len(dls) == 0 {
+		m.diskSpace.mu.Lock()
+		m.diskSpace.notices = nil
+		m.diskSpace.observed = nil
+		m.diskSpace.mu.Unlock()
 		// Nothing active: finished torrents are checked only against a fresh
 		// snapshot, which costs no client call.
 		if useStore {
@@ -56,6 +61,7 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 		}
 		m.finishedFromSnapshots(ctx, db, rest)
 	}
+	observed := map[int64]Job{}
 	st := m.settings(ctx)
 	active := 0
 	var errs []error
@@ -184,11 +190,17 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 				}
 			}
 			if ok && j.State == StateFinished {
-				if full, err := e.Get(ctx, d.ExternalID); err == nil {
+				full, err := e.Get(ctx, d.ExternalID)
+				switch {
+				case m.listWaits(dr, d.ID, err):
+					// Done but not taken yet, as while a client still moves the files. If
+					// it is removed now, the look on disk finds it.
+					j.State, j.Progress = StateQueued, 1
+				case err == nil:
 					j = full
 				}
-				if len(j.Files) == 0 {
-					j.SavePath, j.Files = readFinished(j, dr.PathMap, mapLocal(m.SavePath, dr.PathMap))
+				if j.State == StateFinished && len(j.Files) == 0 {
+					j = m.finishedFiles(j, d.FilesSeen, dr)
 				}
 			} else if ok && dr.Protocol == "torrent" && len(d.FilesSeen) == 0 && j.State != StateFailed && st.failDangerous {
 				// Read the file list once, as soon as the torrent has it, so a fake fails
@@ -199,6 +211,9 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 			}
 			if ok && j.State == StateDownloading {
 				m.packEarly(ctx, dr, &d, e, dst)
+			}
+			if ok {
+				observed[d.ID] = j
 			}
 			if m.applyPaused(ctx, dr, d, j, ok, dst, restarted, pause) {
 				active++
@@ -212,6 +227,7 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 			m.checkFinished(ctx, e, dr, rows, have, v, fromStore, readAt)
 		}
 	}
+	m.balanceSpace(ctx, observed)
 	return active, errors.Join(errs...)
 }
 
@@ -227,6 +243,14 @@ func (m *Manager) Interval(active int) time.Duration {
 		return m.Idle
 	}
 	return 30 * time.Second
+}
+
+// healthEvery is how long to wait between two checks of every Downloader.
+func (m *Manager) healthEvery() time.Duration {
+	if m.HealthEvery > 0 {
+		return m.HealthEvery
+	}
+	return time.Minute
 }
 
 // Poke makes the sync loop run now.
@@ -253,10 +277,7 @@ func (m *Manager) Run(ctx context.Context) {
 	}
 	w := m.wake
 	m.mu.Unlock()
-	every := m.HealthEvery
-	if every <= 0 {
-		every = time.Minute
-	}
+	every := m.healthEvery()
 	var changed <-chan struct{}
 	if m.Sync != nil {
 		changed = m.Sync.Changed()
@@ -379,11 +400,11 @@ func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domai
 		next.CleanedAt = &now
 	case !found:
 		m.seen(d.ID)
-		// Removed in the Downloader itself: the row leaves the Downloads list
+		// Removed in the Downloader itself, or never there: the row leaves the Downloads list
 		// (only History keeps it), and cleaned_at starts the same short wait as a
 		// removal in HolyArrs before a job re-added by hand shows as an outside row.
 		next.State = "vanished"
-		next.StateReason = strPtr(VanishedReason(dr.Name))
+		next.StateReason = strPtr(m.goneReason(ctx, dr, d))
 		next.CleanedAt = &now
 	case st.failDangerous && j.State != StateFailed && len(fakeFiles(j.Files, dr.Protocol)) > 0:
 		// Known as soon as the Downloader lists the files, so a fake is not downloaded
@@ -478,6 +499,8 @@ func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domai
 			for i, f := range j.Files {
 				next.FilesSeen[i] = domain.SeenFile{Name: f.Name, Size: f.Size, Progress: f.Progress, Priority: f.Priority}
 			}
+		} else if j.State == StateFinished && dr.Protocol == "torrent" && !hasPriority(d.FilesSeen) {
+			next.FilesSeen = asDone(d.FilesSeen)
 		}
 	}
 	if !isActive(next.State) {
@@ -626,6 +649,10 @@ func (m *Manager) stateMoved(ctx context.Context, d *domain.Download) {
 		m.OnFinished(ctx, d.ID)
 	}
 }
+
+// IsActive reports whether a download in this state is still with its
+// client, so it can be failed or removed.
+func IsActive(state string) bool { return isActive(state) }
 
 func isActive(state string) bool {
 	switch state {

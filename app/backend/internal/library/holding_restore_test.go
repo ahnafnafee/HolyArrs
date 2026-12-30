@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,6 +21,13 @@ import (
 func TestRestoreHeldBringsTheMovieBack(t *testing.T) {
 	svc, s, lf, id, fs := deleteWorld(t)
 	ctx := context.Background()
+	oldCreated := "2025-01-01T00:00:00Z"
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET created_at = ? WHERE id = ?", oldCreated, id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := svc.Remove(ctx, id, RemoveChoice{DeleteFiles: true}, true, domain.System); err != nil {
 		t.Fatal(err)
 	}
@@ -53,6 +61,13 @@ func TestRestoreHeldBringsTheMovieBack(t *testing.T) {
 	_ = database.Get(ctx, s.Read(), "titles", id, &ti)
 	if ti.State != "active" {
 		t.Fatalf("title %s", ti.State)
+	}
+	// It does not look newly added (#3010).
+	if got := database.FormatTime(ti.CreatedAt); !strings.HasPrefix(got, "2025-01-01T") {
+		t.Fatalf("created_at = %v, want %v", got, oldCreated)
+	}
+	if keep, err := mediafiles.TitleKeep(ctx, s.Read(), id); err != nil || keep || res[0].Kept {
+		t.Fatalf("keep %v %v %+v: only a delete HolyArrs made on its own sets it", keep, err, res[0])
 	}
 	if sl := slotsOf(t, s, id); sl[0].State != mediafiles.SlotInLibrary {
 		t.Fatalf("slot %s", sl[0].State)
@@ -251,6 +266,130 @@ func TestRestoreReplacedSwapAndKeepBoth(t *testing.T) {
 	res, _, err = svc.RestoreHeld(ctx, []int64{newer.ID}, RestoreBoth, domain.System)
 	if err != nil || res[0].Result != "restored" || !strings.Contains(res[0].Path, " (2)") || !onDisk(lf, res[0].Path) || !onDisk(lf, newer.RelativePath) {
 		t.Fatalf("both %+v %v", res, err)
+	}
+}
+
+// An old single comes back for its own episode only, although the double that
+// replaced it fills two: the double stays for the other one, and leaves only
+// when the single needs its very name.
+func TestRestoreSwapLeavesTheOtherEpisodeItsCopy(t *testing.T) {
+	for what, sameName := range map[string]bool{"other name": false, "same name": true} {
+		for _, state := range []mediafiles.SlotState{mediafiles.SlotInLibrary, mediafiles.SlotDownloading} {
+			t.Run(what+", "+string(state), func(t *testing.T) {
+				svc, s, lf, id, fs := deleteWorld(t)
+				ctx := context.Background()
+				single, double := fs[1], fs[0]
+				from := single.RelativePath
+				if sameName {
+					from = double.RelativePath
+				}
+				held := importer.HoldingDir + "/" + svc.now().Format("2006-01-02") + "/" + from + ".1"
+				heldAt := filepath.Join(lf.Path, filepath.FromSlash(held))
+				if err := os.MkdirAll(filepath.Dir(heldAt), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Rename(filepath.Join(lf.Path, filepath.FromSlash(single.RelativePath)), heldAt); err != nil {
+					t.Fatal(err)
+				}
+				first := slotsOf(t, s, id)[0].ID
+				var second int64
+				if err := s.Write(ctx, func(tx *sql.Tx) error {
+					r, err := tx.Exec(`INSERT INTO items (title_id, kind, numbers, source_ids, created_at, created_by, updated_at, updated_by)
+						SELECT title_id, kind, numbers, source_ids, created_at, created_by, updated_at, updated_by FROM items WHERE title_id = ? LIMIT 1`, id)
+					if err != nil {
+						return err
+					}
+					item, _ := r.LastInsertId()
+					if r, err = tx.Exec(`INSERT INTO slots (item_id, version_id, state, file_id, created_at, created_by, updated_at, updated_by)
+						SELECT ?, version_id, ?, ?, created_at, created_by, updated_at, updated_by FROM slots WHERE id = ?`, item, state, double.ID, first); err != nil {
+						return err
+					}
+					second, _ = r.LastInsertId()
+					for _, q := range []struct {
+						sql  string
+						args []any
+					}{
+						{"UPDATE slots SET state = 'in_library', file_id = ? WHERE id = ?", []any{double.ID, first}},
+						{"UPDATE files SET state = 'replaced', relative_path = ?, slot_ids = json_array(?) WHERE id = ?", []any{held, first, single.ID}},
+						{"UPDATE files SET slot_ids = json_array(?, ?) WHERE id = ?", []any{first, second, double.ID}},
+					} {
+						if _, err := tx.Exec(q.sql, q.args...); err != nil {
+							return err
+						}
+					}
+					return nil
+				}); err != nil {
+					t.Fatal(err)
+				}
+				_ = s.AddEvent(ctx, &database.Event{Kind: "file_replaced", Data: map[string]any{"old_file_id": single.ID, "new_file_id": double.ID, "from": from}})
+				res, _, err := svc.RestoreHeld(ctx, []int64{single.ID}, RestoreSwap, domain.System)
+				if err != nil || res[0].Result != "restored" || !onDisk(lf, from) {
+					t.Fatalf("swap %+v %v", res, err)
+				}
+				var a, b mediafiles.Slot
+				if err := database.Get(ctx, s.Read(), "slots", first, &a); err != nil {
+					t.Fatal(err)
+				}
+				if err := database.Get(ctx, s.Read(), "slots", second, &b); err != nil {
+					t.Fatal(err)
+				}
+				if a.FileID == nil || *a.FileID != single.ID || a.State != mediafiles.SlotInLibrary {
+					t.Errorf("the restored episode: %+v", a)
+				}
+				f := fileRow(t, s, double.ID)
+				if sameName {
+					want := state
+					if state == mediafiles.SlotInLibrary {
+						want = mediafiles.SlotWanted
+					}
+					if b.FileID != nil || b.State != want || f.State != "replaced" || !onDisk(lf, f.RelativePath) {
+						t.Errorf("the other episode is %s with file %v, want %s with none; the double is %s", b.State, b.FileID, want, f.State)
+					}
+					return
+				}
+				if b.FileID == nil || *b.FileID != double.ID || b.State != state {
+					t.Errorf("the other episode is %s with file %v, want %s with file %d", b.State, b.FileID, state, double.ID)
+				}
+				if f.State != "present" || f.RelativePath != double.RelativePath || !onDisk(lf, f.RelativePath) || !slices.Equal(f.SlotIDs, []int64{second}) {
+					t.Errorf("the double is %+v, want it in place for the other episode alone", f)
+				}
+			})
+		}
+	}
+}
+
+// An old copy whose own Slot is gone, since its episode left the show and came
+// back, still takes over from the newer copy.
+func TestRestoreSwapWithASlotThatIsGone(t *testing.T) {
+	svc, s, lf, id, fs := deleteWorld(t)
+	ctx := context.Background()
+	old, newer := fs[1], fs[0]
+	held := importer.HoldingDir + "/" + svc.now().Format("2006-01-02") + "/" + old.RelativePath
+	if err := os.MkdirAll(filepath.Dir(filepath.Join(lf.Path, filepath.FromSlash(held))), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(lf.Path, filepath.FromSlash(old.RelativePath)), filepath.Join(lf.Path, filepath.FromSlash(held))); err != nil {
+		t.Fatal(err)
+	}
+	slot := slotsOf(t, s, id)[0].ID
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec("UPDATE files SET state = 'replaced', relative_path = ?, slot_ids = json_array(?) WHERE id = ?", held, slot+1000, old.ID); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE slots SET state = 'in_library', file_id = ? WHERE id = ?", newer.ID, slot)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.AddEvent(ctx, &database.Event{Kind: "file_replaced", Data: map[string]any{"old_file_id": old.ID, "new_file_id": newer.ID, "from": old.RelativePath}})
+	if res, _, err := svc.RestoreHeld(ctx, []int64{old.ID}, RestoreSwap, domain.System); err != nil || res[0].Result != "restored" {
+		t.Fatalf("swap %+v %v", res, err)
+	}
+	if sl := slotsOf(t, s, id)[0]; sl.FileID == nil || *sl.FileID != old.ID || sl.State != mediafiles.SlotInLibrary {
+		t.Errorf("the Slot is %+v, want it on the restored copy", sl)
+	}
+	if f := fileRow(t, s, newer.ID); f.State != "replaced" {
+		t.Errorf("the newer copy is %s, want replaced", f.State)
 	}
 }
 

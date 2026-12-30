@@ -12,7 +12,7 @@ import (
 
 // artwork serves a stored Library picture (discover.LibraryArtwork).
 func (a *handlers) artwork(w http.ResponseWriter, r *http.Request) {
-	discover.LibraryArtwork(w, r, a.s.Library.Artwork)
+	discover.LibraryArtwork(w, r, a.s.Library, &a.artMisses)
 }
 
 // tmdbArtwork serves a TMDB picture through the artwork cache (discover.TMDBArtwork).
@@ -73,7 +73,7 @@ func (a *handlers) downloadPaths(r *http.Request) []string {
 // titleHandlers build the title routes on this API's services and glue.
 func (a *handlers) titleHandlers() *discover.TitleHandlers {
 	return &discover.TitleHandlers{Store: a.s.Store, Library: a.s.Library, Metadata: a.s.Metadata, Queue: a.s.Queue, Asks: a.s.Asks,
-		Live: a.s.Live != nil, Actor: actor, Person: a.person, Fail: library.WriteError, ShowError: showError,
+		Live: a.s.Live != nil, Actor: actor, Person: a.person, Fail: library.WriteError, ShowError: showError, MusicError: musicError,
 		KindDefaultsFor: a.kindDefaultsFor, TitleID: a.titleID, TitleView: a.titleView, PublishTitleView: a.tv().PublishView,
 		KidMax: a.kidMax, KidLimited: a.disc.KidLimited, KidMovies: a.kidMovies, OpenAsk: a.openAsk, OpenMovieAsk: a.openMovieAsk, CardArt: a.explore.Cards.Lookup}
 }

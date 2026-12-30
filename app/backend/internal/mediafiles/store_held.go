@@ -9,10 +9,11 @@ import (
 )
 
 // UnprotectedHeld returns the Library folder and path of a File that is no
-// longer in the Library and carries no protection.
+// longer in the Library and carries no protection. A stuck hold is not one:
+// it is often the only copy.
 func UnprotectedHeld(ctx context.Context, db *sql.DB, fileID int64) (root, rel string, err error) {
 	err = db.QueryRowContext(ctx, `SELECT lf.path, f.relative_path FROM files f JOIN versions v ON v.id = f.version_id
-		JOIN library_folders lf ON lf.id = v.library_folder_id WHERE f.id = ? AND f.state IN ('gone', 'replaced') AND f.protected = 0`, fileID).Scan(&root, &rel)
+		JOIN library_folders lf ON lf.id = v.library_folder_id WHERE f.id = ? AND f.state IN ('gone', 'replaced') AND f.protected = 0 AND f.hold_unresolved = 0`, fileID).Scan(&root, &rel)
 	return root, rel, err
 }
 

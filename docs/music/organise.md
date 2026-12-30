@@ -31,9 +31,11 @@ With **Use music file tags to match artists and tracks** turned on in **Settings
 
 Various Artists compilations and files without IDs don't count. When the files disagree, or the ID they agree on is one MusicBrainz no longer knows, the folder name decides as before; for a duet album the artist whose name fits the folder is picked. If the server that HolyArrs gets details from is down, scan again later. Tags are only read, never changed.
 
-Album folders named "Album (Year)", "Year - Album" and "Artist - Album (Year)" all match. HolyArrs picks the pressing whose track count matches your files. If that is not the usual pressing, the album's History says so.
+Album folders named "Album (Year)", "Year - Album" and "Artist - Album (Year)" all match. HolyArrs picks the pressing whose track count matches your files. If that is not the usual pressing, the album's History says so. Adopting never moves or deletes a file: one that the picked pressing has no track for stays where it is and is listed as left alone. Choose a pressing that has the track, and the next scan links it.
 
-Choosing another edition on the album page removes tracks absent from that edition. Their imported or adopted audio files move to the holding folder, where the normal retention period applies. Protected files, look-only folders, files HolyArrs only found, and files shared with tracks that stay retain the usual deletion safeguards. Automatic metadata refreshes keep file-backed tracks instead of deleting their files.
+When an album changes to another edition, each file follows its track: by the MusicBrainz IDs, then by title, then by track number. A title that is there more than once stays at its number, or else goes to the track closest in length. The number alone does not count when the lengths differ by more than 10 seconds: that is another song. A file whose title the new edition writes differently can end up without a track, and the song counts as missing, so it may be downloaded again, until you match the file by hand.
+
+Choosing another edition on the album page removes tracks absent from that edition. Their imported or adopted audio files move to the holding folder, where the normal retention period applies. When a track's title or length has no place on the new edition but its number has, the file stays where it is and is listed with the artist's unmatched files. Protected files, look-only folders, files HolyArrs only found, and files shared with tracks that stay retain the usual deletion safeguards. Automatic metadata refreshes keep file-backed tracks instead of deleting their files. So does approving a request for another edition.
 
 ## Change how tracks are named
 
@@ -57,6 +59,18 @@ If **Rename files when they are imported** is off, the album folder still follow
 
 The rename does exactly what the preview showed. If a pattern or file changed in between, nothing is renamed and you see a new preview. Only files HolyArrs imported or adopted are renamed.
 
+## Change the match
+
+Use this when an artist in the Library is another artist with the same name.
+
+1. Open the artist, press **...** and choose **Change match**.
+2. HolyArrs looks the name up at once. If the right artist is not listed, type the name or the MusicBrainz id, such as `mbid:<id>`, and press **Look up**.
+3. Press **Use this** next to the right artist.
+
+You should see the right artist's albums. HolyArrs then reads their tracks and places your files on them by their tags and names, which takes a few minutes for an artist with many albums. No file moves on disk. Files that fit no track, and protected files, show under **Unmatched files**.
+
+**Keep up to date**, the Pick rules, the album kinds and the tags stay. Choices made on the wrong artist's albums go with those albums. HolyArrs refuses the change while a search, download or import for the artist is under way, and when the right artist is already in the Library. It also waits for a download that needs your decision.
+
 ## Delete an artist, an album or a track
 
 1. Press **Delete** on the artist page, **Delete album** on the album page, or the bin button on a track's line.
@@ -65,7 +79,7 @@ The rename does exactly what the preview showed. If a pattern or file changed in
 
 | Choice | What happens |
 |---|---|
-| Default | Files stay on disk. A deleted artist leaves the Library. A deleted album or track stays on its page with **Keep up to date** off. Turn it back on to get it back. |
+| Default | Files stay on disk. A deleted artist leaves the Library. Added again, it gets its old folder back if the name still fits and no other artist uses it. A deleted album or track stays on its page with **Keep up to date** off. Turn it back on to get it back. |
 | **Also delete its files** (whole artist) or **Also delete their files** (an album or track) | Files HolyArrs imported or adopted move to the holding folder inside their Library folder. Files HolyArrs only found are never touched. |
 | **Add it to the Never-add list** | Shown when you delete a whole artist. Outside lists can never add it again. You still can. |
 
@@ -93,6 +107,9 @@ When files are imported, renamed or deleted, your media servers rescan that albu
 **Cause:** a drive or network share is not mounted. The scan says so when HolyArrs already knows files there.
 **Fix:** mount it and scan again.
 
+**Symptom:** an artist in the Library is another artist with the same name.
+**Fix:** [change the match](#change-the-match).
+
 **Symptom:** an album folder is left alone.
 **Cause:** its name matched no album of the artist, or it is an album kind you leave out, such as a single or a live album.
 **Fix:** rename the folder to "Album (Year)" and scan again, or use **Look up**. You can also open the artist, press the folder button on the album and pick the folder: HolyArrs shows the track each file would take, and links them only when you confirm.
@@ -111,7 +128,7 @@ When files are imported, renamed or deleted, your media servers rescan that albu
 
 Once a day HolyArrs checks the Library on disk:
 
-- A track file that disappeared is marked missing. History names the artist, album and track.
+- A track file that disappeared is marked missing. History names the artist, album and track. By default its track is then wanted again; **Deleted tracks** under **Settings > Naming** changes that. Tracks already marked missing before you pick **Look for them again** stay as they are until you press the button of the same name in [Check files against disk](../library/folders.md).
 - A file that comes back is marked present again.
 - A new audio file in an artist's folder is noted as found. It never fills a track by itself, and is never renamed, moved or deleted.
 - If a whole Library folder is gone, or all its files vanish at once, HolyArrs warns you and marks nothing missing.

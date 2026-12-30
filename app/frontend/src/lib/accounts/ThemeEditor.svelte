@@ -112,6 +112,9 @@
 			c.id = `${slug}-${Math.random().toString(36).slice(2, 8)}`;
 			c.name = `${c.name} 2`.slice(0, SCHEMA.nameMax);
 			c.author = '';
+			// The copy is yours: the first maker's links stay behind.
+			delete c.github;
+			delete c.contact;
 		}
 		return c;
 	}

@@ -161,11 +161,15 @@ func theLast(n string) string {
 
 // fit renders pat and, when the name is longer than n bytes, shortens the
 // value of key (the album or track name) so the rest (the year, the track
-// number) stays whole; capName cuts what is still too long.
+// number) stays whole; capName cuts what is still too long. The year inside
+// {sort_title_year} stays too.
 func fit(s NamingSettings, pat string, vals map[string]string, key string, n int) string {
-	out := renderVals(s, pat, vals)
-	for i := 0; len(out) > n && i < 6 && vals[key] != ""; i++ {
-		v := vals[key]
+	out, year := renderVals(s, pat, vals), ""
+	if key == "sort_title_year" {
+		year = reTitleOwnYear.FindString(vals[key])
+	}
+	for i := 0; len(out) > n && i < 20 && vals[key] != ""; i++ {
+		v := strings.TrimSuffix(vals[key], year)
 		keep := len(v) - (len(out) - n)
 		if keep <= 0 {
 			vals[key] = ""
@@ -173,7 +177,7 @@ func fit(s NamingSettings, pat string, vals map[string]string, key string, n int
 			for keep > 0 && !utf8.RuneStart(v[keep]) {
 				keep--
 			}
-			vals[key] = strings.TrimRight(v[:keep], " .-_")
+			vals[key] = strings.TrimRight(v[:keep], " .-_") + year
 		}
 		out = renderVals(s, pat, vals)
 	}

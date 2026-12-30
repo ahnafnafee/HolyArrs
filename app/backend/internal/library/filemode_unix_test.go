@@ -27,9 +27,11 @@ func TestMovedMediaFoldersFollowTheUmask(t *testing.T) {
 			if err := os.WriteFile(from, []byte("movie"), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			// Another disk: the link fails and the file is copied.
+			// Another disk: the link and rename fail and the file is copied.
+			pl, pr := linkFile, renameFile
 			linkFile = func(string, string) error { return &os.LinkError{Op: "link", Err: syscall.EXDEV} }
-			t.Cleanup(func() { linkFile = os.Link })
+			renameFile = func(string, string) error { return &os.LinkError{Op: "rename", Err: syscall.EXDEV} }
+			t.Cleanup(func() { linkFile, renameFile = pl, pr })
 			to := filepath.Join(root, "Movies", "Dune (2021)", "movie.mkv")
 			if err := moveFileDistinct(from, to); err != nil {
 				t.Fatal(err)

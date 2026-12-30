@@ -172,15 +172,14 @@ func mediaFileOf(side string, f mediafiles.File, root, folder string) *mediaFile
 	if f.ReleaseName != nil {
 		mf.SceneName = *f.ReleaseName
 	}
-	if f.Group != nil {
-		mf.ReleaseGroup = *f.Group
-	}
-	mf.MediaInfo = mediaInfoOf(f)
+	mf.ReleaseGroup = f.ReleaseGroup()
+	f.Quality.Resolution = mediafiles.ResolutionClass(f.Quality.Resolution) // the old apps have no 1440p, and Seerr takes a width over 2000 for 4K
 	name := qualityName(f.Quality.Source, f.Quality.Resolution)
 	mf.Quality = fullQuality(side, name, f.Quality.Resolution)
+	mf.MediaInfo = mediaInfoOf(f)
 	if side == "radarr" {
 		mf.Edition, mf.OriginalFilePath = ptr(""), ptr("")
-		if e, _ := f.MediaInfo["edition"].(string); e != "" {
+		if e := mediafiles.EditionOf(f.RelativePath, f.MediaInfo); e != "" {
 			mf.Edition = &e
 		}
 		if f.ReleaseName != nil {
@@ -207,11 +206,14 @@ func mediaInfoOf(f mediafiles.File) map[string]any {
 		}
 		return 0
 	}
-	info := map[string]any{"audioBitrate": 0, "audioChannels": num("audio_channels"), "audioCodec": f.Quality.Audio, "audioLanguages": "",
+	// Both come from the main audio track, as the file name does; channels
+	// are stored as words such as "5.1".
+	channels, _ := strconv.ParseFloat(str("audio_channels"), 64)
+	info := map[string]any{"audioBitrate": 0, "audioChannels": channels, "audioCodec": str("audio_codec"), "audioLanguages": "",
 		"audioStreamCount": 0, "videoBitDepth": 0, "videoBitrate": 0, "videoCodec": f.Quality.Codec, "videoFps": 0, "videoDynamicRange": "",
 		"videoDynamicRangeType": "", "resolution": "", "runTime": "", "scanType": "", "subtitles": ""}
 	if info["audioCodec"] == "" {
-		info["audioCodec"] = str("audio_codec")
+		info["audioCodec"] = f.Quality.Audio
 	}
 	if info["videoCodec"] == "" {
 		info["videoCodec"] = str("video_codec")
@@ -297,7 +299,7 @@ func (h *handler) loadMovies(ctx context.Context, lookup bool, where string, arg
 	if err != nil {
 		return nil, err
 	}
-	fs, err := library.MovieMainFiles(ctx, db, ids)
+	fs, err := library.MovieFileRecords(ctx, db, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -339,9 +341,11 @@ func (h *handler) loadMovies(ctx context.Context, lookup bool, where string, arg
 		if f, ok := fileOf[v.ID]; ok {
 			m.MovieFileID, m.MovieFile = f.ID, mediaFileOf(h.side, f, lf.Path, v.FolderName)
 			m.MovieFile.MovieID = t.ID
+		}
+		if f, ok := fileOf[v.ID]; ok && f.State == "present" {
 			st.MovieFileCount, st.SizeOnDisk = 1, f.Size
-			if f.Group != nil {
-				st.ReleaseGroups = []string{*f.Group}
+			if g := f.ReleaseGroup(); g != "" {
+				st.ReleaseGroups = []string{g}
 			}
 			if q, ok := m.MovieFile.Quality["quality"].(wireQuality); ok {
 				st.MovieFileQualities = []map[string]any{{"id": q.ID, "name": q.Name, "source": q.Source, "resolution": q.Resolution, "modifier": q.Modifier}}

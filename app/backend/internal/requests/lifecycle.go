@@ -189,23 +189,25 @@ func (s *Service) CheckReady(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	as := []domain.Ask{}
-	own, err := ownCopyLines(ctx, s.Store.Read(), "movie")
-	if err != nil {
-		return 0, err
-	}
-	for _, a := range found {
-		vid, err := copyFor(ctx, s.Store.Read(), *a.TitleID, askTarget(a), own)
+	if len(found) > 0 {
+		own, err := ownCopyLines(ctx, s.Store.Read(), "movie")
 		if err != nil {
 			return 0, err
 		}
-		var n int
-		if vid != 0 {
-			if err := s.Store.Read().QueryRowContext(ctx, copyReadySQL, vid).Scan(&n); err != nil {
+		for _, a := range found {
+			vid, err := copyFor(ctx, s.Store.Read(), *a.TitleID, askTarget(a), own)
+			if err != nil {
 				return 0, err
 			}
-		}
-		if n > 0 {
-			as = append(as, a)
+			var n int
+			if vid != 0 {
+				if err := s.Store.Read().QueryRowContext(ctx, copyReadySQL, vid).Scan(&n); err != nil {
+					return 0, err
+				}
+			}
+			if n > 0 {
+				as = append(as, a)
+			}
 		}
 	}
 	if err := s.applySongPicks(ctx); err != nil {
@@ -256,10 +258,9 @@ func (s *Service) CheckReady(ctx context.Context) (int, error) {
 	return n, nil
 }
 
-// Wait waits for Alerts still being sent (tests and shutdown).
+// Wait waits for Alerts still being sent (tests and shutdown). It must not hold
+// sendMu: work it waits for may still have an alert to send.
 func (s *Service) Wait() {
-	s.sendMu.Lock()
-	defer s.sendMu.Unlock()
 	s.sending.Wait()
 }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Side sheet for one season: files on disk, rename preview and history.
 	import { seasonName } from './labels.ts';
+	import SeasonNamesRow from './SeasonNamesRow.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -9,6 +10,7 @@
 	import { api, message } from '#lib/core/api.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { ago, bytes } from '#lib/core/format.ts';
+	import type { SeasonName } from '#lib/core/types.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 	let {
@@ -19,7 +21,9 @@
 		episodes,
 		onchange,
 		ondelete,
-		packWindow = 0
+		packWindow = 0,
+		names,
+		onnames
 	}: {
 		open?: boolean;
 		mode?: 'files' | 'rename' | 'history';
@@ -30,6 +34,9 @@
 		ondelete?: () => void;
 		// Episodes ahead this show takes from a season pack; 0 is the whole season.
 		packWindow?: number;
+		// Other names releases give the season; not given hides the row.
+		names?: SeasonName[];
+		onnames?: () => Promise<void> | void;
 	} = $props();
 
 	let events = $state<{ ID: number; At?: string; Kind?: string; Summary?: string }[]>([]);
@@ -115,6 +122,7 @@
 					</li>
 				{:else}<li class="st-empty muted">{t('shows.tools.noFiles')}</li>{/each}
 			</ul>
+			{#if names && season > 0}{#key `${titleId}:${season}`}<SeasonNamesRow {titleId} {season} {names} onsaved={onnames} />{/key}{/if}
 		{:else if mode === 'rename'}
 			{#key season}<RenamePreview {titleId} {season} onDone={() => onchange?.()} />{/key}
 		{:else}
@@ -154,6 +162,6 @@
 	.st-main b { font: 600 13px/1.3 var(--font-mono, ui-monospace, monospace); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.st-main small { color: var(--text-muted); font: 500 12.5px/1.2 var(--font-ui); }
 	.st-langs { display: flex; gap: 4px; }
-	.st-langs span { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(99px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 700 10.5px/1 var(--font-ui); }
+	.st-langs span { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.st-tl li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font: 500 14px/1.35 var(--font-ui); }
 </style>

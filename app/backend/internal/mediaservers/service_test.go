@@ -162,7 +162,7 @@ func TestPlexPathScopedRefresh(t *testing.T) {
 	l.Watch(ctx)
 	w.emit(t, "import_done", nil)
 	w.emit(t, domain.EventRenamed, nil) // the same folder: one call
-	waitPending(t, l, w.folder(), Modified)
+	waitPending(t, l, w.folder(), importedToo)
 	l.Flush(ctx)
 	cs := calls()
 	if len(cs) != 2 || cs[0].path != "/library/sections" || cs[1].path != "/library/sections/1/refresh" || cs[1].token != tok {

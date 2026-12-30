@@ -56,7 +56,7 @@ func TestNoLanguageCopyChoice(t *testing.T) {
 		{"The Odyssey 2026 WEB-DL 1080p Ukr Eng", nil, true},
 	} {
 		p := releasename.Parse(c.name, releasename.Hints{NoLanguage: c.none})
-		v := audioChoiceVerdict(need, "en", p, mediafiles.Verdict{Passed: true, Outcome: "chosen"})
+		v := audioChoiceVerdict(need, "en", p, mediafiles.Verdict{Passed: true, Outcome: "chosen"}, false)
 		if v.Passed != c.pass {
 			t.Errorf("%s with %v: passed %v, want %v (%v)", c.name, c.none, v.Passed, c.pass, v.Reasons)
 		}

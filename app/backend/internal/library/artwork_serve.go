@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -16,11 +15,9 @@ import (
 // picture from a stable address (one that may change in place) is kept a
 // day and then revalidated with an ETag that follows the file.
 func ServeArtwork(w http.ResponseWriter, r *http.Request, name, p string) {
-	if StableFile(p) {
-		if st, err := os.Stat(p); err == nil {
-			ServeArtworkCached(w, r, strings.TrimSuffix(name, filepath.Ext(name))+"-"+strconv.FormatInt(st.ModTime().Unix(), 36)+filepath.Ext(name), p, "private, max-age=86400")
-			return
-		}
+	if tag := StableTag(p); tag != "" {
+		ServeArtworkCached(w, r, strings.TrimSuffix(name, filepath.Ext(name))+"-"+tag+filepath.Ext(name), p, "private, max-age=86400")
+		return
 	}
 	ServeArtworkCached(w, r, name, p, "private, max-age=31536000, immutable")
 }

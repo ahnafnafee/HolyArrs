@@ -71,8 +71,8 @@
 	:global([dir='rtl']) .vrow:not([open]) .cv { transform: scaleX(-1); }
 	:global([dir='rtl']) .vrow[open] .cv { transform: rotate(90deg); }
 	.nm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; margin-inline-end: auto; font: 600 15px/1.2 var(--font-ui); overflow-wrap: anywhere; }
-	.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); color: var(--text-muted); font: 700 11px/1 var(--font-ui); }
-	.chip-rules { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); }
+	.tag { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); color: var(--text-muted); height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
+	.chip-rules { display: inline-block; box-sizing: border-box; flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); height: var(--pill-h); padding: var(--pill-pad); border-radius: var(--pill-r); font: var(--pill-font); line-height: var(--pill-h); }
 	/* The open row lists the rules below, so the chip steps aside. */
 	.vrow[open] .chip-rules { display: none; }
 	.body { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 14px 42px; }

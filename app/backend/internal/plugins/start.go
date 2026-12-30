@@ -27,7 +27,8 @@ type StartInput struct {
 }
 
 // CheckStart re-hashes the program on disk and checks it against state and
-// the current signed lists. Any mismatch disables the plugin with the reason.
+// the current signed lists. A changed program or a blocklist entry disables
+// the plugin with the reason; leaving the plugin list does not.
 func (s *Store) CheckStart(id string, in StartInput) (*Installed, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -184,16 +185,9 @@ func (s *Store) verifyStart(st *State, p *Installed, in StartInput) ([]byte, err
 			return nil, fmt.Errorf("%w: %s %s", ErrBlocked, p.ID, p.Version)
 		}
 	}
-	onList := false
-	for _, e := range list.Entries {
-		if e.ID == p.ID && e.Version == p.Version && e.SHA256 == p.SHA256 {
-			onList = true
-			break
-		}
-	}
-	if !onList {
-		return nil, fmt.Errorf("%w: %s %s", ErrNotOnList, p.ID, p.Version)
-	}
+	// A plugin that has left the list keeps running: install checked it
+	// against the list, and the hash above still ties it to that install.
+	// Only the blocklist or changed files stop it.
 	if p.Test {
 		st.TestCounter = list.Counter
 	} else {

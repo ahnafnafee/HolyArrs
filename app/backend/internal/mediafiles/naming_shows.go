@@ -112,11 +112,12 @@ var EpisodeNamer func(tmdbID string, season int, lang string) map[int]string
 // language, where it has them. Only aired order: the other orders number
 // episodes differently than TMDB's seasons.
 func episodesInLanguage(s NamingSettings, f EpisodeFacts) EpisodeFacts {
-	if s.TitleLanguage == "" || s.TitleLanguage == "en" || f.TMDB == "" || EpisodeNamer == nil ||
+	id := TrustedTMDB("show", f.TMDB, f.TVDB, f.TVmaze)
+	if s.TitleLanguage == "" || s.TitleLanguage == "en" || id == "" || EpisodeNamer == nil ||
 		(f.Order != OrderAired && f.Order != "") || len(f.Titles) == 0 {
 		return f
 	}
-	names := EpisodeNamer(f.TMDB, f.Season, s.TitleLanguage)
+	names := EpisodeNamer(id, f.Season, s.TitleLanguage)
 	if len(names) == 0 {
 		return f
 	}
@@ -181,12 +182,17 @@ func SeasonFolder(s NamingSettings, show NameFacts, season int) string {
 	show = NameFacts{Title: show.Title, Year: show.Year, TMDB: show.TMDB, TVDB: show.TVDB, IMDB: show.IMDB, lang: show.lang}
 	vals := values(show)
 	vals["season"], vals["season_padded"] = fmt.Sprint(season), fmt.Sprintf("%02d", season)
+	// A season folder is found again by its name: the show name in it stays as it was.
+	vals[keyOldWords] = "1"
 	// A long show name is shortened, never the season number after it.
 	long := "title"
-	for _, w := range []string{"sort_title", "title_year"} {
+	for _, w := range []string{"sort_title", "title_year", "sort_title_year"} {
 		if UsesWord(s.SeasonFolderPattern, w) {
 			long = w
 		}
+	}
+	if long == "title_year" && strings.Contains(wordKey(s.SeasonFolderPattern), "cleantitleyear") {
+		long = "title" // {Series CleanTitleYear} is made from it
 	}
 	return fit(s, s.SeasonFolderPattern, vals, long, MaxComponent)
 }

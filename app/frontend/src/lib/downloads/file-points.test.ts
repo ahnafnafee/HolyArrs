@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { filePointsWhy, type FilePointsView } from './file-points.ts';
 
@@ -18,5 +19,32 @@ describe('filePointsWhy', () => {
 	it('reads an unknown step and no points bar', () => {
 		const why = filePointsWhy({ ...base, step: '', step_reached: false, good_enough_points: null, good_enough: false }, step);
 		expect(why).toHaveLength(1);
+	});
+	it('names a missing wanted language', () => {
+		const why = filePointsWhy({ ...base, good_enough: false, meets_language: false }, step);
+		expect(why).toEqual(["Misses the Pick rules' wanted language"]);
+	});
+});
+
+describe('Title page parts on a live update', () => {
+	// Each download progress update replaces the page's copy of the title, so these loads run again. They have to: an upgrade
+	// or other Quality Rules change the answer under the same address. But what is on screen stays until the new answer is
+	// here, or the row shrinks for a moment and everything below it jumps (#2625).
+	const effect = (file: string) => {
+		const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+		const start = src.indexOf('$effect(() => {');
+		return src.slice(start, src.indexOf('\n\t});', start));
+	};
+	it('reads the points again, and empties them only for another Slot', () => {
+		const load = effect('./FilePoints.svelte');
+		expect(load).toContain('`/titles/${titleId}/points?slot=${slotId}`');
+		expect(load).toContain('if (url !== shown) fp = null;');
+		expect(load).not.toMatch(/^\t\tfp = null;/m);
+		expect(load).toContain('return () => ask.abort();');
+	});
+	it('empties the media server buttons only for another title', () => {
+		const load = effect('../mediaservers/WatchLinks.svelte');
+		expect(load).toContain('if (id !== shown) links = [];');
+		expect(load).not.toMatch(/^\t\tlinks = \[\];/m);
 	});
 });

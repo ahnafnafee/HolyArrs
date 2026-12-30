@@ -9,12 +9,13 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import { airDateChoices, colonChoices, deletedChoice, deletedChoices, multiEpisodeChoices, illegalChoices, withDeletedChoice, type DeletedChoice, musicWords, showWords, type EpisodeExamples, type FileRules, type MusicExamples, type NamingSettings, type NamingView } from '#lib/mediafiles/index.ts';
 	import { onMount } from 'svelte';
+	import { to } from '#lib/core/paths.ts';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 
 	let ns = $state<NamingSettings>({ file_pattern: '', folder_pattern: '', colon: 'smart', illegal: 'replace', rename_on_import: true, adopt_scan_limit: 5000, title_language: '' });
-	let fr = $state<FileRules>({ holding_days: 7, delete_at_once: false, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: false, look_again_deleted_movies: false, look_again_deleted_episodes: false, id_files: 'off' });
+	let fr = $state<FileRules>({ holding_days: 7, delete_at_once: false, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: false, look_again_deleted_movies: false, look_again_deleted_episodes: false, unkeep_deleted_tracks: false, look_again_deleted_tracks: true, id_files: 'off' });
 	let words = $state<Record<string, string>>({});
 	let example = $state('');
 	let exampleFolder = $state('');
@@ -29,6 +30,9 @@
 	let ask = 0;
 	// What the server holds now, to tell changes and to put them back.
 	let saved = $state('');
+	// The deleted-file choices as the page opened: switching one to Look for them again says what happens to files already missing.
+	let opened = $state<FileRules | null>(null);
+	const nowLooking = (k: 'movies' | 'episodes' | 'tracks') => !!opened && deletedChoice(fr, k) === 'look_again' && deletedChoice(opened, k) !== 'look_again';
 	const snapshot = () => JSON.stringify({ ns, fr });
 	const dirty = $derived(loaded && !!saved && snapshot() !== saved);
 	function discard() {
@@ -50,6 +54,7 @@
 			episodes = n.example_episodes;
 			music = n.example_music;
 			fr = f;
+			opened = { ...f };
 			saved = snapshot();
 		} catch (e) {
 			loadError = message(e);
@@ -155,7 +160,7 @@
 			const n = await api.put<NamingView>('/settings/naming', { ...ns, adopt_scan_limit: scanLimit, music_adopt_scan_limit: musicLimit, show_colon: ns.colon, music_colon: ns.colon, show_illegal: ns.illegal, music_illegal: ns.illegal });
 			ns = n.naming;
 			mergedNote = mergeNote(n.naming);
-			fr = await api.put<FileRules>('/settings/files', { holding_days: days, delete_at_once: fr.delete_at_once, min_free_mb: floor, skip_free_space_check: fr.skip_free_space_check, unkeep_deleted_movies: fr.unkeep_deleted_movies, unkeep_deleted_episodes: fr.unkeep_deleted_episodes, look_again_deleted_movies: fr.look_again_deleted_movies, look_again_deleted_episodes: fr.look_again_deleted_episodes, id_files: fr.id_files });
+			fr = await api.put<FileRules>('/settings/files', { holding_days: days, delete_at_once: fr.delete_at_once, min_free_mb: floor, skip_free_space_check: fr.skip_free_space_check, unkeep_deleted_movies: fr.unkeep_deleted_movies, unkeep_deleted_episodes: fr.unkeep_deleted_episodes, look_again_deleted_movies: fr.look_again_deleted_movies, look_again_deleted_episodes: fr.look_again_deleted_episodes, unkeep_deleted_tracks: fr.unkeep_deleted_tracks, look_again_deleted_tracks: fr.look_again_deleted_tracks, id_files: fr.id_files });
 			saved = snapshot();
 			toasts.push(t('settings.naming.saved'), 'ok');
 		} catch (err) {
@@ -256,6 +261,11 @@
 	</div>
 {/snippet}
 
+<!-- Takes the hint's place right after Look for them again is picked: files already marked missing need the disk check. -->
+{#snippet earlier(k: 'movies' | 'episodes' | 'tracks')}
+	{#if nowLooking(k)}<span class="hint" role="status" data-testid="deleted-earlier-{k}">{t('settings.naming.deletedEarlier')} <a href={to('/settings/library-folders')}>{t('settings.naming.deletedEarlierLink')}</a></span>{/if}
+{/snippet}
+
 {#if !loaded}
 	<SkSettings rows={4} />
 {:else if loadError}
@@ -273,15 +283,23 @@
 				<span><b>{t('settings.naming.deleteAtOnce')}</b><br /><span class="hint">{t('settings.naming.deleteAtOnceHint')}</span></span>
 			</label>
 			<!-- A file deleted outside HolyArrs: leave it, stop looking (the old apps' "unmonitor deleted"), or look for it again. -->
-			<Field id="deleted-movies" label={t('settings.naming.deletedMovies')} hint={t('settings.naming.deletedHint')}>
+			<Field id="deleted-movies" label={t('settings.naming.deletedMovies')} hint={nowLooking('movies') ? undefined : t('settings.naming.deletedHint')}>
 				<select id="deleted-movies" class="input" value={deletedChoice(fr, 'movies')} onchange={(e) => (fr = withDeletedChoice(fr, 'movies', e.currentTarget.value as DeletedChoice))}>
 					{#each deletedChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
 				</select>
+				{@render earlier('movies')}
 			</Field>
-			<Field id="deleted-episodes" label={t('settings.naming.deletedEpisodes')} hint={t('settings.naming.deletedHint')}>
+			<Field id="deleted-episodes" label={t('settings.naming.deletedEpisodes')} hint={nowLooking('episodes') ? undefined : t('settings.naming.deletedHint')}>
 				<select id="deleted-episodes" class="input" value={deletedChoice(fr, 'episodes')} onchange={(e) => (fr = withDeletedChoice(fr, 'episodes', e.currentTarget.value as DeletedChoice))}>
 					{#each deletedChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
 				</select>
+				{@render earlier('episodes')}
+			</Field>
+			<Field id="deleted-tracks" label={t('settings.naming.deletedTracks')} hint={nowLooking('tracks') ? undefined : t('settings.naming.deletedHint')}>
+				<select id="deleted-tracks" class="input" value={deletedChoice(fr, 'tracks')} onchange={(e) => (fr = withDeletedChoice(fr, 'tracks', e.currentTarget.value as DeletedChoice))}>
+					{#each deletedChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
+				</select>
+				{@render earlier('tracks')}
 			</Field>
 			<Field id="id-files" label={t('settings.naming.idFiles')} hint={t('settings.naming.idFilesHint')}>
 				<select id="id-files" class="input" bind:value={fr.id_files}>
@@ -377,7 +395,7 @@
 				<summary class="small">{t('settings.naming.wordsEpisodes')}</summary>
 				<dl>
 					{#each Object.entries(words)
-						.filter(([w]) => showWords.includes(w) || ['title', 'title_first', 'year', 'quality', 'audio', 'hdr', 'group', 'release', 'release_torrent'].includes(w))
+						.filter(([w]) => showWords.includes(w) || ['title', 'sort_title', 'title_year', 'sort_title_year', 'title_first', 'year', 'quality', 'audio', 'hdr', 'group', 'release', 'release_torrent'].includes(w))
 						.sort() as [w, about] (w)}
 						<dt>
 							<Button variant="plain" class="mono" type="button" onclick={() => addWord('show', w)} aria-label={t('settings.naming.addToEpisode', { word: '{' + w + '}' })}

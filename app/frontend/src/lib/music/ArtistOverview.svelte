@@ -32,7 +32,7 @@
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import FollowButton from '#lib/ui/FollowButton.svelte';
-	import { DeleteSheet } from '#lib/mediafiles/index.ts';
+	import { ChangeMatchSheet, DeleteSheet } from '#lib/mediafiles/index.ts';
 	import ArtPlaceholder from '#lib/ui/ArtPlaceholder.svelte';
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import { SkRail, SkRowTitle, SkTrackRow } from '#lib/ui/sk/index.ts';
@@ -403,12 +403,14 @@
 
 	const albumAsked = (a: PageAlbum) => asked.has(a.mbid) || (!!lookup?.ask && !lookup.ask.albums?.length);
 	let deleteOpen = $state(false);
+	let matchOpen = $state(false);
 	const artistMenu = $derived<MenuItem[]>([
 		{ label: t('discover.titleOwned.searchNow'), icon: 'search', onselect: () => lib?.onSearch?.() },
 		{ kind: 'separator' },
 		{ label: t('music.settings'), icon: 'tools', onselect: () => (artistTab = 'settings') },
 		{ kind: 'separator' },
 		{ label: t('discover.titleOwned.refreshDetails'), icon: 'refresh', onselect: () => lib?.onRefresh?.() },
+		{ label: t('mediafiles.match.title'), icon: 'pencil', onselect: () => (matchOpen = true) },
 		{ label: t('discover.titleOwned.allHistory'), icon: 'clock', href: to(`/downloads/history?title=${titleId}`) },
 		{ label: t('music.deleteArtist'), icon: 'trash', destructive: true, onselect: () => (deleteOpen = true) }
 	]);
@@ -683,7 +685,8 @@
 	</PageLoader>
 </div>
 
-{#if manage && titleId && hero}<DeleteSheet bind:open={deleteOpen} {titleId} name={hero.name} kind="artist" ondone={() => (lib ? void goto(to('/library?kind=artist')) : location.reload())} />{/if}
+{#if manage && titleId && hero}<ChangeMatchSheet bind:open={matchOpen} {titleId} name={hero.name} kind="artist" />
+	<DeleteSheet bind:open={deleteOpen} {titleId} name={hero.name} kind="artist" ondone={() => (lib ? void goto(to('/library?kind=artist')) : location.reload())} />{/if}
 
 {#if manage}
 	<sheets.add bind:this={addDialog} {folders} {rules} {defaults} onadded={(_a, added) => { toasts.push(t('music.added', { what: added.name }), 'ok', { body: t('music.fillingInAlbumsAnd') }); void load(); }} />
@@ -711,7 +714,7 @@
 	.cline .acts { padding-bottom: 8px; }
 
 	.acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	:global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act), :global(html:not([data-theme='dark'])) .cline .acts :global(.ui-pop > .trigger) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); backdrop-filter: none; -webkit-backdrop-filter: none; }
+	:global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act), :global(html:not([data-theme='dark'])) .cline .acts :global(.ui-pop > .trigger) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); -webkit-backdrop-filter: none; backdrop-filter: none; }
 	:global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act.primary), :global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act[aria-pressed='true']) { background: var(--text); border-color: var(--text); color: var(--bg); }
 	:global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act:focus-visible) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
 

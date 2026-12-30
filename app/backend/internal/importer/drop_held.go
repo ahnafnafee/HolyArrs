@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -23,6 +24,25 @@ const GoneDir = HoldingDir + "-gone"
 func DeletesAtOnce(ctx context.Context, db database.Lister) bool {
 	r, err := ReadFileRules(ctx, db)
 	return err == nil && r.DeleteAtOnce
+}
+
+// WasAt reads from a replaced File's recorded path where it was in its
+// Library folder, and whether it waits in the holding folder.
+func WasAt(rel string, fileID int64) (was string, held bool) {
+	mark := strconv.FormatInt(fileID, 10)
+	if in, ok := strings.CutPrefix(rel, GoneDir+"/"); ok {
+		rel = strings.TrimSuffix(in, "~"+mark)
+	} else if rel, held = strings.CutPrefix(rel, HoldingDir+"/"); !held {
+		return strings.TrimSuffix(rel, "#replaced-"+mark), false
+	}
+	_, rel, _ = strings.Cut(rel, "/") // the day it was set aside
+	// holdPath adds ".1" to a name already taken there.
+	if ext := path.Ext(rel); ext != "" {
+		if _, err := strconv.Atoi(ext[1:]); err == nil && path.Ext(strings.TrimSuffix(rel, ext)) != "" {
+			rel = strings.TrimSuffix(rel, ext)
+		}
+	}
+	return rel, held
 }
 
 // dropReplaced deletes an upgrade's old copy at once when the owner chose

@@ -32,7 +32,7 @@ export interface HistoryRow {
 
 /** The kinds a person can filter by, in the order of the loop. */
 export const kindGroups: KindGroup[] = [
-	{ key: 'add', get label() { return say('downloads.hg.add'); }, kinds: ['title_added', 'adopted', 'list_synced', 'version_changed'] },
+	{ key: 'add', get label() { return say('downloads.hg.add'); }, kinds: ['title_added', 'adopted', 'match_changed', 'list_synced', 'version_changed'] },
 	{ key: 'search', get label() { return say('downloads.hg.search'); }, kinds: ['search_done', 'search_failed', 'feed_checked'] },
 	{ key: 'hold', get label() { return say('downloads.hg.hold'); }, kinds: ['release_held', 'held_removed'] },
 	{ key: 'choose', get label() { return say('downloads.hg.choose'); }, kinds: ['release_chosen', 'release_chosen_by_hand', 'release_turned_down', 'turned_down_removed'] },

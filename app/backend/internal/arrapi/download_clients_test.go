@@ -1,9 +1,16 @@
 package arrapi
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 )
 
 type shownClient struct {
@@ -92,5 +99,89 @@ func TestDownloadClientsHideAddressSecrets(t *testing.T) {
 		if d.field("host") != "deluge" || d.field("port") != 8112.0 || n.field("host") != "nzb" || n.field("urlBase") != "web" {
 			t.Fatalf("%s: %s", side, b)
 		}
+	}
+}
+
+// Replay discovery with the actual client resource. InfiniDysk ignores
+// version checks and verifies only a keyed request at the marked path.
+func TestInfiniDyskDiscovery(t *testing.T) {
+	const marker = "infinidysk-probe-0123456789abcdef0123456789abcdef"
+	for side, base := range map[string]string{"sonarr": "", "radarr": "/sab"} {
+		t.Run(side, func(t *testing.T) {
+			r := newPhoneRig(t)
+			var verified atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+				if q.URL.Path != base+"/"+marker+"/api" || q.URL.Query().Get("apikey") != "saved-key" {
+					t.Error("unexpected probe address or key")
+					w.WriteHeader(403)
+					return
+				}
+				if q.URL.Query().Get("mode") == "queue" {
+					verified.Add(1)
+				}
+				fmt.Fprint(w, `{"version":"4.5.0","queue":{"slots":[]}}`)
+			}))
+			defer server.Close()
+			secret := r.exec(`INSERT INTO secrets (created_at,created_by,updated_at,updated_by,kind,value) VALUES (?, '{}', ?, '{}','downloader','sealed')`, pinStamp, pinStamp)
+			id := r.exec(`INSERT INTO downloaders (created_at,created_by,updated_at,updated_by,name,adapter,protocol,url,secret_ref,allow_local_network)
+ VALUES (?, '{}', ?, '{}','InfiniDysk','sabnzbd','usenet',?,?,1)`, pinStamp, pinStamp, server.URL+base+"/", secret)
+			deps := r.deps()
+			mgr := deps.Downloads()
+			mgr.FromVault = func(_ context.Context, ref int64) (string, error) {
+				if ref != secret {
+					t.Fatalf("wrong secret %d", ref)
+				}
+				return "saved-key", nil
+			}
+			deps.Downloads = func() *downloads.Manager { return mgr }
+			handler := Sonarr(deps)
+			if side == "radarr" {
+				handler = Radarr(deps)
+			}
+			path := "downloadclient/" + itoa(id)
+			code, b := r.call(side, "GET", path, "")
+			if code != 200 || !strings.Contains(string(b), maskedKey) {
+				t.Fatalf("client: %d %s", code, b)
+			}
+			post := func(body string, want int) {
+				t.Helper()
+				rec := httptest.NewRecorder()
+				handler.ServeHTTP(rec, httptest.NewRequest("POST", "/"+side+"/api/v3/downloadclient/test", strings.NewReader(body)))
+				if rec.Code != want || strings.Contains(rec.Body.String(), "saved-key") {
+					t.Fatalf("test: %d %s", rec.Code, rec.Body.String())
+				}
+			}
+			var client shownClient
+			if err := json.Unmarshal(b, &client); err != nil {
+				t.Fatal(err)
+			}
+			change := func(name string, value any) string {
+				t.Helper()
+				for i, f := range client.Fields {
+					if f.Name == name {
+						client.Fields[i].Value = value
+						data, err := json.Marshal(client)
+						client.Fields[i] = f
+						if err != nil {
+							t.Fatal(err)
+						}
+						return string(data)
+					}
+				}
+				t.Fatalf("missing field %s", name)
+				return ""
+			}
+			post(change("urlBase", client.field("urlBase").(string)+"/"+marker), 200)
+			post(change("urlBase", "../other"), 400)
+			post(change("host", "elsewhere.example"), 400)
+			post(change("port", 0), 400)
+			post(change("useSsl", true), 400)
+			if verified.Load() != 1 {
+				t.Fatalf("got %d authenticated probes", verified.Load())
+			}
+			if _, after := r.call(side, "GET", path, ""); string(after) != string(b) {
+				t.Error("test changed saved client")
+			}
+		})
 	}
 }

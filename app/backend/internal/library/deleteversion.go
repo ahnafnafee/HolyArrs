@@ -47,6 +47,7 @@ func planStopVersion(ctx context.Context, db Reader, titleID, versionID int64, c
 			return p, t, v, err
 		}
 	}
+	keepUsedSubtitles(&p)
 	if p.Skipped {
 		for _, h := range p.Held {
 			h.To = ""
@@ -100,6 +101,8 @@ func (s *Service) StopVersion(ctx context.Context, titleID, versionID int64, c R
 		slices.Sort(labels)
 	}
 	holdErr := s.holdFiles(ctx, &p, t.ID, by)
+	ctx = context.WithoutCancel(ctx) // files may have gone by now
+	partWay := s.partWayEvent(ctx, t, p, by)
 	// holdFiles leaves only what really moved in Held.
 	if err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		for _, h := range p.Held {
@@ -113,6 +116,10 @@ func (s *Service) StopVersion(ctx context.Context, titleID, versionID int64, c R
 		return p, err
 	}
 	if holdErr != nil {
+		if len(p.Held) > 0 {
+			s.Emit(ctx, partWay)
+			s.Publish("title", map[string]any{"id": t.ID})
+		}
 		return p, holdErr
 	}
 	p.Applied = true

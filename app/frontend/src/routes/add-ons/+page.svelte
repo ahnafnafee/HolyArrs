@@ -16,7 +16,7 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { to } from '#lib/core/paths.ts';
-	import type { PluginPageEntry } from '#lib/ui/plugin-cards.ts';
+	import { mainPage, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 	import { pagesNow, refreshPluginPages } from '#lib/ui/plugin-pages.svelte.ts';
 	import '../(frame)/settings-content.css';
 	import { date } from '#lib/core/format.ts';
@@ -42,7 +42,7 @@
 	let ov = $state<PluginOverview | null>(null);
 	// Running plugins' own pages: each opens from its card. The sidebar shares the list, so a pinned link follows Stop and Start at once.
 	const pages = $derived(pagesNow.list);
-	const firstPage = (p: Plugin) => pages.find((x) => x.plugin === p.id);
+	const firstPage = (p: Plugin) => mainPage(pages, p.id);
 	const pageHref = (pg: PluginPageEntry) => to(`/add-ons/${encodeURIComponent(pg.plugin)}/${encodeURIComponent(pg.id)}`);
 	let loaded = $state(false);
 	let error = $state('');
@@ -81,7 +81,7 @@
 	let pageWidth = $state(1200);
 	const phone = $derived(pageWidth < 640);
 	// The viewport width: the top bar (and its search box) shows from 768px.
-	let vw = $state(1200);
+	let vw = $state(typeof window === 'undefined' ? 1200 : window.innerWidth);
 	function setSort(v: PluginSort) {
 		sortBy = v;
 		savedViews.set('plugins.sort', v);
@@ -322,14 +322,19 @@
 	{@const src = pluginIcon(p, size)}{#if src && !broken.has(src)}<img class="pic" {src} alt="" width={size} height={size} style:--pic={size + 'px'} onerror={() => broken.add(src)} />{:else}<span class="pic none" aria-hidden="true" style:--pic={size + 'px'}>{shownName(p).slice(0, 1)}</span>{/if}
 {/snippet}
 
+<!-- Who made it; nothing when the plugin's details could not be loaded, never our own name in its place. -->
+{#snippet who(p: Plugin)}
+	{@const dev = developers(p)[0] || p.author}
+	{#if dev}<Avatar name={dev} src={devPicture(dev)} bare={isProject(dev)} size={16} /><span class="bn" dir="auto">{p.author || dev}</span>{/if}
+{/snippet}
+
 {#snippet card(p: Plugin)}
 	{@const nm = shownName(p)}
-	{@const dev = developers(p)[0]}
 	<TileCard label={t('plugins.openDetails', { name: nm })} onopen={() => show(p)} picked={panelOpen && openId === p.id} testid="plugin-row" id={p.id} footid="plugin-card-foot" tint={(n) => tint(n, pluginIcon(p))}>
 		{#snippet icon()}{@render logo(p, 64)}{/snippet}
 		{#snippet name()}{shownName(p)}<span class="tin">{@render tags(p)}</span>{/snippet}
 		{#snippet about()}<span class="tdown" aria-hidden="true">{@render tags(p, true)}</span><span class="otext">{pluginAbout(p)}</span>{/snippet}
-		{#snippet by()}<Avatar name={dev || p.author || 'HolyArrs'} src={devPicture(dev || p.author || 'HolyArrs')} bare={isProject(dev || p.author || 'HolyArrs')} size={16} /><span class="bn" dir="auto">{p.author || 'HolyArrs'}</span>{/snippet}
+		{#snippet by()}{@render who(p)}{/snippet}
 		{#snippet chips()}{@render footChips(p)}{/snippet}
 		{#snippet actions()}{@render cardAct(p, nm)}{/snippet}
 		{#snippet extra()}
@@ -343,12 +348,11 @@
 
 {#snippet big(p: Plugin)}
 	{@const nm = shownName(p)}
-	{@const dev = developers(p)[0]}
 	<LargeCard label={t('plugins.openDetails', { name: nm })} onopen={() => show(p)} picked={panelOpen && openId === p.id} testid="plugin-row" id={p.id} footid="plugin-card-foot" tint={(n) => tint(n, pluginIcon(p))}>
 		{#snippet media()}{@render logo(p, 72)}{/snippet}
 		{#snippet name()}{nm}{@render tags(p)}{/snippet}
 		{#snippet about()}{pluginAbout(p)}{/snippet}
-		{#snippet by()}<Avatar name={dev || p.author || 'HolyArrs'} src={devPicture(dev || p.author || 'HolyArrs')} bare={isProject(dev || p.author || 'HolyArrs')} size={16} /><span class="bn" dir="auto">{p.author || 'HolyArrs'}</span>{/snippet}
+		{#snippet by()}{@render who(p)}{/snippet}
 		{#snippet chips()}{@render footChips(p)}{/snippet}
 		{#snippet actions()}{@render cardAct(p, nm)}{/snippet}
 		{#snippet extra()}
@@ -399,13 +403,12 @@
 
 {#snippet row(p: Plugin)}
 	{@const nm = shownName(p)}
-	{@const dev = developers(p)[0]}
 	<ListRow label={t('plugins.openDetails', { name: nm })} onopen={() => show(p)} picked={panelOpen && openId === p.id} testid="plugin-row" id={p.id} tint={(n) => tint(n, pluginIcon(p))}>
 		{#snippet icon()}{@render logo(p, 32)}{/snippet}
 		{#snippet name()}{nm}{@render tags(p)}{/snippet}
 		{#snippet about()}{pluginAbout(p)}{/snippet}
 		{#snippet cat()}{categoryLabel(categoryOf(p))}{/snippet}
-		{#snippet by()}<Avatar name={dev || p.author || 'HolyArrs'} src={devPicture(dev || p.author || 'HolyArrs')} bare={isProject(dev || p.author || 'HolyArrs')} size={16} /><span class="bn" dir="auto">{p.author || 'HolyArrs'}</span>{/snippet}
+		{#snippet by()}{@render who(p)}{/snippet}
 		{#snippet ver()}<span class="mono" title={shownVersion(p)}>{shownVersion(p)}</span>{#if hasUpdate(p) && p.installed}<span class="udot inl" role="img" aria-label={t('plugins.stateUpdate')} title={t('plugins.stateUpdate')} data-testid="plugin-update-dot"></span>{/if}{/snippet}
 		{#snippet dl()}{#if p.stats?.downloads != null}<span data-testid="plugin-downloads" title={t(p.stats.downloads === 1 ? 'plugins.download' : 'plugins.downloads', { n: shortCount(p.stats.downloads, appLocale()) })}>{shortCount(p.stats.downloads, appLocale())}</span>{/if}{/snippet}
 		{#snippet actions()}{@render cardAct(p, nm)}{/snippet}
@@ -644,7 +647,7 @@
 	:global(.card.tagdown) .tdown { display: flex; height: 18px; align-items: center; }
 	:global(.card.tagdown) .tdown .tag:first-child { margin-left: 0; }
 	:global(.card.tagdown) .otext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
-	.cat { justify-self: start; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--text); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
+	.cat { justify-self: start; display: inline-flex; align-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--text); white-space: nowrap; height: var(--tag-h); padding: var(--tag-pad); border-radius: var(--tag-r); font: var(--tag-font); }
 	.bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ver { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.get { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }

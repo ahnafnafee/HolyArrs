@@ -57,7 +57,7 @@
 
 <div class="timeline" data-testid="title-history">
 	{#if failed.length}
-		<div class="warnwrap" data-testid="history-failed">
+		<div class="warnwrap" class:needs={failed.every((r) => rowStep(r).needs)} data-testid="history-failed">
 			<StatusCard kind="failed" title={[failed.length > 1 ? t('ui.historyTimeline.failedMany', { n: failed.length }) : t('ui.historyTimeline.failedOne'), reason].filter(Boolean).join(' · ')}>
 				{#snippet actions()}<PillButton primary icon="settings" onclick={fix}>{t('ui.historyTimeline.fix')}</PillButton>{/snippet}
 			</StatusCard>
@@ -69,7 +69,7 @@
 			{#each d.rows as r (r.key)}
 				{@const s = rowStep(r)}
 				{@const x = detail(r)}
-				<button type="button" class="sr" class:bad={s.failed} data-testid="history-row" data-kind={r.head.Kind} onclick={() => goto(to(`/downloads/history?title=${title.id}`))}>
+				<button type="button" class="sr" class:bad={s.failed} class:needs={s.needs} data-testid="history-row" data-kind={r.head.Kind} onclick={() => goto(to(`/downloads/history?title=${title.id}`))}>
 					<span class="ic"><Icon name={s.icon} size={18} /></span>
 					<span class="tx"><b>{s.label}</b>{#if x}<small><PersonText text={x} /></small>{/if}</span>
 					<time datetime={r.head.At} title={dateTime(r.head.At)}>{clock(r.head.At)}</time>
@@ -80,7 +80,7 @@
 		<div class="card">
 			<div class="sr static">
 				<span class="ic"><Icon name="plus" size={18} /></span>
-				<span class="tx"><b>{addedHow}{#if title.added_at} · {date(title.added_at)}{/if}</b><small>{t('ui.historyTimeline.nextStep')}</small></span>
+				<span class="tx"><b>{addedHow}{#if title.added_at}{' · '}{date(title.added_at)}{/if}</b><small>{t('ui.historyTimeline.nextStep')}</small></span>
 			</div>
 		</div>
 	{/each}
@@ -89,9 +89,13 @@
 
 <style>
 	.timeline { display: grid; align-content: start; min-width: 0; }
-	.warnwrap :global(.status.failed) { background: color-mix(in srgb, var(--wait) 8%, var(--surface-1)); }
-	.warnwrap :global(.dot.failed) { background: var(--wait); }
-	.warnwrap :global(.sub) { color: var(--wait-text); }
+	.warnwrap :global(.status.failed) { background: color-mix(in srgb, var(--fail) 8%, var(--surface-1)); }
+	.warnwrap :global(.dot.failed) { background: var(--fail); }
+	.warnwrap :global(.sub) { color: var(--fail-text); }
+	/* Nothing failed, it only waits for a choice. */
+	.warnwrap.needs :global(.status.failed) { background: color-mix(in srgb, var(--wait) 8%, var(--surface-1)); }
+	.warnwrap.needs :global(.dot.failed) { background: var(--wait); }
+	.warnwrap.needs :global(.sub) { color: var(--wait-text); }
 	.dh { margin: 28px 0 12px; font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; color: var(--text); }
 	.warnwrap + .dh, .timeline > .dh:first-child { margin-top: 28px; }
 	.timeline > .dh:first-child { margin-top: 0; }
@@ -105,9 +109,10 @@
 	.ic { display: inline-flex; flex: none; color: var(--text-muted); }
 	.tx { display: grid; gap: 3px; flex: 1; min-width: 0; }
 	b { font: 600 15px/1.2 var(--font-ui); }
-	small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 	time { flex: none; margin-inline-start: auto; color: var(--text-muted); font: 500 14px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.sr.bad .ic, .sr.bad b, .sr.bad small { color: var(--wait-text); }
+	.sr.bad .ic, .sr.bad b, .sr.bad small { color: var(--fail-text); }
+	.sr.needs .ic, .sr.needs b, .sr.needs small { color: var(--wait-text); }
 	.sr.bad small { opacity: .85; }
 	.more { justify-self: start; margin-top: 16px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 </style>

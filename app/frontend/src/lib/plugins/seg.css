@@ -1,9 +1,10 @@
 /* The joined filter buttons (Languages Status/Region, Plugins and Themes categories). */
-.ui-seg { display: inline-flex; height: 36px; padding: 2px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
-.ui-seg > button { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; color: var(--text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
-.ui-seg > button.on { background: var(--surface-3, var(--surface-2)); color: var(--text); }
-.ui-seg > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 1px; }
-.ui-seg .smore { display: inline-flex; height: 100%; }
-.ui-seg .smore .trigger { height: 100%; padding: 0 10px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; box-shadow: none; color: var(--text-muted); font: inherit; font-size: 13px; white-space: nowrap; }
-.ui-seg .smore.on .trigger { background: var(--surface-3, var(--surface-2)); color: var(--text); }
-.ui-seg .smore .trigger:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; }
+.addon-seg { display: inline-flex; height: 36px; padding: 3px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+.addon-seg > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 0; border-radius: max(0px, calc(var(--r-btn) - 3px)); background: none; color: var(--text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.addon-seg > button.on { background: var(--surface-3, var(--surface-2)); color: var(--text); }
+.addon-seg > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 1px; }
+.addon-seg .smore { display: inline-flex; height: 100%; }
+.addon-seg .smore .trigger { height: 100%; padding: 0 10px; border: 0; border-radius: max(0px, calc(var(--r-btn) - 3px)); background: none; box-shadow: none; color: var(--text-muted); font: inherit; font-size: 13px; white-space: nowrap; }
+.addon-seg .smore.on .trigger { background: var(--surface-3, var(--surface-2)); color: var(--text); }
+.addon-seg .smore .trigger:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; }
+@media (pointer: coarse) { .addon-seg { height: 44px; } }

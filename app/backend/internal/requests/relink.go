@@ -31,7 +31,7 @@ func (s *Service) WatchRelink() {
 		})
 	}()
 	s.Store.OnEvent(func(e domain.Event) {
-		if e.Kind != domain.EventTitleAdded || e.TitleID == nil {
+		if (e.Kind != domain.EventTitleAdded && e.Kind != domain.EventMatchChanged) || e.TitleID == nil {
 			return
 		}
 		id := *e.TitleID
@@ -50,7 +50,7 @@ func (s *Service) WatchRelink() {
 }
 
 // RelinkTitle links the approved or ready asks for the same title as
-// titleID (same kind and TMDB id, or TVDB id for a show) whose own title
+// titleID (same kind and TMDB id, or TVDB id for a show, or MusicBrainz id for an artist) whose own title
 // is gone. It returns how many it linked.
 func (s *Service) RelinkTitle(ctx context.Context, titleID int64) (int, error) {
 	if titleID <= 0 {
@@ -67,9 +67,9 @@ func (s *Service) RelinkAll(ctx context.Context) (int, error) {
 
 // relinkAsk is an ask that may follow a Library title back.
 type relinkAsk struct {
-	kind, tmdb, tvdb string
-	askID            int64
-	titleID          sql.NullInt64
+	kind, tmdb, tvdb, mbid string
+	askID                  int64
+	titleID                sql.NullInt64
 }
 
 func (s *Service) relink(ctx context.Context, titleID int64) (int, error) {
@@ -117,7 +117,7 @@ func (s *Service) relink(ctx context.Context, titleID int64) (int, error) {
 	return n, nil
 }
 
-// lostAsks lists the approved or ready movie and show asks whose title was
+// lostAsks lists the approved or ready asks whose title was
 // never linked or was deleted from the Library, by id.
 func lostAsks(ctx context.Context, db database.Lister, removed map[int64]bool) ([]relinkAsk, error) {
 	rows, err := db.QueryContext(ctx, relinkAsksSQL)
@@ -128,7 +128,7 @@ func lostAsks(ctx context.Context, db database.Lister, removed map[int64]bool) (
 	var out []relinkAsk
 	for rows.Next() {
 		var a relinkAsk
-		if err := rows.Scan(&a.askID, &a.kind, &a.tmdb, &a.tvdb, &a.titleID); err != nil {
+		if err := rows.Scan(&a.askID, &a.kind, &a.tmdb, &a.tvdb, &a.mbid, &a.titleID); err != nil {
 			return nil, err
 		}
 		if !a.titleID.Valid || removed[a.titleID.Int64] {
@@ -141,6 +141,9 @@ func lostAsks(ctx context.Context, db database.Lister, removed map[int64]bool) (
 func sameTitle(a relinkAsk, t mediafiles.TitleIDs) bool {
 	if t.Kind != a.kind {
 		return false
+	}
+	if a.kind == "artist" {
+		return a.mbid != "" && t.MBID == a.mbid
 	}
 	return (a.tmdb != "" && t.TMDB == a.tmdb) || (a.kind == "show" && a.tvdb != "" && t.TVDB == a.tvdb)
 }

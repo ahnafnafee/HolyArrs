@@ -24,8 +24,10 @@ func writeFile(t *testing.T, p, body string) {
 }
 
 func crossDevice(t *testing.T) {
+	pl, pr := linkFile, renameFile
 	linkFile = func(string, string) error { return &os.LinkError{Op: "link", Err: syscall.EXDEV} }
-	t.Cleanup(func() { linkFile = os.Link })
+	renameFile = func(string, string) error { return &os.LinkError{Op: "rename", Err: syscall.EXDEV} }
+	t.Cleanup(func() { linkFile, renameFile = pl, pr })
 }
 
 // 4.1.3 important 1: a different file of the same size at the target is
@@ -269,4 +271,55 @@ func TestMoveFileNeverRemovesAnAlias(t *testing.T) {
 			t.Fatal("target lost")
 		}
 	})
+}
+
+func TestMoveFileRenamesWhenHardlinkUnsupported(t *testing.T) {
+	pl, pc := linkFile, copyFile
+	linkFile = func(string, string) error { return &os.LinkError{Op: "link", Err: syscall.EOPNOTSUPP} }
+	copyFile = func(string, string) error {
+		t.Fatal("copied instead of renaming")
+		return nil
+	}
+	t.Cleanup(func() { linkFile, copyFile = pl, pc })
+
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "a.mkv"), filepath.Join(dir, "b", "a.mkv")
+	writeFile(t, from, "video")
+	if err := moveFile(from, to); err != nil {
+		t.Fatalf("moveFile: %v", err)
+	}
+	if _, err := os.Lstat(from); !os.IsNotExist(err) {
+		t.Fatalf("source still exists: %v", err)
+	}
+	if b, err := os.ReadFile(to); err != nil || string(b) != "video" {
+		t.Fatalf("target = %q, %v", b, err)
+	}
+}
+
+func TestMoveFileNeverReplacesWhenRenameFindsTarget(t *testing.T) {
+	pl, pr, pc := linkFile, renameFile, copyFile
+	linkFile = func(string, string) error { return &os.LinkError{Op: "link", Err: syscall.EOPNOTSUPP} }
+	copyFile = func(string, string) error {
+		t.Fatal("copied after target appeared")
+		return nil
+	}
+	t.Cleanup(func() { linkFile, renameFile, copyFile = pl, pr, pc })
+
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "a.mkv"), filepath.Join(dir, "b", "a.mkv")
+	writeFile(t, from, "aaaa")
+	renameFile = func(s, d string) error {
+		writeFile(t, d, "zz")
+		return importer.RenameNoReplace(s, d)
+	}
+	err := moveFile(from, to)
+	if err == nil {
+		t.Fatal("expected error when target appeared before rename")
+	}
+	if b, _ := os.ReadFile(to); string(b) != "zz" {
+		t.Fatalf("target replaced: %q", b)
+	}
+	if b, _ := os.ReadFile(from); string(b) != "aaaa" {
+		t.Fatalf("source lost: %q", b)
+	}
 }

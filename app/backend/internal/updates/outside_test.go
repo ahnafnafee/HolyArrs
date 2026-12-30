@@ -14,6 +14,12 @@ func TestOutsideCallsStatus(t *testing.T) {
 	if o := e.outside(ctx); o.Offline || o.Metadata != "off" || o.AddonUpdates != "on" || o.UpdateCheck != "on" {
 		t.Fatalf("outside = %+v", o)
 	}
+	if err := e.SaveSetting(ctx, settingUpdateURL, "https://example.com/feed"); err != nil {
+		t.Fatal(err)
+	}
+	if o := e.outside(ctx); o.UpdateCheck != "off" {
+		t.Fatalf("own release feed: outside = %+v", o)
+	}
 	t.Setenv("HOLYARRS_OFFLINE", "on")
 	if o := e.outside(ctx); !o.Offline || o.Metadata != "offline" || o.AddonUpdates != "offline" || o.UpdateCheck != "offline" {
 		t.Fatalf("offline: outside = %+v", o)

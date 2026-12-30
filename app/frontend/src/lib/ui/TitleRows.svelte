@@ -28,7 +28,8 @@
 		quickAsk: QuickAsk,
 		onasked,
 		onadded,
-		ownAsk
+		ownAsk,
+		complete = true
 	}: {
 		kind: InfoKind;
 		tmdb: string | null | undefined;
@@ -43,6 +44,8 @@
 		onadded?: (titleId: number) => void;
 		/** This page's own movie, when it is already requested by this person. */
 		ownAsk?: AskState;
+		/** False while the metadata server is down: the rows load again once it answers. */
+		complete?: boolean;
 	} = $props();
 
 	type Pair = { c: ExploreCard; item: ProviderItem };
@@ -86,26 +89,40 @@
 		return pairsOf(withLead, 'with-lead').filter((p) => !seen.has(p.c.key.replace(/^with-lead-/, '')));
 	});
 
+	// Read as values: a parent that replaces its copy of the title would otherwise rerun the loads below and blank the details.
+	const sameKind = $derived(kind);
+	const sameTmdb = $derived(tmdb);
+	const answered = $derived(complete);
+	// The page asks for its own details again after a failure; so do the rows, once.
+	const askTwice = <T,>(path: string, signal: AbortSignal): Promise<T> =>
+		api.get<T>(path, signal).catch(async (e) => {
+			if (e?.status >= 400 && e.status < 500) throw e;
+			await new Promise((r) => setTimeout(r, 1500));
+			if (signal.aborted) throw e;
+			return api.get<T>(path, signal);
+		});
 	// Details load again whenever the title changes; the old request is cancelled.
 	$effect(() => {
-		const k = kind;
-		const t = tmdb;
+		const k = sameKind;
+		const t = sameTmdb;
+		void answered;
 		info = null;
 		if (!t) return;
 		const ctl = new AbortController();
-		api.get<Record<string, unknown>>(metaPath(k, t), ctl.signal)
+		askTwice<Record<string, unknown>>(metaPath(k, t), ctl.signal)
 			.then((raw) => (info = readInfo(k, t, raw)))
 			.catch(() => {
 			});
 		return () => ctl.abort();
 	});
 	$effect(() => {
-		const k = kind;
-		const t = tmdb;
+		const k = sameKind;
+		const t = sameTmdb;
+		void answered;
 		moreFrom = null;
 		if (!t) return;
 		const ctl = new AbortController();
-		api.get<{ person?: string; items?: ProviderItem[] }>(`/metadata/${k}/${encodeURIComponent(t)}/more-from`, ctl.signal)
+		askTwice<{ person?: string; items?: ProviderItem[] }>(`/metadata/${k}/${encodeURIComponent(t)}/more-from`, ctl.signal)
 			.then((r) => (moreFrom = { person: r.person ?? '', items: r.items ?? [] }))
 			.catch(() => {
 			});

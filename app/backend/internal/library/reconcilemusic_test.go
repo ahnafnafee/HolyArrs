@@ -14,6 +14,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -248,5 +249,84 @@ func TestReconcileFoundMusicLooseFiles(t *testing.T) {
 	_ = s.Read().QueryRow("SELECT count(*) FROM files WHERE origin = 'found' AND slot_ids = '[]'").Scan(&left)
 	if left != 1 { // the bonus track has no track to fill
 		t.Fatalf("%d found files left, want 1", left)
+	}
+}
+
+// Issue 2525: a rescan that finds tracks gone from disk follows the owner's
+// Deleted tracks choice: look again (the default, as Lidarr) makes them
+// wanted, stop looking turns their Keep up to date off, leave changes
+// nothing. A whole album and part of one behave the same; files still on
+// disk are never touched.
+func TestRescanDeletedTracks(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		unkeep, look bool
+		gone         int // tracks of Fifteen deleted from disk
+		state        string
+		keep         bool
+	}{
+		{"look again, whole album", false, true, 15, "wanted", true},
+		{"look again, three tracks", false, true, 3, "wanted", true},
+		{"stop looking", true, false, 15, "in_library", false},
+		{"leave", false, false, 15, "in_library", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, s, lf, slots := reconcileWorld(t)
+			ctx := context.Background()
+			rules := importer.DefaultFileRules()
+			rules.UnkeepDeletedTracks, rules.LookAgainDeletedTracks = tc.unkeep, tc.look
+			if err := importer.SaveFileRules(ctx, s, rules, domain.System); err != nil {
+				t.Fatal(err)
+			}
+			dir := filepath.Join(lf.Path, "Reco Band", "Fifteen (2015)")
+			var files []string
+			for i := 1; i <= 15; i++ {
+				p := filepath.Join(dir, fmt.Sprintf("%02d - Song Number %d.mp3", i, i))
+				id3File(t, p, 100, [2]string{"TALB", "Fifteen"}, [2]string{"TRCK", fmt.Sprintf("%d/15", i)}, [2]string{"TIT2", fmt.Sprintf("Song Number %d", i)})
+				files = append(files, p)
+			}
+			for i, n := range []string{"Alpha", "Beta"} {
+				id3File(t, filepath.Join(lf.Path, "Reco Band", "Other (2017)", fmt.Sprintf("%02d - %s.mp3", i+1, n)), 100,
+					[2]string{"TALB", "Other"}, [2]string{"TRCK", fmt.Sprintf("%d/2", i+1)}, [2]string{"TIT2", n})
+			}
+			// Other files still on disk, so the mass-gone guard sees one album go.
+			for i := 1; i <= 40; i++ {
+				id3File(t, filepath.Join(lf.Path, "Reco Band", "Bootlegs", fmt.Sprintf("%02d - Live.mp3", i)), 50)
+			}
+			if _, err := svc.Rescan(ctx, domain.System); err != nil {
+				t.Fatal(err)
+			}
+			if n := len(linkedPaths(t, s)); n < 17 {
+				t.Fatalf("setup: only %d linked", n)
+			}
+			for _, p := range files[:tc.gone] {
+				if err := os.Remove(p); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if r, err := svc.Rescan(ctx, domain.System); err != nil || r.Missing != tc.gone {
+				t.Fatalf("%+v %v", r, err)
+			}
+			for i, sid := range slots["Fifteen"] {
+				var state string
+				var file *int64
+				var keep bool
+				if err := s.Read().QueryRow("SELECT s.state, s.file_id, i.keep_up_to_date FROM slots s JOIN items i ON i.id = s.item_id WHERE s.id = ?", sid).Scan(&state, &file, &keep); err != nil {
+					t.Fatal(err)
+				}
+				wantState, wantKeep, wantFile := tc.state, tc.keep, tc.state != "wanted"
+				if i >= tc.gone { // still on disk
+					wantState, wantKeep, wantFile = "", true, true
+				}
+				if wantState != "" && state != wantState && !(wantState == "in_library" && state == "better_wanted") || wantState == "" && state == "wanted" || keep != wantKeep || (file != nil) != wantFile {
+					t.Errorf("track %d is %s, keep %v, file kept %v", i+1, state, keep, file != nil)
+				}
+			}
+			var other string
+			_ = s.Read().QueryRow("SELECT state FROM slots WHERE id = ?", slots["Other"][0]).Scan(&other)
+			if other == "wanted" {
+				t.Errorf("Other, still on disk, went back to wanted")
+			}
+		})
 	}
 }

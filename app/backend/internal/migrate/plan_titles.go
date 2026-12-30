@@ -3,7 +3,6 @@ package migrate
 import (
 	"fmt"
 	"path"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -70,7 +69,7 @@ func (b *builder) outside(op string) (lib, folder, why string) {
 	// Library folders here: the same one of the same kind is used as it
 	// is (the folder line below then says "already a Library folder").
 	for _, l := range b.here {
-		here := path.Clean(filepath.ToSlash(l.Path))
+		here := path.Clean(strings.ReplaceAll(l.Path, `\`, "/"))
 		switch {
 		case samePath(here, parent) && l.Kind == kind:
 			parent = here
@@ -257,7 +256,7 @@ func titleDetail(tp *TitlePlan, monitored bool, gateNote string) string {
 func fourKPlanOf(main, tp *TitlePlan, from string) *FourKPlan {
 	fk := &FourKPlan{Library: tp.Library, Folder: tp.Folder, Preset: tp.Preset, KeepUpToDate: tp.KeepUpToDate,
 		SeasonsOff: tp.SeasonsOff, EpisodesOff: tp.EpisodesOff,
-		Qualities: tp.Qualities, Releases: tp.Releases, OldEpisodes: tp.OldEpisodes, File: tp.File, Unresolved: tp.Unresolved, From: from, app: tp.app, oldRoot: tp.oldRoot, seasonsOn: tp.seasonsOn}
+		Qualities: tp.Qualities, Releases: tp.Releases, OldEpisodes: tp.OldEpisodes, File: tp.File, Unresolved: tp.Unresolved, From: from, app: tp.app, oldRoot: tp.oldRoot, seasonsOn: tp.seasonsOn, numbering: tp.numbering}
 	switch {
 	case fk.Unresolved != "":
 	case main.Unresolved == "" && main.Folder != "" && main.Library == fk.Library && foldName(main.Folder) == foldName(fk.Folder):

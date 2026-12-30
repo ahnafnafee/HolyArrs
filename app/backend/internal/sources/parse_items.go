@@ -1,6 +1,8 @@
 package sources
 
 import (
+	"encoding/xml"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -10,9 +12,15 @@ import (
 )
 
 func parseItems(body []byte, protocol string) ([]Item, error) {
-	var x rssXML
+	var x struct {
+		XMLName xml.Name
+		rssXML
+	}
 	if err := outbound.UnmarshalNamesXML(body, &x); err != nil {
 		return nil, &Error{Kind: KindBroken, Msg: "results are not valid XML: " + err.Error()}
+	}
+	if strings.EqualFold(x.XMLName.Local, "html") {
+		return nil, &Error{Kind: KindBroken, Msg: "results are not valid XML: a web page answered"}
 	}
 	out := make([]Item, 0, len(x.Items))
 	for _, it := range x.Items {
@@ -36,8 +44,11 @@ func parseItems(body []byte, protocol string) ([]Item, error) {
 		} else if t, err := time.Parse(time.RFC1123, pd); err == nil {
 			i.Published = t.UTC()
 		}
+		leechers := -1
 		for _, a := range it.Attrs {
-			switch strings.ToLower(a.Name) {
+			name := strings.ToLower(a.Name)
+			i.readFlag(name, a.Value)
+			switch name {
 			case "coverurl":
 				i.CoverURL = strings.TrimSpace(a.Value)
 			case "seeders":
@@ -48,14 +59,9 @@ func parseItems(body []byte, protocol string) ([]Item, error) {
 				if n, err := strconv.Atoi(a.Value); err == nil {
 					i.Peers = &n
 				}
-			case "tag":
-				// Prowlarr also names its flags as tags.
-				if strings.EqualFold(strings.TrimSpace(a.Value), "freeleech") {
-					i.Freeleech = true
-				}
-			case "downloadvolumefactor":
-				if f, err := strconv.ParseFloat(strings.TrimSpace(a.Value), 64); err == nil && f == 0 {
-					i.Freeleech = true
+			case "leechers":
+				if n, err := strconv.Atoi(a.Value); err == nil && n >= 0 {
+					leechers = n
 				}
 			case "infohash":
 				if h := strings.ToLower(strings.TrimSpace(a.Value)); releasename.ValidInfoHash(h) {
@@ -66,6 +72,7 @@ func parseItems(body []byte, protocol string) ([]Item, error) {
 				if h := MagnetHash(strings.TrimSpace(a.Value)); h != "" && i.InfoHash == "" {
 					i.InfoHash = h
 				}
+				i.MagnetName = magnetName(strings.TrimSpace(a.Value))
 			case "files":
 				if n, err := strconv.Atoi(a.Value); err == nil && n > 0 {
 					i.Files = n
@@ -84,8 +91,16 @@ func parseItems(body []byte, protocol string) ([]Item, error) {
 				}
 			}
 		}
+		// Some sites give leechers alone; peers counts the seeders too.
+		if i.Peers == nil && i.Seeders != nil && leechers >= 0 {
+			n := *i.Seeders + leechers
+			i.Peers = &n
+		}
 		if len(i.Languages) == 0 {
 			i.Languages = addLanguages(nil, it.Language)
+		}
+		if i.InfoHash == "" {
+			i.InfoHash = MagnetHash(i.Link)
 		}
 		if i.Title == "" || i.Link == "" {
 			continue
@@ -93,4 +108,20 @@ func parseItems(body []byte, protocol string) ([]Item, error) {
 		out = append(out, i)
 	}
 	return out, nil
+}
+
+// fullLink completes a link that names no server from its Source's address.
+func fullLink(source, format, link string) string {
+	ref, err := url.Parse(link)
+	if err != nil || ref.Scheme != "" || link == "" || format == "site" {
+		return link
+	}
+	if format != "rss" {
+		source = feedAddress(source)
+	}
+	base, err := url.Parse(source)
+	if err != nil || base.Host == "" {
+		return link
+	}
+	return base.ResolveReference(ref).String()
 }

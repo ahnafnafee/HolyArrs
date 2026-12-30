@@ -45,7 +45,7 @@ func WriteError(w http.ResponseWriter, err error) {
 	case errors.As(err, &fe):
 		webserver.WriteJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "health": fe.Health.State, "reason": fe.Health.Reason})
 	case errors.Is(err, ErrNeverAdd), errors.Is(err, ErrNoFolder), errors.Is(err, ErrFolderInUse), errors.Is(err, ErrFolderHeld), errors.Is(err, ErrFolderListed),
-		errors.Is(err, ErrFolderTaken), errors.Is(err, ErrFolderName), errors.Is(err, ErrMainVersion), errors.Is(err, ErrVersionHasFiles), errors.Is(err, ErrVersionBusy), errors.Is(err, ErrFileBack), errors.Is(err, ErrFolderUnread),
+		errors.Is(err, ErrFolderTaken), errors.Is(err, ErrFolderName), errors.Is(err, ErrMainVersion), errors.Is(err, ErrVersionHasFiles), errors.Is(err, ErrVersionBusy), errors.Is(err, ErrTitleBusy), errors.Is(err, ErrSameMatch), errors.Is(err, ErrMatchChanged), errors.Is(err, ErrFileBack), errors.Is(err, ErrFolderUnread),
 		errors.Is(err, ErrVersionFolder), errors.Is(err, ErrMoveBlocked), errors.Is(err, ErrProtectedCopy), errors.Is(err, ErrFolderFilesChanged), errors.Is(err, mediafiles.ErrLookOnly):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrBadGate), errors.Is(err, ErrBadDelay), errors.Is(err, ErrBadCustomName), errors.Is(err, ErrBadSearchWords), errors.Is(err, ErrNotMovieFolder), errors.Is(err, ErrNotShowFolder), errors.Is(err, ErrNotMusicFolder),

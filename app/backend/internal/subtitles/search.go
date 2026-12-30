@@ -144,7 +144,7 @@ func (s *Service) Search(ctx context.Context, fileID int64, opt SearchOptions, b
 	pass := set.PassMark(fc.item.Kind)
 	v := fc.videoFacts()
 	q := sites.Query{FileID: fc.file.ID, Kind: fc.item.Kind, Title: v.Title, Year: v.Year, Season: v.Season, Episode: v.Episode, ReleaseName: v.ReleaseName,
-		IMDb: fc.title.SourceIDs["imdb"], TMDB: fc.title.SourceIDs["tmdb"], TVDB: fc.title.SourceIDs["tvdb"]}
+		IMDb: fc.title.SourceIDs["imdb"], TMDB: fc.title.TrustedTMDB(), TVDB: fc.title.SourceIDs["tvdb"]}
 	if _, err := os.Stat(fc.video()); err == nil {
 		q.File = fc.video() // for sites that hash the file their own way
 	}
@@ -662,7 +662,7 @@ func (s *Service) recordSave(ctx context.Context, tx *sql.Tx, row *Subtitle, rep
 	// The saved file meets the wish for its own language and for its base
 	// language, as a pt-BR file meets a pt wish.
 	if _, err := tx.ExecContext(ctx, "DELETE FROM subtitles WHERE file_id = ? AND place = 'wish' AND language IN (?, ?) AND forced = ?",
-		row.FileID, row.Language, baseOf(row.Language), row.Forced); err != nil {
+		row.FileID, row.Language, wideOf(row.Language), row.Forced); err != nil {
 		return err
 	}
 	_, err := tx.ExecContext(ctx, "DELETE FROM subtitle_saves WHERE id = ?", saveID)

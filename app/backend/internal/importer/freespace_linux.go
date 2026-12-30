@@ -13,7 +13,7 @@ func FreeSpace(path string) int64 {
 	if err := syscall.Statfs(path, &st); err != nil {
 		return -1
 	}
-	return int64(st.Bavail) * int64(st.Bsize)
+	return int64(st.Bavail) * int64(st.Frsize)
 }
 
 // DiskSize returns the total bytes of the disk holding path, or -1 when unknown.
@@ -22,7 +22,7 @@ func DiskSize(path string) int64 {
 	if err := syscall.Statfs(path, &st); err != nil {
 		return -1
 	}
-	return int64(st.Blocks) * int64(st.Bsize)
+	return int64(st.Blocks) * int64(st.Frsize)
 }
 
 func diskID(path string) string {

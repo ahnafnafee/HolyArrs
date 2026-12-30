@@ -107,12 +107,14 @@ Included bool `db:"included"`
 UserRemoved bool `db:"user_removed"`
 UserIncluded bool `db:"user_included"`
 Disambiguation *string `db:"disambiguation"`
+OtherNames []SeasonWord `db:"other_names,json"`
 == Numbers
 Season *int `json:"season,omitempty"`
 Episode *int `json:"episode,omitempty"`
 Absolute *int `json:"absolute,omitempty"`
 AltSeason *int `json:"alt_season,omitempty"`
 AltEpisode *int `json:"alt_episode,omitempty"`
+Alias *EpisodeAlias `json:"alias,omitempty"`
 Disc *int `json:"disc,omitempty"`
 Track *int `json:"track,omitempty"`
 == Item
@@ -178,9 +180,11 @@ Method string `json:"method"`
 Move bool `json:"move,omitempty"`
 Symlink bool `json:"symlink,omitempty"`
 ReplacesFileID *int64 `json:"replaces_file_id,omitempty"`
+ReplacesMore []int64 `json:"replaces_more,omitempty"`
 Confidence float64 `json:"confidence"`
 Why []string `json:"why"`
 Unmatched bool `json:"unmatched,omitempty"`
+Unread bool `json:"unread,omitempty"`
 == PlaceResult
 SourceFile string `json:"source_file"`
 Outcome string `json:"outcome"`

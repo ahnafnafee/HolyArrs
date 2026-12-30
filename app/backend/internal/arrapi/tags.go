@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -121,6 +122,20 @@ func (h *handler) languages(w http.ResponseWriter, _ *http.Request) {
 		out = append(out, map[string]any{"id": id, "name": n, "nameLower": strings.ToLower(n)})
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// oneLanguage answers one language of the side by its id, in the same
+// form the list has. A client that holds a language id from a file or a
+// profile asks for its name this way.
+func (h *handler) oneLanguage(w http.ResponseWriter, r *http.Request) {
+	// Not pathID: Unknown is 0, and Any and Original are below zero.
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	n, found := sideLanguages[h.side][id]
+	if err != nil || !found {
+		notFound(w)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": id, "name": n, "nameLower": strings.ToLower(n)})
 }
 
 type tag struct {

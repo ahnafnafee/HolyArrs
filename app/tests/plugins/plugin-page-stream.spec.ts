@@ -114,6 +114,42 @@ test('a plugin page is told the theme picked in HolyArrs, not the device', async
 	await ctx.close();
 });
 
+// Browsers paint a page that doesn't say it is dark solid white inside the dark app. In the default theme only a page
+// with light text is marked dark; one with dark text, or none of its own, needs that white.
+test('a plugin page with light text is marked dark in the default dark theme, other pages are left alone', async ({ browser }) => {
+	test.setTimeout(300_000);
+	for (const [mode, other] of [['dark', 'light'], ['light', 'dark']] as const) {
+		// The device is the opposite of what the person picks.
+		const ctx = await browser.newContext({ colorScheme: other });
+		const page = await ctx.newPage();
+		await signedIn(page);
+		const pick = async (m: 'dark' | 'light') => {
+			const saved = page.waitForResponse((r) => r.url().endsWith('/my/theme') && r.request().method() === 'PUT');
+			await page.getByRole('button', { name: /account and appearance/ }).click();
+			await page.getByRole('menuitemradio', { name: m === 'dark' ? 'Dark' : 'Light', exact: true }).click();
+			await saved;
+		};
+		const scheme = () => page.frameLocator('iframe').locator('html').evaluate((el) => getComputedStyle(el).colorScheme);
+		const dark = mode === 'dark' ? /only/ : /^normal$/;
+		await page.goto('/add-ons/player/fade');
+		await pick(mode);
+		for (const [id, want] of [['night', dark], ['own', /^dark$/], ['meta', /^normal$/], ['paper', /^normal$/], ['player', /^normal$/], ['fade', dark]] as const) {
+			await page.goto(`/add-ons/player/${id}`);
+			await expect(page.locator('iframe.shown')).toBeVisible();
+			await expect.poll(scheme, `${id} in ${mode}`).toMatch(want);
+			// Fields keep their colours: black text on night's white one, light text on pages that say they are dark.
+			const field = page.frameLocator('iframe').locator('input');
+			if (id === 'night') await expect(field).toHaveCSS('color', 'rgb(0, 0, 0)');
+			if (id === 'own' || id === 'meta') await expect(field).toHaveCSS('color', 'rgb(255, 255, 255)');
+		}
+		// Switching while the page is open: it fades to its new colour, and its color-scheme ends up right too.
+		await pick(other);
+		await page.waitForTimeout(700);
+		expect(await scheme(), `fade after switching to ${other}`).toMatch(other === 'dark' ? /only/ : /^normal$/);
+		await ctx.close();
+	}
+});
+
 // A page with on_titles is an entry in the More menu of a movie or show and opens with that title.
 for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
 	test(`a plugin's action sits in a title's menu and opens its page with the title (${size.width})`, async ({ page }) => {
@@ -129,3 +165,83 @@ for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) 
 		}
 	});
 }
+
+// The same page in an episode's menu opens with the show, the episode and its files.
+for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+	test(`a plugin's action sits in an episode's menu and opens its page with the episode (${size.width})`, async ({ page }) => {
+		test.setTimeout(300_000);
+		await signedIn(page);
+		await page.setViewportSize(size);
+		for (const [episode, address] of [[1, 'title_id=2&kind=episode&episode_id=1&file_id=1'], [2, 'title_id=2&kind=episode&episode_id=2']] as const) {
+			await page.goto('/library/2');
+			await page.getByRole('button', { name: /^Episode actions for/ }).nth(episode - 1).click();
+			const entry = page.getByRole('menuitem', { name: /Player/ });
+			await entry.scrollIntoViewIfNeeded();
+			// The whole menu is on the screen, and so is its last entry.
+			for (const it of [page.getByRole('menu'), entry]) {
+				const box = (await it.boundingBox())!;
+				expect(box.x).toBeGreaterThanOrEqual(0);
+				expect(box.y).toBeGreaterThanOrEqual(0);
+				expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+				expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+			}
+			await page.screenshot({ path: test.info().outputPath(`episode-menu-${episode}.png`) });
+			await entry.click();
+			await expect(page).toHaveURL(new RegExp(`/add-ons/player/player\\?${address}$`));
+			await expect(page.locator('iframe')).toHaveAttribute('src', new RegExp(`${address}$`));
+		}
+	});
+}
+
+// The address a page loads its files from ends ten minutes after its last renewal, so the app renews it while the page
+// is open: the same address every time, since a new one would reload the page and lose what the person did in it.
+test('an open plugin page has its address renewed and loads files without reloading', async ({ page }) => {
+	test.setTimeout(300_000);
+	await signedIn(page);
+	await page.clock.install();
+	await page.goto('/add-ons/player/late');
+	const frame = page.frameLocator('iframe');
+	await frame.getByRole('button', { name: 'Load' }).click();
+	await expect(frame.locator('#out')).toHaveText('+');
+	const src = await page.locator('iframe').getAttribute('src');
+	for (let i = 0; i < 2; i++) {
+		const renewed = page.waitForResponse((r) => r.url().endsWith('/plugin-pages/player/late/open'));
+		await page.clock.fastForward(61_000);
+		const r = await renewed;
+		expect(r.status()).toBe(200);
+		expect(r.request().postDataJSON()).toEqual({ keep: src!.split('/')[4] });
+	}
+	expect(await page.locator('iframe').getAttribute('src')).toBe(src);
+	await frame.getByRole('button', { name: 'Load' }).click();
+	await expect(frame.locator('#out')).toHaveText('++');
+
+	// Leaving for another page of the app, without a full load, ends the renewals.
+	await page.locator('a[href="/"]').first().click();
+	await expect(page.locator('iframe')).toHaveCount(0);
+	let late = 0;
+	page.on('request', (q) => void (q.url().endsWith('/player/late/open') && late++));
+	await page.clock.fastForward(121_000);
+	expect(late).toBe(0);
+});
+
+test('a slow answer for a plugin page already left does not replace the one now open', async ({ page }) => {
+	test.setTimeout(300_000);
+	await signedIn(page);
+	let answer = () => {};
+	const held = new Promise<void>((done) => (answer = done));
+	await page.route('**/plugin-pages/player/late/open', async (route) => (await held, await route.continue()));
+	const asked = page.waitForRequest('**/plugin-pages/player/late/open');
+	await page.goto('/add-ons/player/late');
+	await asked;
+	await page.evaluate(() => {
+		const a = Object.assign(document.createElement('a'), { href: '/add-ons/player/paper', id: 'go' });
+		document.body.append(a);
+		a.click();
+	});
+	await expect(page.locator('iframe')).toHaveAttribute('src', /paper\.html/);
+	const came = page.waitForResponse('**/plugin-pages/player/late/open');
+	answer();
+	await came;
+	await page.waitForTimeout(300);
+	await expect(page.locator('iframe')).toHaveAttribute('src', /paper\.html/);
+});

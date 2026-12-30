@@ -162,3 +162,72 @@ func newestSearchJobs(ctx context.Context, db *sql.DB) (map[int64]bool, error) {
 	}
 	return out, rows.Err()
 }
+
+// JobKeepDays is how long a finished Job nothing reads any more stays.
+const JobKeepDays = 30
+
+// jobPruneBatch is how many Jobs one write removes.
+const jobPruneBatch = 500
+
+// oldJobsSQL lists the next old Jobs nothing needs. It keeps:
+//   - Jobs that failed or were stopped: they are few, and a move that failed
+//     tells where files in Recently deleted are.
+//   - Jobs a Release was found by.
+//   - the newest finished Job of each kind: the Schedules page shows it. The
+//     highest id is always among them, so no id is ever used twice.
+//   - the newest finished search of each Slot, season, album and Title: the
+//     Releases sheet shows it, and an approved request is not searched again.
+//
+// Jobs are read by id from the last one on (NOT INDEXED): by state, SQLite
+// would read and sort all of them for every batch.
+const oldJobsSQL = `SELECT j.id FROM jobs j NOT INDEXED
+	WHERE j.id > ? AND j.state = 'done' AND j.ended_at < ?
+	AND NOT EXISTS (SELECT 1 FROM releases r WHERE r.job_id = j.id)
+	AND j.id < (SELECT max(n.id) FROM jobs n WHERE n.kind = j.kind AND n.state IN ('done', 'failed', 'cancelled'))
+	AND (j.kind NOT IN (?, ?, ?, ?) OR j.subject IS NULL OR EXISTS (SELECT 1 FROM jobs n
+		WHERE n.kind = j.kind AND json_extract(n.subject, '$.id') = json_extract(j.subject, '$.id') AND n.id > j.id
+		AND n.state IN ('done', 'failed') AND n.dedupe_key IS j.dedupe_key))
+	ORDER BY j.id LIMIT ?`
+
+// PruneJobs removes finished Jobs older than JobKeepDays that nothing needs, a
+// batch per write, and returns how many went.
+func PruneJobs(ctx context.Context, st *database.Store, now time.Time) (int, error) {
+	cutoff := database.FormatTime(now.Add(-JobKeepDays * 24 * time.Hour))
+	total, after := 0, int64(0)
+	for {
+		ids, err := oldJobs(ctx, st.Read(), cutoff, after)
+		if err != nil || len(ids) == 0 {
+			return total, err
+		}
+		after = ids[len(ids)-1].(int64)
+		var n int64
+		if err := st.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
+			res, err := tx.Exec("DELETE FROM jobs WHERE state = 'done' AND id IN (?"+strings.Repeat(", ?", len(ids)-1)+")", ids...)
+			if err == nil {
+				n, err = res.RowsAffected()
+			}
+			return err
+		}); err != nil {
+			return total, err
+		}
+		total += int(n)
+	}
+}
+
+func oldJobs(ctx context.Context, db *sql.DB, cutoff string, after int64) ([]any, error) {
+	rows, err := db.QueryContext(ctx, oldJobsSQL, after, cutoff,
+		jobs.KindSearchSlot, jobs.KindSearchSeason, jobs.KindSearchAlbum, jobs.KindSearchMissing, jobPruneBatch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []any
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

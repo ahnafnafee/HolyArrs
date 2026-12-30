@@ -115,3 +115,95 @@ func TestOwnTraitCRUD(t *testing.T) {
 		t.Fatal("a Pick rule naming a deleted own trait was accepted")
 	}
 }
+
+// An own trait that matches by specs passes CheckOwnTrait, so it must also
+// be stored: the own_traits table has to accept match "specs".
+func TestCreateOwnTraitMatchingSpecs(t *testing.T) {
+	st := open(t)
+	ctx := context.Background()
+	t.Cleanup(func() { mediafiles.SetOwnTraits(nil) })
+	in := OwnTraitInput{Name: "Spanish audio", Match: mediafiles.MatchSpecs,
+		Specs: []mediafiles.OwnSpec{{Name: "es", Kind: "language", Value: "es"}}}
+	if _, err := CreateOwnTrait(ctx, st, in, domain.System); err != nil {
+		t.Fatalf("own trait matching specs not saved: %v", err)
+	}
+}
+
+// TestOwnTraitMatchKinds: a trait of every kind is stored, its conditions
+// can be changed, it can change from one kind to another, and what is not a
+// kind or has no valid condition is refused and never stored.
+func TestOwnTraitMatchKinds(t *testing.T) {
+	st := open(t)
+	ctx := context.Background()
+	t.Cleanup(func() { mediafiles.SetOwnTraits(nil) })
+	latino := []mediafiles.OwnSpec{{Kind: "language", Value: "es-419"}, {Kind: "resolution", Value: "1080"}}
+
+	byName := func(name string) mediafiles.OwnTrait {
+		t.Helper()
+		ts, err := OwnTraits(ctx, st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, o := range ts {
+			if o.Name == name {
+				return o
+			}
+		}
+		t.Fatalf("trait %q is not stored", name)
+		return mediafiles.OwnTrait{}
+	}
+	for _, in := range []OwnTraitInput{
+		{Name: "By name", Match: "name", Terms: []string{"remux"}},
+		{Name: "By group", Match: "group", Terms: []string{"HOLYARRS"}},
+		{Name: "By size", Match: "size", Terms: []string{"60-"}},
+		{Name: "By specs", Match: mediafiles.MatchSpecs, Specs: latino},
+	} {
+		if _, err := CreateOwnTrait(ctx, st, in, domain.System); err != nil {
+			t.Fatalf("%s: %v", in.Name, err)
+		}
+		if got := byName(in.Name).Match; got != in.Match {
+			t.Fatalf("%s stored with match %q", in.Name, got)
+		}
+	}
+	got := byName("By specs")
+	if len(got.Specs) != 2 || got.Specs[0].Value != "es-419" || got.Specs[1].Value != "1080" || len(got.Terms) != 0 {
+		t.Fatalf("conditions stored as %+v, terms %v", got.Specs, got.Terms)
+	}
+
+	// Its conditions change.
+	next := OwnTraitInput{Name: "By specs", Match: mediafiles.MatchSpecs, Specs: []mediafiles.OwnSpec{{Kind: "language", Value: "!es-es"}}}
+	if _, err := UpdateOwnTrait(ctx, st, got.ID, next, domain.System); err != nil {
+		t.Fatalf("change the conditions: %v", err)
+	}
+	if s := byName("By specs").Specs; len(s) != 1 || s[0].Value != "!es-es" {
+		t.Fatalf("conditions after the change: %+v", s)
+	}
+	// It becomes another kind and comes back.
+	if _, err := UpdateOwnTrait(ctx, st, got.ID, OwnTraitInput{Name: "By specs", Match: "group", Terms: []string{"x"}}, domain.System); err != nil {
+		t.Fatalf("specs to group: %v", err)
+	}
+	if o := byName("By specs"); o.Match != "group" || len(o.Specs) != 0 {
+		t.Fatalf("after specs to group: %+v", o)
+	}
+	if _, err := UpdateOwnTrait(ctx, st, got.ID, next, domain.System); err != nil {
+		t.Fatalf("group to specs: %v", err)
+	}
+	if byName("By specs").Match != mediafiles.MatchSpecs {
+		t.Fatal("the trait did not come back to specs")
+	}
+
+	before, _ := OwnTraits(ctx, st)
+	for name, in := range map[string]OwnTraitInput{
+		"no conditions":    {Name: "Bad 1", Match: mediafiles.MatchSpecs},
+		"unknown language": {Name: "Bad 2", Match: mediafiles.MatchSpecs, Specs: []mediafiles.OwnSpec{{Kind: "language", Value: "xx"}}},
+		"unknown test":     {Name: "Bad 3", Match: mediafiles.MatchSpecs, Specs: []mediafiles.OwnSpec{{Kind: "colour", Value: "red"}}},
+		"unknown match":    {Name: "Bad 4", Match: "everything", Terms: []string{"x"}},
+	} {
+		if _, err := CreateOwnTrait(ctx, st, in, domain.System); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	if after, _ := OwnTraits(ctx, st); len(after) != len(before) {
+		t.Fatalf("a refused trait was stored: %d traits, was %d", len(after), len(before))
+	}
+}

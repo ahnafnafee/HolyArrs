@@ -10,6 +10,10 @@ func TestFolderNameTrailingArticle(t *testing.T) {
 		"Beautiful Mind, A":         "A Beautiful Mind",
 		"Big Short, The 2015 1080p": "The Big Short",
 		"Heat (1995)":               "Heat",
+		"Office, The (US) (2005)":   "The Office (US)",
+		"Office, The (US)":          "The Office (US)",
+		"Idiot, An (UK) (2010)":     "An Idiot (UK)",
+		"Me, Myself, The End (US)":  "Me, Myself, The End (US)",
 	} {
 		if got, _ := FolderName(in); got != want {
 			t.Errorf("FolderName(%q) = %q, want %q", in, got, want)

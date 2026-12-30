@@ -56,10 +56,25 @@ func (e *Checker) CanInstall() bool {
 	return e.Installer != nil && !NoUpdater && e.listMode() && execSupported
 }
 
+// installsOn says updates install in the app: this build can, and the mode
+// is not Off.
+func (e *Checker) installsOn(ctx context.Context) bool {
+	mode, _ := e.Mode(ctx)
+	return mode != ModeOff && e.CanInstall()
+}
+
+// safeAlone says the ready release may install without a person.
+func (in *Installer) safeAlone() bool {
+	c, ok := in.Staged()
+	return ok && c.AutoUpdateSafe && !c.OneWay
+}
+
 // offered gets a release ready when the mode allows it: Ask me downloads
 // and checks it so "Update now" is quick; Automatic also installs it, but
-// only when the release is marked safe for that and is not one way.
-func (e *Checker) offered(ctx context.Context, l *List, data, sig []byte, c Channel) {
+// only when the release is marked safe for that and is not one way. An
+// unwanted one is left alone; the list is still kept, so a version withdrawn
+// later is known at the next start.
+func (e *Checker) offered(ctx context.Context, l *List, data, sig []byte, c Channel, wanted bool) {
 	if !e.CanInstall() {
 		return
 	}
@@ -68,13 +83,28 @@ func (e *Checker) offered(ctx context.Context, l *List, data, sig []byte, c Chan
 		return
 	}
 	in := e.Installer
+	if !wanted {
+		if err := in.keepList(data, sig); err != nil {
+			log.Printf("updates: the update list could not be kept: %v", err)
+		}
+		return
+	}
+	get, err := in.reserve(l, data, sig, c)
 	go func() {
 		ctx := context.WithoutCancel(ctx)
-		if err := in.Prepare(ctx, l, data, sig, c); err != nil {
+		if get {
+			err = in.fetch(ctx, c)
+		}
+		if err != nil {
 			log.Printf("updates: %s is not installed: %v", c.Version, err)
 			return
 		}
-		if mode == ModeAuto && c.AutoUpdateSafe && !c.OneWay {
+		if st := in.takeWanted(); st != nil {
+			logged("update now", func() error { return in.finish(ctx, *st) })
+			return
+		}
+		// Read again: it may have been switched off during the download.
+		if mode, _ := e.Mode(ctx); mode == ModeAuto && e.updateOn(ctx) && in.safeAlone() {
 			if err := in.Install(ctx); err != nil {
 				log.Printf("updates: automatic update to %s waits: %v", c.Version, err)
 			}

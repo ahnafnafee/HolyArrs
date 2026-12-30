@@ -76,11 +76,11 @@ func moveProof(plan []mediafiles.PlanStep, results []mediafiles.PlaceResult, pri
 // restoreMoves puts back files an earlier attempt moved into the Library and
 // never recorded (it stopped before the end). Each one must still be the same
 // file: the source gone, the target a plain file of the recorded size and time.
+// One the Library wrote down since that attempt began stays: a person or a scan
+// took it in, and in the download folder it would go with the finished job.
 // The retry then starts from the download folder like any other attempt.
-func restoreMoves(prior *mediafiles.Import) {
-	if prior == nil {
-		return
-	}
+func (im *Importer) restoreMoves(ctx context.Context, lf mediafiles.LibraryFolder, prior *mediafiles.Import) {
+	ctx = context.WithoutCancel(ctx) // a stopping app still puts them back
 	for i, r := range prior.Result {
 		if i >= len(prior.Plan) || r.MoveSize <= 0 || r.Outcome == "placed" && r.PlacedBy != "move" {
 			continue
@@ -96,7 +96,14 @@ func restoreMoves(prior *mediafiles.Import) {
 		if err != nil || !fi.Mode().IsRegular() || fi.Size() != r.MoveSize || fi.ModTime().UnixNano() != r.MoveMod {
 			continue
 		}
-		err = os.MkdirAll(filepath.Dir(st.SourceFile), 0o777)
+		rel, _ := filepath.Rel(lf.Path, st.TargetPath)
+		recorded, err := mediafiles.RecordedSince(ctx, im.Store.Read(), lf.ID, filepath.ToSlash(rel), prior.CreatedAt)
+		if recorded {
+			continue
+		}
+		if err == nil {
+			err = os.MkdirAll(filepath.Dir(st.SourceFile), 0o777)
+		}
 		if err == nil {
 			err = renameNoReplace(st.TargetPath, st.SourceFile)
 		}
@@ -106,12 +113,14 @@ func restoreMoves(prior *mediafiles.Import) {
 	}
 }
 
-// keepProof copies the recorded size and time of moved files onto fresh
-// results, so every later save of a placing import keeps them.
+// keepProof copies the recorded size and time of moved files, and where old
+// copies went, onto fresh results, so every later save of a placing import keeps
+// them.
 func keepProof(results, recorded []mediafiles.PlaceResult) {
 	for i := range results {
 		if i < len(recorded) && results[i].SourceFile == recorded[i].SourceFile {
 			results[i].MoveSize, results[i].MoveMod = recorded[i].MoveSize, recorded[i].MoveMod
+			results[i].HeldAsideMore = recorded[i].HeldAsideMore
 		}
 	}
 }

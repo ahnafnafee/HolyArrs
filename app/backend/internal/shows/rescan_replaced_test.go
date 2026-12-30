@@ -14,9 +14,11 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 )
 
 // writeSizedMP4 writes an MP4 whose video track header says width x
@@ -247,4 +249,62 @@ func TestRejudgeInspectedCodec(t *testing.T) {
 	if q := fileRow(t, s, fid).Quality; q.Codec != "h265" || q.Source != "web_dl" || q.Resolution != 1080 {
 		t.Fatalf("after: quality %+v", q)
 	}
+}
+
+// TestRescanReplacedFileClearsStaleBuiltInSubtitles: a video replaced in
+// place without its French track no longer lists French after a rescan (#2679).
+// The file beside it stays, and nobody has to want a subtitle for that.
+func TestRescanReplacedFileClearsStaleBuiltInSubtitles(t *testing.T) {
+	svc, s, full, fid, _ := replacedEpisode(t)
+	ctx := context.Background()
+	q := jobs.New(s, jobs.Options{Workers: 1, PollInterval: 5 * time.Millisecond})
+	subs := subtitles.NewService(s, nil, nil, q)
+	subs.Register(q)
+	if err := q.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(q.Stop)
+	svc.Now = time.Now // a look is stamped with the real time
+	svc.VideoReplaced = func(ctx context.Context) {
+		if err := subs.QueueLook(ctx); err != nil {
+			t.Error(err)
+		}
+	}
+	if err := os.WriteFile(full[:len(full)-len(filepath.Ext(full))]+".en.srt", []byte("1\n00:00:01,000 --> 00:00:02,000\nHi\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := subs.Look(ctx, fid, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO subtitles (created_at, created_by, updated_at, updated_by, file_id, language, place, track_index, codec, origin, state)
+			SELECT created_at, created_by, updated_at, updated_by, file_id, 'fr', 'built_in', 2, 'S_TEXT/UTF8', 'found', 'present' FROM subtitles WHERE file_id = ? AND place = 'beside'`, fid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	languages := func() []string {
+		f := fileRow(t, s, fid)
+		if err := subtitles.AddPresent(ctx, s.Read(), &f); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := f.MediaInfo["subtitle_languages"].([]string)
+		return got
+	}
+	if got := languages(); !reflect.DeepEqual(got, []string{"fr", "en"}) {
+		t.Fatalf("before: %v, want [fr en]", got)
+	}
+
+	writeSizedMP4(t, full, 1920, 1080, 900, now.Add(-time.Hour))
+	if _, err := svc.Rescan(ctx, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for range 1000 {
+		if got = languages(); reflect.DeepEqual(got, []string{"en"}) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("after: %v, want [en]", got)
 }

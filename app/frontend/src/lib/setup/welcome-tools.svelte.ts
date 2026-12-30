@@ -4,7 +4,7 @@ import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { kindWords } from '#lib/downloads/index.ts';
 import type { IconName } from '#lib/ui/Icon.svelte';
 
-export type ToolRow = { key: string; name: string; logo?: string; icon?: IconName; done: boolean; line?: string; from: string[]; open: () => void; manage?: () => void; another?: () => void };
+export type ToolRow = { key: string; name: string; logo?: string; icon?: IconName; done: boolean; look?: boolean; line?: string; from: string[]; open: () => void; manage?: () => void; another?: () => void };
 
 const host = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
@@ -40,18 +40,21 @@ export function createWelcomeTools(ctx: any) {
 		dlOpen = true;
 	}
 	const dlRows = $derived.by((): ToolRow[] => {
-		const list: { id: number; kind: string; name: string; url: string }[] = ctx.downloaderStep.dlList;
+		const list: { id: number; kind: string; name: string; url: string; health?: { state: string } }[] = ctx.downloaderStep.dlList;
 		const kinds = [...new Set(['qbittorrent', 'sabnzbd', ...list.map((d) => d.kind)])];
 		return kinds.map((k) => {
 			const mine = list.filter((d) => d.kind === k);
 			const from = [...new Set(mine.map((d) => ctx.downloaderStep.found[d.id]).filter(Boolean).map((a: string) => ctx.appName(a)))];
+			// The list knows it before its test answers; Resume and the test say it after.
+			const paused = mine.filter((d) => ctx.downloaderStep.dlTests[d.id]?.paused ?? d.health?.state === 'paused');
 			return {
 				key: k,
 				name: (kindWords as Record<string, string>)[k] ?? k,
 				logo: k === 'qbittorrent' || k === 'sabnzbd' ? ctx.bring.appLogo(k) : undefined,
 				icon: 'downloader' as IconName,
-				done: mine.length > 0,
-				line: mine.map((d) => host(d.url)).join(' · '),
+				done: mine.length > paused.length,
+				look: paused.length > 0 && paused.length === mine.length,
+				line: [...mine.map((d) => host(d.url)), ...(paused.length ? [t('settings.downloaders.state.paused')] : [])].join(' · '),
 				from,
 				open: () => (mine.length ? openDl(undefined, false) : openDl(k)),
 				manage: () => openDl(undefined, false),

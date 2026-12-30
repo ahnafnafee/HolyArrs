@@ -82,13 +82,13 @@
 	{:else}
 		<div class="rows" data-testid="items-list">
 			{#each page as r (r.key)}
-				<div class="srow">
-					<div class="txt">
+				<div class="item">
+					<div class="words">
 						<span class="label name">{r.name}</span>
 						{#if r.hint}<span class="hint">{r.hint}</span>{/if}
 					</div>
 					{#if r.pill}
-						<div class="ctl"><span class="pill"><StatusPill kind={kinds[r.pill.tone]} label={r.pill.word} /></span></div>
+						<div class="state"><StatusPill kind={kinds[r.pill.tone]} label={r.pill.word} /></div>
 					{/if}
 				</div>
 			{/each}
@@ -104,18 +104,12 @@
 	.tools .input { flex: 1 1 200px; min-width: 0; }
 	.count { margin: 8px 0 0; }
 	.rows { margin-top: 4px; }
-	.srow { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
-	.srow:first-child { border-top: 0; }
-	.srow .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-	.srow .hint { color: var(--text-muted); font: var(--t-footnote); }
-	.srow .ctl { flex: none; }
+	.item { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
+	.item:first-child { border-top: 0; }
+	.item .words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+	.item .hint { color: var(--text-muted); font: var(--t-footnote); }
+	.item .state { flex: none; }
 	.name { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.rows .hint { overflow-wrap: anywhere; }
-	.pill { display: flex; justify-content: flex-end; min-width: 0; }
 	.more { display: flex; justify-content: center; padding-top: 12px; }
-	@media (max-width: 600px) {
-		.rows .srow { grid-template-columns: minmax(0, 1fr); }
-		.rows .ctl { justify-self: start; }
-		.pill { width: auto; }
-	}
 </style>

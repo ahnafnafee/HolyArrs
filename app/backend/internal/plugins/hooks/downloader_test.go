@@ -125,3 +125,17 @@ func TestPluginRemoveNotSupported(t *testing.T) {
 		t.Fatalf("keep files: %v", err)
 	}
 }
+
+// Internet Archive Music answers every removal with files in these words: it
+// never will, so HolyArrs says it once and stops asking.
+func TestPluginRemoveOnlyKeepingFiles(t *testing.T) {
+	b := newTestBroker(map[string][]string{"dlplug": {"sources.downloader"}})
+	stub(t, b, "dlplug", Downloader, func(Job) Answer { return Answer{Error: "use Keep files to remove this job"} })
+	e := &PluginEngine{Broker: b, Plugin: "dlplug", Wait: time.Second}
+	if err := e.Remove(context.Background(), "j1", true); !errors.Is(err, downloads.ErrNotSupported) {
+		t.Fatalf("with files: %v", err)
+	}
+	if err := e.Remove(context.Background(), "j1", false); err == nil || errors.Is(err, downloads.ErrNotSupported) {
+		t.Fatalf("keeping files: %v", err)
+	}
+}

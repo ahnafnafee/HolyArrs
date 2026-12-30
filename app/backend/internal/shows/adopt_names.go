@@ -53,13 +53,16 @@ func (x *episodeIndex) sameAcrossSeasons(idx []int, season int, names fileNames,
 func titleAgrees(file, ep string) bool { return formOf(file).Agrees(sourceForm(ep)) }
 
 // agree says the name f read from a file names episode i: the names agree,
-// a name cut short starting no other episode's name, or f is close enough
-// to confirm it.
+// a name cut short starting no other episode's name and one read loosely
+// being no other's more closely, or f is close enough to confirm it.
 func (x *episodeIndex) agree(f nameForm, i int) bool {
 	if !f.Agrees(x.names[i]) {
 		return x.close(f, i)
 	}
-	return !f.Cut || !x.startsAnother(f, i)
+	if f.Loosely(x.names[i]) && slices.ContainsFunc(x.names, func(e nameForm) bool { return f.Closeness(e) > 1 }) {
+		return false
+	}
+	return !x.cutFromOther(f, i)
 }
 
 // startsAnother says the name f, cut short, starts the name of an episode
@@ -71,6 +74,12 @@ func (x *episodeIndex) startsAnother(f nameForm, i int) bool {
 		}
 	}
 	return false
+}
+
+// cutFromOther says the name f was cut short and may be another episode's
+// than i's. A name the source itself ends in "..." ("If...") is whole, not cut.
+func (x *episodeIndex) cutFromOther(f nameForm, i int) bool {
+	return f.Cut && !(x.names[i].Cut && x.names[i].Plain == f.Plain) && x.startsAnother(f, i)
 }
 
 // close says a name read from a file is close to episode i's name, though
@@ -160,6 +169,31 @@ func namesOf(t string) fileNames {
 		}
 	}
 	return n
+}
+
+// noNames says neither side names the episodes set: the source gives each
+// a stand-in ("Episode 3", "100", "TBA"), and so does the file, the same one
+// or one that gives no other episode's number. Sonarr writes the stand-in
+// into the file name, so nothing there speaks against the numbers.
+func (x *episodeIndex) noNames(set []int, names fileNames) bool {
+	titles := names.forCount(len(set))
+	if len(set) == 0 || len(titles) != len(set) {
+		return false
+	}
+	for j, i := range set {
+		f, e := titles[j].Plain, x.eps[i]
+		if x.names[i].Plain != "" {
+			return false
+		}
+		if f == plainTitle(e.Name) {
+			continue
+		}
+		_, named := x.refs[i].Named()
+		if n := standInNumber(f); sourceForm(f).Plain != "" || n >= 0 && n != e.Number && n != named {
+			return false
+		}
+	}
+	return true
 }
 
 func (n fileNames) any() bool { return n.Whole.Plain != "" }

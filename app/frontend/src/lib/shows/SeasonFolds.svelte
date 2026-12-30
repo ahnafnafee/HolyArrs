@@ -30,19 +30,24 @@
 	const shown = $derived(picked ?? newestSeason(seasons) ?? null);
 	const cur = $derived(shown === null ? undefined : seasons.find((s) => s.number === shown));
 
-	// A new show drops the old pick and cached episodes.
+	// A new show drops the old pick and cached episodes. The page also hands over fresh copies of the same show: only another id counts.
+	const show = $derived(tmdb);
 	$effect(() => {
-		void tmdb;
+		void show;
 		picked = null;
 		eps = {};
+		asked.clear();
 	});
 	$effect(() => {
 		if (shown !== null && !eps[shown]) read(shown);
 	});
+	// Read again with each fresh copy; the numbers stay until the answer is in.
+	let animeFor = '';
 	$effect(() => {
 		const id = tmdb;
 		const ctl = new AbortController();
-		anime = null;
+		if (id !== animeFor) anime = null;
+		animeFor = id;
 		api.get<AnimeView>(animePath('show', id), ctl.signal)
 			.then((v) => (anime = v.anime ? v : null))
 			.catch(() => {});

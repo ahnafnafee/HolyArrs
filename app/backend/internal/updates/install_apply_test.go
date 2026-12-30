@@ -53,7 +53,7 @@ func (r *release) channel(version string) updates.Channel {
 func (v *volume) installer(restarts *int) *updates.Installer {
 	return &updates.Installer{
 		ConfigDir: v.cfg, Version: "1.1.4", Keys: []updates.PublicKey{v.key.Pub}, Client: http.DefaultClient,
-		Check:   func(context.Context, string) error { return nil },
+		Check:   func(context.Context, string, string) error { return nil },
 		Restart: func() { *restarts++ },
 	}
 }
@@ -140,7 +140,7 @@ func TestInstallFailedDryRunDeletes(t *testing.T) {
 	rel := newRelease(t, v.key, "program")
 	n := 0
 	in := v.installer(&n)
-	in.Check = func(context.Context, string) error { return errors.New("permission denied") }
+	in.Check = func(context.Context, string, string) error { return errors.New("permission denied") }
 	if err := in.Prepare(context.Background(), emptyList, nil, nil, rel.channel("1.2.0")); err == nil || !strings.Contains(err.Error(), "permission denied") {
 		t.Fatalf("dry run failure not reported: %v", err)
 	}
@@ -211,7 +211,7 @@ func TestGoBackSkipsRunningVersion(t *testing.T) {
 	if in.Previous("1.1.4") != "1.2.0" {
 		t.Fatalf("previous %q", in.Previous("1.1.4"))
 	}
-	if err := in.GoBack(); err != nil || n != 1 {
+	if err := in.GoBack(context.Background(), nil); err != nil || n != 1 {
 		t.Fatalf("go back: %v, restarts %d", err, n)
 	}
 	t.Setenv("HOLYARRS_FROM_VOLUME", "")
@@ -258,7 +258,7 @@ func TestGoBackNoteOnlyForChosenAndClearedByInstall(t *testing.T) {
 func TestGoBackRefusedOnImageProgram(t *testing.T) {
 	v := newVolume(t)
 	n := 0
-	if err := v.installer(&n).GoBack(); err == nil || n != 0 {
+	if err := v.installer(&n).GoBack(context.Background(), nil); err == nil || n != 0 {
 		t.Fatal("go back on the image program")
 	}
 }

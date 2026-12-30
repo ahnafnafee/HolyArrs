@@ -7,8 +7,9 @@
 	import { bytes } from '#lib/core/format.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import type { Choice } from '#lib/core/types.ts';
+	import type { Choice, Reason } from '#lib/core/types.ts';
 	import { chosenToast } from './chosen-toast.ts';
+	import { withForced } from './releases.ts';
 	import { distinct, factOf, factOfFiles, facts, type HeldBetter } from './held-better.ts';
 
 	let { open = $bindable(false), name, held, stepLabel, onchosen }: { open?: boolean; name: string; held: HeldBetter[]; stepLabel: (q: string) => string; onchosen?: () => void } = $props();
@@ -16,6 +17,7 @@
 	let busyId = $state(0);
 	// A Release the rules now refuse needs a second click, as in Choose a release.
 	let confirmId = $state(0);
+	let forced = $state<Reason[]>([]);
 	const only = $derived(held.length === 1 ? held[0] : null);
 
 	$effect(() => {
@@ -32,7 +34,10 @@
 			open = false;
 			onchosen?.();
 		} catch (e) {
-			if (e instanceof ApiError && e.status === 409 && e.body.needs_force) confirmId = id;
+			if (e instanceof ApiError && e.status === 409 && e.body.needs_force) {
+				confirmId = id;
+				forced = withForced([], e.body.reasons);
+			}
 			else toasts.push(t('mediafiles.releaseSheet.sendFailed'), 'fail', { body: message(e) });
 		} finally {
 			busyId = 0;
@@ -77,7 +82,12 @@
 					<h4>{t('mediafiles.heldBetter.why')}</h4>
 					<ul class="hb-why">{#each why(h) as w, i (i)}<li class={w.effect}>{serverWords(w.text)}</li>{/each}</ul>
 				{/if}
-				{#if confirmId === r.id}<p class="hb-warn" role="alert">{t('mediafiles.releaseSheet.anywayWarn')}</p>{/if}
+				{#if confirmId === r.id}
+					<div class="hb-warn" role="alert">
+						{#each forced as w, i (i)}<p>{serverWords(w.text)}</p>{/each}
+						<p>{t('mediafiles.releaseSheet.anywayWarn')}</p>
+					</div>
+				{/if}
 				{#if !only}<div class="hb-foot">{@render pick(h)}</div>{/if}
 			</section>
 		{/each}
