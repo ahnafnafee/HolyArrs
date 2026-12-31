@@ -53,7 +53,7 @@ const SlowReadWhy = "reading the download folder took too long; try again"
 // be imported again. So can one that matched no file: by hand finds nothing
 // in a download that holds only archives.
 func CanImportAgain(reason string) bool {
-	return reason == noMovieWhy || reason == deadLinkWhy || reason == noTrackWhy || reason == noEpisodeWhy || FilesPending(reason) || reason == noReadWhy || reason == noWriteWhy || reason == gaveUpWhy || reason == SlowReadWhy || strings.Contains(WithoutRulesName(reason), "HOLYARRS_SAVE_PATH") || strings.HasPrefix(reason, unreadFolderLead) || NotPlain(reason) || strings.HasPrefix(reason, ReviewHeldPrefix)
+	return reason == noMovieWhy || reason == deadLinkWhy || reason == noTrackWhy || reason == noEpisodeWhy || FilesPending(reason) || reason == noReadWhy || reason == noWriteWhy || reason == gaveUpWhy || reason == SlowReadWhy || temporaryCopyFailure(reason) || strings.Contains(WithoutRulesName(reason), "HOLYARRS_SAVE_PATH") || strings.HasPrefix(reason, unreadFolderLead) || NotPlain(reason) || strings.HasPrefix(reason, ReviewHeldPrefix)
 }
 
 // NotPlain reports whether an import was refused because its source is no file.
@@ -272,7 +272,7 @@ func notPlacedWhy(root string, plan []mediafiles.PlanStep, res []mediafiles.Plac
 // there is room (RoomAgain). A permission, a setting or a match by hand waits
 // for a person.
 func RetriesOnItsOwn(reason string) bool {
-	if FilesPending(reason) || NoRoom(reason) {
+	if FilesPending(reason) || NoRoom(reason) || temporaryCopyFailure(reason) {
 		return true
 	}
 	switch reason {
@@ -280,4 +280,9 @@ func RetriesOnItsOwn(reason string) bool {
 		return true
 	}
 	return false
+}
+
+func temporaryCopyFailure(reason string) bool {
+	return strings.HasPrefix(reason, "the file could not be placed: ") &&
+		strings.Contains(reason, "copy failed (") && strings.HasSuffix(reason, ": cannot allocate memory)")
 }

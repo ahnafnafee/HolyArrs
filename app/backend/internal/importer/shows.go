@@ -313,6 +313,19 @@ func releaseLabel(p releasename.Result) string {
 	return sh.AirDate
 }
 
+var compactEpisode = regexp.MustCompile(`(?i)^s([0-9]{2})([0-9]{2})([ ._-]|$)`)
+
+func compactPackSeason(t ShowTarget) int {
+	pack := releasename.Parse(t.ReleaseName, releasename.Hints{Show: true})
+	if pack.Kind.Value != releasename.KindSeasonPack || pack.Show == nil || len(pack.Show.Seasons) != 1 {
+		return -1
+	}
+	if mediafiles.MatchTitle(pack, []mediafiles.TitleRef{t.Show}).Title == nil {
+		return -1
+	}
+	return pack.Show.Seasons[0]
+}
+
 // PlanEpisodes turns candidate files into copy steps for a show.
 func PlanEpisodes(cands []Candidate, t ShowTarget) []mediafiles.PlanStep {
 	t.Show.Kind = "show"
@@ -328,6 +341,7 @@ func PlanEpisodes(cands []Candidate, t ShowTarget) []mediafiles.PlanStep {
 	t.oneVideo = videos == 1
 	t.numbering = mediafiles.NumberingOf(EpisodeFileNames(slices.Concat(t.seen, cands), names...), t.Show, t.Others, t.Order, refs, func(id int64) bool { return byItem[id].Wanted || byItem[id].asked })
 	var steps []mediafiles.PlanStep
+	packSeason := compactPackSeason(t)
 	aliased := map[int]bool{}       // steps whose episode only an older app's number names
 	byOldNumber := map[int64]bool{} // episodes an import before filled by such a number
 	for _, f := range t.placed {
@@ -343,6 +357,13 @@ func PlanEpisodes(cands []Candidate, t ShowTarget) []mediafiles.PlanStep {
 		s := mediafiles.PlanStep{SourceFile: c.Path, TargetSlotIDs: []int64{}, Why: []string{}}
 		named := filepath.Base(c.Path)
 		p := t.parse(named, c.Size, refs)
+		if !p.IsShow() && packSeason >= 0 && videoExt[ext] {
+			if m := compactEpisode.FindStringSubmatch(named); m != nil {
+				if season, _ := strconv.Atoi(m[1]); season == packSeason {
+					p = t.parse("S"+m[1]+"E"+m[2]+named[5:], c.Size, refs)
+				}
+			}
+		}
 		sample := isSample(c.Path, p, names...)
 		if videos == 1 && videoExt[ext] && !p.IsShow() && !sample && !extraName(c.Path) {
 			// Usenet posts often hide the file name; the job folder or the

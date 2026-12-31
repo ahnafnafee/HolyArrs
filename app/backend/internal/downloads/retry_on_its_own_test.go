@@ -56,6 +56,7 @@ func TestRetryDue(t *testing.T) {
 		{"movie file missing for a minute: first try", []mediafiles.WaitingImport{wi(1, 10, "the file could not be placed: the file is not in the download folder any more", time.Minute)}, map[int64]retryMark{}, []int64{10}, nil},
 		{"missing file after many tries still checks every minute", []mediafiles.WaitingImport{wi(1, 10, importer.CopyingWhy, 48*time.Hour)}, map[int64]retryMark{10: {40, retryNow.Add(-time.Minute)}}, []int64{10}, []int64{10}},
 		{"failed a minute ago waits", []mediafiles.WaitingImport{wi(1, 10, importer.SlowReadWhy, time.Minute)}, map[int64]retryMark{}, nil, nil},
+		{"a copy that failed with ENOMEM is retried", []mediafiles.WaitingImport{wi(1, 10, "the file could not be placed: hardlink failed (invalid cross-device link), copy failed (write /library/.holyarrs.part: cannot allocate memory)", 6*time.Minute)}, map[int64]retryMark{}, []int64{10}, nil},
 		{"a permission waits for a person", []mediafiles.WaitingImport{wi(1, 10, noWrite, time.Hour)}, map[int64]retryMark{}, nil, nil},
 		{"a match by hand waits for a person", []mediafiles.WaitingImport{wi(1, 10, noMatch, time.Hour)}, map[int64]retryMark{}, nil, nil},
 		{"second try waits 15 min after the first", []mediafiles.WaitingImport{wi(1, 10, importer.SlowReadWhy, time.Hour)}, map[int64]retryMark{10: {1, retryNow.Add(-10 * time.Minute)}}, nil, []int64{10}},
