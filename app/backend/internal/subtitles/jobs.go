@@ -102,6 +102,7 @@ func (s *Service) handleMissing(ctx context.Context, r *jobs.Run) error {
 			return err
 		}
 	}
+	s.repairSaved(ctx, set, jobActor(r))
 	r.SetResult(map[string]any{"queued": len(ids)})
 	return nil
 }
