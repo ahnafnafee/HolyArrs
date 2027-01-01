@@ -311,9 +311,9 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		case 'held_removed': return t(TAG.changed, say('downloads.hl.heldGone'));
 		case 'download_sent': return t(TAG.getting, join(res, fromApp(d)));
 		case 'download_queued': return t(TAG.getting, join(say('downloads.hl.waiting'), res));
-		case 'download_downloading': return t(TAG.getting, join(num(d.progress) ? say('downloads.hl.downloadingPct', { pct: Math.round(num(d.progress) * 100) }) : say('downloads.hl.downloading'), res));
+		case 'download_downloading': return t(TAG.getting, join(num(d.progress) ? say('downloads.hl.downloadingPct', { pct: Math.floor(num(d.progress) * 100) }) : say('downloads.hl.downloading'), res));
 		case 'download_stalled': return t(TAG.stalled, join(say('downloads.hl.stalledLine'), plainWhy(str(d.reason))));
-		case 'download_paused': return t(TAG.paused, join(num(d.progress) ? say('downloads.hl.pausedAt', { pct: Math.round(num(d.progress) * 100) }) : say('downloads.hl.paused'), res));
+		case 'download_paused': return t(TAG.paused, join(num(d.progress) ? say('downloads.hl.pausedAt', { pct: Math.floor(num(d.progress) * 100) }) : say('downloads.hl.paused'), res));
 		case 'download_finished': return t(TAG.getting, join(res, sizeOf(d)));
 		case 'download_seeding': return t(TAG.came, join(say('downloads.hl.sharing'), res));
 		case 'download_removed': return d.moved_out === true ? t(TAG.changed, say('downloads.hl.movedOut')) : d.outside === true ? t(TAG.removed, say('downloads.hl.removedOutside')) : t(TAG.changed, removedLine(d));

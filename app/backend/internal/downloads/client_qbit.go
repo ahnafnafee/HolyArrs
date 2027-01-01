@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime/multipart"
 	"net"
 	"net/http"
@@ -78,6 +79,7 @@ type qbitTorrent struct {
 	ContentPath string   `json:"content_path"`
 	Size        int64    `json:"size"`
 	Progress    float64  `json:"progress"`
+	AmountLeft  *int64   `json:"amount_left"`
 	DLSpeed     int64    `json:"dlspeed"`
 	UPSpeed     int64    `json:"upspeed"`
 	NumSeeds    int      `json:"num_seeds"`
@@ -715,6 +717,24 @@ func jobFromTorrent(t qbitTorrent) Job {
 		eta = 0
 	}
 	state, save, detail := qbitState(t.State), t.SavePath, t.State
+	progress, doneAt := t.Progress, max(t.DoneOn, 0)
+	if t.AmountLeft != nil && *t.AmountLeft > 0 {
+		doneAt = 0
+		if progress >= 1 {
+			progress = math.Nextafter(1, 0)
+			if t.Size > 0 {
+				progress = min(progress, max(0, 1-float64(*t.AmountLeft)/float64(t.Size)))
+			}
+		}
+		if state == StateFinished {
+			state, detail = StateDownloading, "stalledDL"
+			if t.State == "checkingUP" {
+				state, detail = StateQueued, "checkingDL"
+			} else if t.State == "pausedUP" || t.State == "stoppedUP" {
+				state, detail = StatePaused, "stoppedDL"
+			}
+		}
+	}
 	if state == StateFinished && t.stillIncomplete() {
 		save = t.DownloadPath
 		if t.DoneOn > 0 && time.Since(time.Unix(t.DoneOn, 0)) < moveWait {
@@ -727,10 +747,10 @@ func jobFromTorrent(t qbitTorrent) Job {
 		alt = ""
 	}
 	return Job{ID: strings.ToLower(t.Hash), AltID: alt, Name: t.Name, Category: t.Category, Tags: splitTags(t.Tags), SavePath: save, ContentPath: t.ContentPath,
-		Size: t.Size, Progress: t.Progress, Speed: t.DLSpeed, UpSpeed: max(t.UPSpeed, 0), Seeds: max(t.NumSeeds, 0), Peers: max(t.NumLeechs, 0), SeedsTotal: max(t.NumComplete, 0), PeersTotal: max(t.NumIncompl, 0), ETA: eta, State: state, Detail: detail,
+		Size: t.Size, Progress: progress, Speed: t.DLSpeed, UpSpeed: max(t.UPSpeed, 0), Seeds: max(t.NumSeeds, 0), Peers: max(t.NumLeechs, 0), SeedsTotal: max(t.NumComplete, 0), PeersTotal: max(t.NumIncompl, 0), ETA: eta, State: state, Detail: detail,
 		AddedAt: max(t.AddedOn, 0), Ratio: max(t.Ratio, 0), Limits: t.limits(),
 		customShareRule: t.ShareMode != "" && t.ShareMode != "Default" || t.ShareAction != "" && t.ShareAction != "Default",
-		DoneAt:          max(t.DoneOn, 0), QueuePos: max(t.QueuePos, 0), Tracker: HostOnly(t.Tracker), TrackerProblem: t.problem(),
+		DoneAt:          doneAt, QueuePos: max(t.QueuePos, 0), Tracker: HostOnly(t.Tracker), TrackerProblem: t.problem(),
 		LimitDown: max(t.DLLimit, 0), LimitUp: max(t.UPLimit, 0),
 		LastActivity: max(t.LastAct, 0), SeedingTime: max(t.SeedTime, 0), SeenComplete: max(t.SeenDone, 0), Uploaded: max(t.Uploaded, 0), TimeActive: max(t.TimeActive, 0), Availability: t.avail()}
 }

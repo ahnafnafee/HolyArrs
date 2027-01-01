@@ -29,6 +29,7 @@ describe('format', () => {
 		expect(duration(3 * 86400)).toBe('3d 0h');
 	});
 	it('percent from a 0..1 progress', () => {
+		expect(percent(0.99999)).toBe(99.9);
 		expect(percent(0.4567)).toBe(45.7);
 		expect(percent(2)).toBe(100);
 		expect(percent(undefined)).toBe(0);

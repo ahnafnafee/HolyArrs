@@ -365,6 +365,9 @@ func CleanCues(cues []Cue, t Tidy) ([]Cue, TidyReport) {
 		}
 		if t.OCR {
 			text = fixOCR(text)
+			if baseLang(t.Language) == "en" {
+				text = fixEnglishTypos(text)
+			}
 		}
 		if t.Caps && caps {
 			text = sentenceCase(text, t.Language)
@@ -453,4 +456,30 @@ func countText(cues []Cue) int {
 		}
 	}
 	return n
+}
+
+var englishTypos = map[string]string{
+	"teh": "the", "adn": "and", "becuase": "because", "definately": "definitely",
+	"goverment": "government", "recieve": "receive", "seperate": "separate", "thier": "their",
+	"mispell": "misspell", "mispelled": "misspelled", "mispelling": "misspelling",
+}
+
+func fixEnglishTypos(text string) string {
+	return wordRe.ReplaceAllStringFunc(text, func(word string) string {
+		lower := strings.ToLower(word)
+		fixed, ok := englishTypos[lower]
+		if !ok {
+			return word
+		}
+		switch {
+		case word == lower:
+			return fixed
+		case word == strings.ToUpper(word):
+			return strings.ToUpper(fixed)
+		case word == strings.ToUpper(lower[:1])+lower[1:]:
+			return strings.ToUpper(fixed[:1]) + fixed[1:]
+		default:
+			return word
+		}
+	})
 }

@@ -410,6 +410,7 @@ func (s *Service) saveDownloaded(ctx context.Context, fc *fileCtx, t target, c S
 	if siteID != 0 {
 		row.SiteID = &siteID
 	}
+	original := text
 	if !row.Forced {
 		if aligned, ok := alignSubtitleToAudio(ctx, fc, text, e.Format); ok {
 			text = aligned
@@ -419,6 +420,8 @@ func (s *Service) saveDownloaded(ctx context.Context, fc *fileCtx, t target, c S
 	p, err := s.save(ctx, fc, &row, text, e.Format, set, t.old, by)
 	if err != nil {
 		s.failed(ctx, fc, t.want, c.Site, err, by)
+	} else if text != original {
+		holdOriginal(fc.lib, p, original)
 	}
 	return p, err
 }

@@ -37,7 +37,8 @@ export function duration(seconds: number | null | undefined): string {
 
 export function percent(p: number | null | undefined): number {
 	if (!p || p < 0) return 0;
-	return Math.min(100, Math.round(p * 1000) / 10);
+	if (p >= 1) return 100;
+	return Math.min(99.9, Math.round(p * 1000) / 10);
 }
 
 // Date-only values are pinned to UTC so they do not slip a day in other zones.

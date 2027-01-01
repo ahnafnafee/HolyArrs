@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
@@ -48,7 +49,7 @@ func alignSubtitleToAudio(ctx context.Context, fc *fileCtx, text, format string)
 		return text, false
 	}
 	cmd := exec.CommandContext(ctx, bin, video, "-i", input, "-o", output,
-		"--vad", "webrtc", "--max-offset-seconds", "30", "--skip-sync-on-low-quality", "--encoding", "utf-8", "--output-encoding", "utf-8")
+		"--vad", "webrtc", "--multi-segment-sync", "--parallel-workers", "1", "--skip-intro-outro", "--max-offset-seconds", "30", "--skip-sync-on-low-quality", "--encoding", "utf-8", "--output-encoding", "utf-8")
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "OPENBLAS_NUM_THREADS=1", "OMP_NUM_THREADS=1")
 	cmd.WaitDelay = 5 * time.Second
@@ -65,8 +66,29 @@ func alignSubtitleToAudio(ctx context.Context, fc *fileCtx, text, format string)
 		return text, false
 	}
 	clean, err := subtext.Clean(data, format)
-	if err != nil || clean == text {
+	if err != nil || !timingChanged(text, clean) {
 		return text, false
 	}
 	return clean, true
+}
+
+func timingChanged(original, aligned string) bool {
+	before, err := subtext.ParseCues(original, subtext.SRT)
+	if err != nil {
+		return false
+	}
+	after, err := subtext.ParseCues(aligned, subtext.SRT)
+	if err != nil || len(before) != len(after) {
+		return false
+	}
+	changed := false
+	for i, cue := range before {
+		if strings.TrimSpace(cue.Text) != strings.TrimSpace(after[i].Text) {
+			return false
+		}
+		for _, delta := range []int64{after[i].StartMS - cue.StartMS, after[i].EndMS - cue.EndMS} {
+			changed = changed || delta >= 250 || delta <= -250
+		}
+	}
+	return changed
 }
