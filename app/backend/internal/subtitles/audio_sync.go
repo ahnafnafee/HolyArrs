@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,7 +32,7 @@ func alignSubtitleToAudio(ctx context.Context, fc *fileCtx, text, format string)
 	if fi, err := os.Stat(video); err != nil || !fi.Mode().IsRegular() {
 		return text, false
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
 	select {
 	case audioSyncSlot <- struct{}{}:
@@ -48,8 +49,7 @@ func alignSubtitleToAudio(ctx context.Context, fc *fileCtx, text, format string)
 	if err := os.WriteFile(input, []byte(text), 0o600); err != nil {
 		return text, false
 	}
-	cmd := exec.CommandContext(ctx, bin, video, "-i", input, "-o", output,
-		"--vad", "webrtc", "--multi-segment-sync", "--parallel-workers", "1", "--skip-intro-outro", "--max-offset-seconds", "30", "--skip-sync-on-low-quality", "--encoding", "utf-8", "--output-encoding", "utf-8")
+	cmd := exec.CommandContext(ctx, bin, audioSyncArgs(video, input, output)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "OPENBLAS_NUM_THREADS=1", "OMP_NUM_THREADS=1")
 	cmd.WaitDelay = 5 * time.Second
@@ -66,13 +66,37 @@ func alignSubtitleToAudio(ctx context.Context, fc *fileCtx, text, format string)
 		return text, false
 	}
 	clean, err := subtext.Clean(data, format)
-	if err != nil || !timingChanged(text, clean) {
+	if err != nil || !timingChangedWithin(text, clean, videoLengthMS(ctx, video)) {
 		return text, false
 	}
 	return clean, true
 }
 
+func audioSyncArgs(video, input, output string) []string {
+	return []string{video, "-i", input, "-o", output, "--vad", "webrtc", "--split-penalty", "14",
+		"--skip-infer-framerate-ratio", "--max-offset-seconds", "20", "--skip-sync-on-low-quality",
+		"--encoding", "utf-8", "--output-encoding", "utf-8"}
+}
+
+func videoLengthMS(ctx context.Context, video string) int64 {
+	probe, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	data, err := exec.CommandContext(probe, "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video).Output()
+	if err != nil {
+		return 0
+	}
+	seconds, err := strconv.ParseFloat(strings.TrimSpace(string(data)), 64)
+	if err != nil || !(seconds > 0 && seconds < 86400) {
+		return 0
+	}
+	return int64(seconds * 1000)
+}
+
 func timingChanged(original, aligned string) bool {
+	return timingChangedWithin(original, aligned, 0)
+}
+
+func timingChangedWithin(original, aligned string, durationMS int64) bool {
 	before, err := subtext.ParseCues(original, subtext.SRT)
 	if err != nil {
 		return false
@@ -83,7 +107,8 @@ func timingChanged(original, aligned string) bool {
 	}
 	changed := false
 	for i, cue := range before {
-		if strings.TrimSpace(cue.Text) != strings.TrimSpace(after[i].Text) {
+		if strings.TrimSpace(cue.Text) != strings.TrimSpace(after[i].Text) ||
+			after[i].EndMS <= after[i].StartMS || (durationMS > 0 && after[i].EndMS > durationMS+500) {
 			return false
 		}
 		for _, delta := range []int64{after[i].StartMS - cue.StartMS, after[i].EndMS - cue.EndMS} {

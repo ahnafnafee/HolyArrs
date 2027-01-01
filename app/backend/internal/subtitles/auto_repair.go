@@ -21,10 +21,11 @@ func (s *Service) repairSaved(ctx context.Context, set Settings, by domain.Actor
 		return
 	}
 	rows, err := s.Store.Read().QueryContext(ctx, `SELECT s.id FROM subtitles s JOIN files f ON f.id=s.file_id
-        WHERE s.place='beside' AND s.origin='fetched' AND s.state='present' AND NOT s.forced
+        WHERE s.place='beside' AND s.origin IN ('fetched', 'found') AND s.state='present' AND NOT s.forced
         AND f.state='present' AND f.role='main' AND lower(s.relative_path) LIKE '%.srt'
-        AND json_type(s.sync, '$.method') IS NULL
-        ORDER BY COALESCE(json_extract(s.sync, '$.repair_checked'), ''), s.id LIMIT 4`)
+        AND COALESCE(json_extract(s.sync, '$.method'), '') IN ('', 'audio', 'auto_repair')
+        AND json_type(s.sync, '$.piecewise_checked') IS NULL
+        ORDER BY s.id LIMIT 4`)
 	if err != nil {
 		log.Printf("subtitle repair list: %v", err)
 		return
@@ -45,7 +46,7 @@ func (s *Service) repairSaved(ctx context.Context, set Settings, by domain.Actor
 			log.Printf("subtitle repair %d: %v", id, err)
 		}
 		if err := s.Store.Write(ctx, func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(ctx, `UPDATE subtitles SET sync=json_set(COALESCE(sync, '{}'), '$.repair_checked', ?) WHERE id=? AND state='present'`, now().UTC().Format(time.RFC3339), id)
+			_, err := tx.ExecContext(ctx, `UPDATE subtitles SET sync=json_set(COALESCE(sync, '{}'), '$.piecewise_checked', ?) WHERE id=? AND state='present'`, now().UTC().Format(time.RFC3339), id)
 			return err
 		}); err != nil {
 			log.Printf("subtitle repair checkpoint %d: %v", id, err)
@@ -92,7 +93,8 @@ func (s *Service) repairSavedOne(ctx context.Context, id int64, set Settings, by
 	if next.Sync == nil {
 		next.Sync = map[string]any{}
 	}
-	next.Sync["method"] = "auto_repair"
+	next.Sync["method"] = "audio_piecewise"
+	next.Sync["piecewise_checked"] = now().UTC().Format(time.RFC3339)
 	_, err = s.writeAt(ctx, fc, &next, output, rel, &row, by)
 	return err
 }

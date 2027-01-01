@@ -414,7 +414,7 @@ func (s *Service) saveDownloaded(ctx context.Context, fc *fileCtx, t target, c S
 	if !row.Forced {
 		if aligned, ok := alignSubtitleToAudio(ctx, fc, text, e.Format); ok {
 			text = aligned
-			row.Sync["method"] = "audio"
+			row.Sync["method"] = "audio_piecewise"
 		}
 	}
 	p, err := s.save(ctx, fc, &row, text, e.Format, set, t.old, by)
