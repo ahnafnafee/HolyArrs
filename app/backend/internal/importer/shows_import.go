@@ -21,6 +21,30 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
+// onlyOtherEpisodes proves that every full video belongs to an episode outside the requested slots.
+func onlyOtherEpisodes(plan []mediafiles.PlanStep) bool {
+	found := false
+	for _, step := range plan {
+		if step.Unmatched {
+			return false
+		}
+		if !IsVideoFile(step.SourceFile) || slices.Contains(step.Why, "a sample, not the full video") {
+			continue
+		}
+		if step.Method != "skip" || !slices.ContainsFunc(step.Why, func(why string) bool {
+			return strings.HasSuffix(why, notFilledWhy)
+		}) {
+			return false
+		}
+		info, err := os.Stat(step.SourceFile)
+		if err != nil || !info.Mode().IsRegular() {
+			return false
+		}
+		found = true
+	}
+	return found
+}
+
 func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain.Downloader, dryRun bool, by domain.Actor) (*mediafiles.Import, error) {
 	if !dryRun {
 		mu, _ := im.runs.LoadOrStore(d.ID, &sync.Mutex{})
@@ -496,6 +520,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 	for _, st := range plan {
 		matched = matched || len(st.TargetSlotIDs) > 0
 	}
+	otherEpisodesOnly := !music && pack && !early && len(waiting) == 0 && rootOK && unpackWhy == "" && onlyOtherEpisodes(plan)
 	for _, ss := range slots {
 		if !ss.live {
 			continue
@@ -512,7 +537,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 		case ss.step >= 0:
 			ss.outcome = "stuck"
 			ss.reason = episodeNotPlacedWhy(root, plan[ss.step], imp.Result[ss.step])
-		case matched:
+		case matched || otherEpisodesOnly:
 			ss.outcome, ss.reason = "missing", "the download did not hold "+refLabel(ss.it)
 			if why, ok := slotWaitsWhy(root, ss.it, plan, ss.sl); ok {
 				ss.outcome, ss.reason = "stuck", why

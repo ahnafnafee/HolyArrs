@@ -192,6 +192,35 @@ func TestSeasonPackFillsEveryEpisode(t *testing.T) {
 	}
 }
 
+func TestPackContainingOnlyOtherEpisodesSearchesAgain(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		extra string
+		want  mediafiles.SlotState
+	}{
+		{"all videos identified", "readme.txt", mediafiles.SlotWanted},
+		{"unidentified video", "unknown.mkv", mediafiles.SlotNeedsADecision},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := showSetup(t, []int{3, 4}, ep(1), ep(2), tc.extra)
+			var again []int64
+			im := &Importer{Store: w.s, OnRejected: func(_ context.Context, id int64) { again = append(again, id) }}
+			if _, err := im.Import(context.Background(), w.dlID, false, domain.System); err != nil {
+				t.Fatal(err)
+			}
+			for _, n := range []int{3, 4} {
+				sl := w.slot(t, n)
+				if sl.State != tc.want || (sl.ActiveDownloadID == nil) != (tc.want == mediafiles.SlotWanted) {
+					t.Fatalf("episode %d: %+v", n, sl)
+				}
+			}
+			if (tc.want == mediafiles.SlotWanted && len(again) != 2) || (tc.want == mediafiles.SlotNeedsADecision && len(again) != 0) {
+				t.Fatalf("replacement searches: %v", again)
+			}
+		})
+	}
+}
+
 func TestPartialPackSettlesEachEpisode(t *testing.T) {
 	w := showSetup(t, []int{1, 2, 3}, ep(1), ep(2), ep(4), "Extras/behind the scenes.mkv", "readme.txt")
 	var again []int64
